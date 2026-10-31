@@ -33,6 +33,7 @@ export default function App() {
   } = useStore();
 
   const [tab, setTab] = useState<AppTab>('gymmer');
+  const [showSettings, setShowSettings] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>(() => todayKey(initialNow));
   const [viewYear, setViewYear] = useState(() => initialNow.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialNow.getMonth());
@@ -116,17 +117,46 @@ export default function App() {
               setViewMonth(m);
             }}
           />
-          <SettingsCard
-            settings={store.settings}
-            currentKg={kg}
-            onUpdate={updateSettings}
-            onExport={exportJson}
-            onImport={importJson}
-            onClear={clearAll}
-          />
         </>
       ) : (
         <ToeicCard words={store.toeicWords} onAdd={addWord} onDelete={deleteWord} />
+      )}
+
+      <button
+        type="button"
+        className="gear-btn"
+        onClick={() => setShowSettings(true)}
+        aria-label={STR.cards.settings}
+      >
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          <circle cx="12" cy="12" r="3" />
+          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+        </svg>
+      </button>
+
+      {showSettings && (
+        <div className="settings-overlay" role="dialog" aria-modal="true">
+          <div className="settings-panel">
+            <div className="settings-head">
+              <button
+                type="button"
+                className="btn btn-icon"
+                onClick={() => setShowSettings(false)}
+                aria-label="Đóng cài đặt"
+              >
+                ×
+              </button>
+            </div>
+            <SettingsCard
+              settings={store.settings}
+              currentKg={kg}
+              onUpdate={updateSettings}
+              onExport={exportJson}
+              onImport={importJson}
+              onClear={clearAll}
+            />
+          </div>
+        </div>
       )}
 
       <footer className="footer">{STR.estimateNote}</footer>

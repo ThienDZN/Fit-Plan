@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { STR } from '../strings';
+import RankBadge from './RankBadge';
 
 interface Props {
   name: string;
-  icon: string;
+  rank: number;
   onClose: () => void;
 }
 
-export default function RankUpOverlay({ name, icon, onClose }: Props) {
+export default function RankUpOverlay({ name, rank, onClose }: Props) {
   useEffect(() => {
     const t = window.setTimeout(onClose, 4200);
     return () => window.clearTimeout(t);
@@ -19,7 +20,7 @@ export default function RankUpOverlay({ name, icon, onClose }: Props) {
         <div className="rankup-parts">
           <span className="rankup-ring" aria-hidden="true" />
           <span className="rankup-icon" aria-hidden="true">
-            {icon}
+            <RankBadge rank={rank} size={96} />
           </span>
         </div>
         <div className="rankup-congrats">{STR.rank.congrats}</div>

@@ -38,6 +38,8 @@ export const STR = {
     reasonPlaceholder: 'Ví dụ: đau chân, thi cử…',
     mainSession: 'Buổi chính',
     extraSession: 'Buổi phụ',
+    training: 'Ngày tập',
+    restDay: 'Ngày nghỉ',
   },
 
   task: {
@@ -136,7 +138,11 @@ export const STR = {
   },
 
   rank: {
+    title: 'Bảng xếp hạng',
     congrats: 'Chúc mừng!',
     rankUp: 'Bạn đã lên rank mới',
+    next: 'Tiếp theo',
+    remaining: 'còn',
+    toNext: 'đến',
   },
 } as const;
