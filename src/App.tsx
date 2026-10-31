@@ -5,11 +5,14 @@ import Hero from './components/Hero';
 import MealCard from './components/MealCard';
 import MonthCard from './components/MonthCard';
 import SettingsCard from './components/SettingsCard';
+import TabBar, { type AppTab } from './components/TabBar';
 import TaskCard from './components/TaskCard';
+import ToeicCard from './components/ToeicCard';
 import WeightCard from './components/WeightCard';
 import WorkoutCard from './components/WorkoutCard';
 import { todayKey } from './core/dates';
 import { kgForDay } from './core/summary';
+import type { VocabWord } from './core/types';
 import { useStore } from './hooks/useStore';
 import { createDay } from './storage/seed';
 import { STR } from './strings';
@@ -17,16 +20,43 @@ import { STR } from './strings';
 const initialNow = new Date();
 
 export default function App() {
-  const { store, ensureDay, updateDay, updateSettings, setWeight, clearAll, importJson } =
-    useStore();
+  const {
+    store,
+    ensureDay,
+    updateDay,
+    updateSettings,
+    setWeight,
+    addWord,
+    deleteWord,
+    clearAll,
+    importJson,
+  } = useStore();
+
+  const [tab, setTab] = useState<AppTab>('gymmer');
   const [selectedDate, setSelectedDate] = useState<string>(() => todayKey(initialNow));
   const [viewYear, setViewYear] = useState(() => initialNow.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialNow.getMonth());
+  const [vocabToast, setVocabToast] = useState<VocabWord | null>(null);
   const today = todayKey(initialNow);
 
   useEffect(() => {
     ensureDay(selectedDate);
   }, [selectedDate, ensureDay]);
+
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (store.toeicWords.length > 0) {
+        setVocabToast(store.toeicWords[Math.floor(Math.random() * store.toeicWords.length)]);
+      }
+    }, 30 * 60 * 1000);
+    return () => window.clearInterval(id);
+  }, [store.toeicWords]);
+
+  useEffect(() => {
+    if (!vocabToast) return;
+    const t = window.setTimeout(() => setVocabToast(null), 10000);
+    return () => window.clearTimeout(t);
+  }, [vocabToast]);
 
   const day = store.days[selectedDate] ?? createDay(selectedDate);
   const kg = kgForDay(store, selectedDate);
@@ -51,46 +81,66 @@ export default function App() {
 
   return (
     <div className="app">
-      <Hero store={store} todayKey={today} />
-      <DayBar store={store} selectedDate={selectedDate} today={today} onSelect={selectDate} />
-      <WeightCard
-        store={store}
-        viewYear={viewYear}
-        viewMonth={viewMonth}
-        today={today}
-        onSelectDate={selectDate}
-        onViewMonth={(y, m) => {
-          setViewYear(y);
-          setViewMonth(m);
-        }}
-        onWeight={setWeight}
-      />
-      <WorkoutCard day={day} kg={kg} onChange={(d) => updateDay(selectedDate, () => d)} />
-      <MealCard day={day} kg={kg} settings={store.settings} />
-      <TaskCard
-        day={day}
-        kg={kg}
-        settings={store.settings}
-        onChange={(d) => updateDay(selectedDate, () => d)}
-      />
-      <MonthCard
-        store={store}
-        viewYear={viewYear}
-        viewMonth={viewMonth}
-        onViewMonth={(y, m) => {
-          setViewYear(y);
-          setViewMonth(m);
-        }}
-      />
-      <SettingsCard
-        settings={store.settings}
-        currentKg={kg}
-        onUpdate={updateSettings}
-        onExport={exportJson}
-        onImport={importJson}
-        onClear={clearAll}
-      />
+      <TabBar tab={tab} onChange={setTab} />
+
+      {tab === 'gymmer' ? (
+        <>
+          <Hero store={store} todayKey={today} />
+          <DayBar store={store} selectedDate={selectedDate} today={today} onSelect={selectDate} />
+          <WeightCard
+            store={store}
+            viewYear={viewYear}
+            viewMonth={viewMonth}
+            today={today}
+            onSelectDate={selectDate}
+            onViewMonth={(y, m) => {
+              setViewYear(y);
+              setViewMonth(m);
+            }}
+            onWeight={setWeight}
+          />
+          <WorkoutCard day={day} kg={kg} onChange={(d) => updateDay(selectedDate, () => d)} />
+          <MealCard day={day} kg={kg} settings={store.settings} />
+          <TaskCard
+            day={day}
+            kg={kg}
+            settings={store.settings}
+            onChange={(d) => updateDay(selectedDate, () => d)}
+          />
+          <MonthCard
+            store={store}
+            viewYear={viewYear}
+            viewMonth={viewMonth}
+            onViewMonth={(y, m) => {
+              setViewYear(y);
+              setViewMonth(m);
+            }}
+          />
+          <SettingsCard
+            settings={store.settings}
+            currentKg={kg}
+            onUpdate={updateSettings}
+            onExport={exportJson}
+            onImport={importJson}
+            onClear={clearAll}
+          />
+        </>
+      ) : (
+        <ToeicCard words={store.toeicWords} onAdd={addWord} onDelete={deleteWord} />
+      )}
+
       <footer className="footer">{STR.estimateNote}</footer>
+
+      {vocabToast && (
+        <div className="vocab-toast" role="status">
+          <span className="muted">{STR.toeic.randomWord}</span>
+          <strong>{vocabToast.en}</strong>
+          <span>{vocabToast.vi}</span>
+          <button type="button" className="btn btn-icon" onClick={() => setVocabToast(null)}>
+            ×
+          </button>
+        </div>
+      )}
     </div>
   );
 }

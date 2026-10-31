@@ -114,4 +114,29 @@ export const STR = {
     tooMuchOil: 'Ăn quá nhiều dầu mỡ',
     restReasonTooShort: 'Ngày nghỉ cần nhập lý do từ 3 ký tự trở lên',
   },
+
+  tabs: {
+    gymmer: 'Gymmer',
+    toeic: 'Toeic',
+  },
+
+  toeic: {
+    title: 'Từ vựng TOEIC',
+    addTitle: 'Thêm từ',
+    en: 'Từ tiếng Anh',
+    vi: 'Nghĩa tiếng Việt',
+    add: 'Thêm từ',
+    sortByDate: 'Theo ngày',
+    sortByAlpha: 'Theo chữ cái',
+    empty: 'Chưa có từ nào. Hãy thêm từ đầu tiên.',
+    delete: 'Xóa từ',
+    reviewNow: 'Ôn ngay',
+    notifyNote: 'Mỗi 30 phút app sẽ nhắc một từ ngẫu nhiên.',
+    randomWord: 'Từ cần ôn',
+  },
+
+  rank: {
+    congrats: 'Chúc mừng!',
+    rankUp: 'Bạn đã lên rank mới',
+  },
 } as const;

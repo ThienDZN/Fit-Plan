@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { Day, Settings, Store } from '../core/types';
+import type { Day, Settings, Store, VocabWord } from '../core/types';
 import { createDay } from '../storage/seed';
 import { clearStore, emptyStore, loadStore, migrate, saveStore } from '../storage/storage';
 
@@ -9,6 +9,8 @@ export interface StoreApi {
   updateDay: (dateKey: string, updater: (d: Day) => Day) => void;
   updateSettings: (patch: Partial<Settings>) => void;
   setWeight: (weekKey: string, kg: number | null) => void;
+  addWord: (word: VocabWord) => void;
+  deleteWord: (id: string) => void;
   clearAll: () => void;
   importJson: (raw: unknown) => void;
 }
@@ -47,6 +49,14 @@ export function useStore(): StoreApi {
     });
   }, []);
 
+  const addWord = useCallback((word: VocabWord) => {
+    setStore((s) => ({ ...s, toeicWords: [...s.toeicWords, word] }));
+  }, []);
+
+  const deleteWord = useCallback((id: string) => {
+    setStore((s) => ({ ...s, toeicWords: s.toeicWords.filter((w) => w.id !== id) }));
+  }, []);
+
   const clearAll = useCallback(() => {
     clearStore();
     setStore(emptyStore());
@@ -56,5 +66,15 @@ export function useStore(): StoreApi {
     setStore(migrate(raw));
   }, []);
 
-  return { store, ensureDay, updateDay, updateSettings, setWeight, clearAll, importJson };
+  return {
+    store,
+    ensureDay,
+    updateDay,
+    updateSettings,
+    setWeight,
+    addWord,
+    deleteWord,
+    clearAll,
+    importJson,
+  };
 }

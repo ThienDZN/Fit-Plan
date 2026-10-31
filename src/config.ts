@@ -20,16 +20,16 @@ export interface Activity {
 
 export const ACTIVITIES: Activity[] = [
   { id: 0, name: 'Nghỉ ngơi', met: 0, icon: '🛌' },
-  { id: 1, name: 'Ngực + Tay sau', met: 4.5, icon: '🏋️' },
-  { id: 2, name: 'Lưng + Tay trước', met: 4.5, icon: '🏋️' },
-  { id: 3, name: 'Chân + Vai', met: 5, icon: '🦵' },
-  { id: 4, name: 'Bụng + Core', met: 3.5, icon: '🧘' },
+  { id: 1, name: 'Ngực', met: 4.5, icon: '🏋️' },
+  { id: 2, name: 'Lưng', met: 4.5, icon: '🏋️' },
+  { id: 3, name: 'Chân', met: 5, icon: '🦵' },
+  { id: 4, name: 'Bụng', met: 3.5, icon: '🧘' },
   { id: 5, name: 'Chạy bộ', met: 8.8, icon: '🏃' },
   { id: 6, name: 'Đạp xe', met: 6.5, icon: '🚴' },
   { id: 7, name: 'Nhảy dây', met: 10, icon: '🪢' },
   { id: 8, name: 'Cầu lông', met: 5, icon: '🏸' },
   { id: 9, name: 'Bơi', met: 6, icon: '🏊' },
-  { id: 10, name: 'Đi bộ nhanh', met: 3.3, icon: '🚶' },
+  { id: 10, name: 'Đi bộ', met: 3.3, icon: '🚶' },
   { id: 11, name: 'HIIT', met: 8, icon: '🔥' },
 ];
 

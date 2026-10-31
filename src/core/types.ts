@@ -31,9 +31,18 @@ export interface Settings {
   alarm: string; // "HH:mm"
 }
 
+export interface VocabWord {
+  id: string;
+  en: string;
+  vi: string;
+  addedAt: string; // khóa ngày 'YYYY-MM-DD'
+  ts: number; // timestamp tạo (ms)
+}
+
 export interface Store {
   schemaVersion: number;
   days: Record<string, Day>; // khóa 'YYYY-MM-DD' theo giờ máy
   weights: Record<string, number>; // khóa = ngày thứ Hai của tuần
   settings: Settings;
+  toeicWords: VocabWord[];
 }
