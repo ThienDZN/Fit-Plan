@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { APP_VERSION } from '../config';
 import { ACTIVITY_FACTORS } from '../core/bodyCheck';
 import type { ActivityLevel, Gender, Settings } from '../core/types';
 import { STR } from '../strings';
@@ -54,6 +55,9 @@ export default function SettingsCard({
     <section className="card">
       <h2 className="card-title">{STR.cards.settings}</h2>
       <p className="muted">{STR.settings.estimate}</p>
+      <p className="app-version">
+        {STR.settings.version} <strong>{APP_VERSION}</strong>
+      </p>
 
       <div className="grid2">
         <label className="field">

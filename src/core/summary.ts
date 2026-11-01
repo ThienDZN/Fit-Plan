@@ -5,7 +5,20 @@ import { burn, nearestWeight, out, plan } from './formulas';
 import type { Day, Store } from './types';
 import { weightAdvice, type WeightAdvice } from './weight';
 
+/**
+ * Cân nặng dùng để tính calo đốt của một ngày.
+ *
+ * Thứ tự ưu tiên:
+ *  1. Cân nặng InBody của tháng đó — đo bằng máy, tin cậy nhất.
+ *  2. Cân tuần gần nhất không muộn hơn ngày đang xét.
+ *  3. 78 kg mặc định (DEFAULTS.pw).
+ *
+ * Trước đây chỉ dùng bước 2 nên người có InBody nhưng chưa nhập cân
+ * tuần vẫn bị tính bằng số mặc định.
+ */
 export function kgForDay(store: Store, dateKey: string): number {
+  const check = checkedInMonth(store.bodyChecks, dateKey);
+  if (check && check.kg > 0) return check.kg;
   return nearestWeight(store.weights, dateKey, DEFAULTS.pw);
 }
 

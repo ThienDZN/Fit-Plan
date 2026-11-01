@@ -4297,3 +4297,18 @@ select:focus {
   color: var(--c-orange);
   font-weight: 700;
 }
+
+/* Nhãn phiên bản cuối trang Cài đặt */
+.app-version {
+  margin: 4px 0 0;
+  font-size: 11px;
+  color: var(--c-text-muted);
+  letter-spacing: 0.3px;
+}
+
+.app-version strong {
+  font-family: var(--font-display);
+  color: var(--c-cyan);
+  font-size: 12px;
+  margin-left: 3px;
+}

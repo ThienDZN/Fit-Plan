@@ -148,7 +148,7 @@ export const STR = {
     done: 'Xong',
     resultTitle: 'Kết quả hôm nay',
     eatLabel: 'Ước tính ăn vào',
-    outLabel: 'Tiêu hao',
+    outLabel: 'Tổng tiêu hao',
     diffLabel: 'Chênh lệch',
     ok: 'Đạt',
     fail: 'Chưa đạt',
@@ -257,7 +257,7 @@ export const STR = {
   weight: {
     week: 'Tuần',
     enterWeight: 'Nhập cân (kg)',
-    burn: 'kcal đốt',
+    burn: 'kcal đốt thêm',
     passDays: 'ngày đạt',
     diff: 'so tuần trước',
     prevMonth: 'Tháng trước',
@@ -338,7 +338,7 @@ export const STR = {
 
   month: {
     burn: 'kcal đốt từ tập',
-    passBurn: 'kcal đốt thành công',
+    passBurn: 'kcal đốt thêm (ngày đạt)',
     sessions: 'buổi tập',
     totalOut: 'Tổng tiêu hao',
     deficit: 'Thâm hụt tích lũy',
@@ -366,6 +366,7 @@ export const STR = {
     clearConfirm: 'Bạn chắc chắn muốn xóa toàn bộ dữ liệu?',
     save: 'Lưu cài đặt',
     estimate: 'Đây là ước tính, bạn có thể chỉnh lại.',
+    version: 'Phiên bản',
   },
 
   report: {
