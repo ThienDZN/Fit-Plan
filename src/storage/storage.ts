@@ -54,6 +54,17 @@ export function emptyStore(): Store {
   };
 }
 
+/** Có ít nhất một bản ghi InBody dùng được. */
+function hasChecks(v: unknown): v is Record<string, import('../core/types').BodyCheck> {
+  return (
+    !!v &&
+    typeof v === 'object' &&
+    Object.values(v as Record<string, unknown>).some(
+      (c) => !!c && typeof c === 'object' && Number((c as { kg?: number }).kg) > 0,
+    )
+  );
+}
+
 export function migrate(raw: unknown): Store {
   const obj = (raw && typeof raw === 'object' ? raw : {}) as Partial<Store>;
   const base = emptyStore();
@@ -67,7 +78,10 @@ export function migrate(raw: unknown): Store {
       ...(obj.settings && typeof obj.settings === 'object' ? obj.settings : {}),
     },
     toeicWords,
-    bodyChecks: obj.bodyChecks && typeof obj.bodyChecks === 'object' ? obj.bodyChecks : {},
+    // Store đã có từ trước nhưng chưa từng nhập InBody -> nạp bản ghi
+    // đầu tiên. Trước đây `{}` vẫn được coi là "đã có" nên số liệu InBody
+    // không bao giờ vào được với người đã dùng app từ trước.
+    bodyChecks: hasChecks(obj.bodyChecks) ? obj.bodyChecks : base.bodyChecks,
   };
 }
 

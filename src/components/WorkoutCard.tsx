@@ -232,6 +232,33 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
   const isRest = plan(day, kg) === 0;
   const prevOf = prevWeight ?? (() => null);
 
+  // Đã xác nhận và không ở chế độ sửa -> chỉ đọc.
+  const [editing, setEditing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const locked = day.work && !editing;
+
+  /**
+   * Xác nhận buổi tập: bật `day.work`.
+   *
+   * Đây cũng là chỗ duy nhất bật cờ này — trước đây không nơi nào bật nên
+   * `burn()` luôn trả 0 và "kcal đốt" luôn bằng 0 dù đã chọn buổi tập.
+   */
+  const confirm = () => {
+    const hasWork = day.ss.some((s) => s.a !== 0 && s.min > 0);
+    if (!hasWork) {
+      setError(STR.workout.needSession);
+      return;
+    }
+    setError(null);
+    onChange({ ...day, work: true });
+    setEditing(false);
+  };
+
+  const cancelEdit = () => {
+    setError(null);
+    setEditing(false);
+  };
+
   /**
    * Gửi lên một *bản vá* thay vì cả ngày: `App` sẽ trộn bản vá vào `day`
    * mới nhất của store, nên đổi liên tiếp hai bánh lăn không mất dữ liệu.
@@ -241,8 +268,11 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
   };
 
   const setMode = (rest: boolean) => {
-    if (rest) update(() => ({ ss: [{ a: 0, min: 60, lv: 1 }] }));
-    else update(() => ({ ss: [{ a: 1, min: 60, lv: 1 }] }));
+    // Đổi chế độ thì phải xác nhận lại, và bỏ cờ đã tập để calo đốt về 0.
+    setEditing(false);
+    setError(null);
+    if (rest) update(() => ({ work: false, ss: [{ a: 0, min: 60, lv: 1 }] }));
+    else update(() => ({ work: false, ss: [{ a: 1, min: 60, lv: 1 }] }));
   };
 
   const updateSession = (index: number, patch: Partial<Session>) => {
@@ -284,7 +314,7 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
       {isRest ? (
         <RestPicker day={day} onChange={onChange} />
       ) : (
-        <>
+        <fieldset className="task-fields" disabled={locked}>
           {day.ss.map((s, i) => (
             <SessionRow
               key={i}
@@ -300,7 +330,35 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
           <button type="button" className="btn btn-add" onClick={addSession}>
             ＋ {STR.workout.addSession}
           </button>
-        </>
+        </fieldset>
+      )}
+
+      {error && <p className="task-error">{error}</p>}
+
+      {/* Xác nhận -> khoá lại -> Sửa đổi để mở */}
+      {isRest ? null : locked ? (
+        <div className="task-locked">
+          <span className="task-locked-text">
+            <strong>
+              {STR.workout.locked} · {STR.workout.ok}
+            </strong>
+            <em>{STR.workout.lockedHint}</em>
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
+            {STR.workout.edit}
+          </button>
+        </div>
+      ) : (
+        <div className="task-actions">
+          {day.work && (
+            <button type="button" className="btn btn-ghost" onClick={cancelEdit}>
+              {STR.workout.cancel}
+            </button>
+          )}
+          <button type="button" className="btn btn-primary" onClick={confirm}>
+            {STR.workout.confirm}
+          </button>
+        </div>
       )}
     </section>
   );

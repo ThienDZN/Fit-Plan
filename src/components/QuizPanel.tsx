@@ -8,7 +8,6 @@ import {
   type QuizKind,
   type Question,
 } from '../core/quiz';
-import { speak } from '../core/speech';
 import type { VocabWord } from '../core/types';
 import { STR } from '../strings';
 
@@ -181,17 +180,14 @@ function FlipQ({
       <button
         type="button"
         className={`flipcard${open ? ' open' : ''}`}
-        onClick={() => {
-          if (!open) setOpen(true);
-          else speak(w.en);
-        }}
+        onClick={() => setOpen(true)}
         aria-label={open ? w.vi : w.en}
       >
         {open ? (
           <>
             <strong className="flip-vi">{w.vi}</strong>
             {w.ipa && <em className="flip-ipa">{w.ipa}</em>}
-            <span className="flip-hint">{STR.quiz.tapToHear}</span>
+            <span className="flip-hint">{STR.quiz.flippedHint}</span>
           </>
         ) : (
           <>
@@ -232,7 +228,6 @@ function ChoiceQ({
     if (picked) return;
     setPicked(opt);
     const ok = opt === question.answer;
-    if (isEn) speak(w.en);
     window.setTimeout(() => onNext(ok), ok ? 550 : 1100);
   };
 
@@ -303,7 +298,6 @@ function ArrangeQ({
   const check = () => {
     const ok = checkArrange(picked, question.answer);
     setChecked(ok);
-    if (ok) speak(question.word.en);
     window.setTimeout(() => onNext(ok), ok ? 600 : 1200);
   };
 

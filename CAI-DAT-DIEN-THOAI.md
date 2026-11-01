@@ -216,7 +216,7 @@ Hiện **`Success`** là xong.
 |---|---|
 | *"Ứng dụng chưa được cài đặt"* | Chưa bật **Cài đặt ứng dụng không rõ nguồn gốc** → xem **Bước 2** |
 | *"Play Protect không nhận diện"* | Bấm **Vẫn cài**. Muốn tắt hẳn: CH Play → ảnh đại diện → **Play Protect** → ⚙️ → tắt |
-| *"Gói không hợp lệ"* / file hỏng | Tải lại file, kiểm tra dung lượng phải đúng **3.027.405 byte** |
+| *"Gói không hợp lệ"* / file hỏng | Tải lại file, kiểm tra dung lượng phải đúng **3.027.065 byte** |
 | *"Ứng dụng chưa được cài đặt"* dù đã cho phép | Gỡ bản FitPlan cũ trước (nếu có) rồi cài lại |
 | Cài xong nhưng **không thấy icon** | Vuốt lên ở màn hình chính, gõ **FitPlan** để tìm |
 | **Icon vẫn là ảnh cũ** | Android cache icon → **gỡ app rồi cài lại** |
@@ -236,7 +236,7 @@ Hiện **`Success`** là xong.
 | **Tên hiển thị** | FitPlan |
 | **App ID** | `com.thien.fitplan` |
 | **Phiên bản** | 1.0 (versionCode 1) |
-| **Dung lượng** | 3.027.405 byte (~2,9 MB) |
+| **Dung lượng** | 3.027.065 byte (~2,9 MB) |
 | **Bản Android tối thiểu** | **7.0** (API 24) trở lên |
 | **targetSdk** | 36 (Android 16) |
 | **Mã kiểm tra SHA-256** | `(xem `sha256sum FitPlan.apk`)` |

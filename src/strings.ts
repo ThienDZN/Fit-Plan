@@ -19,7 +19,7 @@ export const STR = {
 
   cards: {
     weight: 'Cân nặng cuối tuần',
-    workout: 'Hôm đó tập gì?',
+    workout: 'Kỷ luật',
     meal: 'Khẩu phần gợi ý',
     task: 'Nhiệm vụ hệ thống',
     month: 'Tổng kết tháng',
@@ -112,6 +112,16 @@ export const STR = {
     weightPrev: 'Tạ buổi trước',
     weightNoPrev: 'Chưa có tạ buổi trước',
     weightNone: 'Không dùng tạ',
+    confirm: 'Xác nhận buổi tập',
+    locked: 'Đã xác nhận',
+    lockedHint: 'Bấm Sửa đổi nếu cần chỉnh lại buổi tập',
+    edit: 'Sửa đổi',
+    cancel: 'Huỷ',
+    ok: 'Thành công',
+    fail: 'Thất bại',
+    okHint: 'Đã hoàn thành buổi tập',
+    failHint: 'Chưa hoàn thành buổi tập',
+    needSession: 'Chọn bài tập và thời lượng trước khi xác nhận.',
   },
 
   rest: {
@@ -398,7 +408,7 @@ export const STR = {
     empty: 'Chưa có từ nào. Hãy thêm từ đầu tiên.',
     delete: 'Xóa từ',
     reviewNow: 'Ôn ngay',
-    notifyNote: 'Bấm loa để nghe phát âm từng từ.',
+    notifyNote: 'Chọn dạng bài để ôn luyện.',
     randomWord: 'Từ cần ôn',
     filter: 'Lọc theo kỹ năng',
     filterAll: 'Tất cả',
@@ -408,8 +418,6 @@ export const STR = {
     shortReading: 'Đọc',
     seedLibrary: 'Nạp 100 từ có sẵn',
     practice: 'Ôn luyện',
-    listen: 'Nghe phát âm',
-    noVoice: 'Máy chưa có giọng đọc tiếng Anh',
   },
 
   quiz: {
@@ -421,7 +429,7 @@ export const STR = {
     vi2en: 'Ghi từ',
     arrange: 'Sắp xếp',
     tapToFlip: 'Chạm để lật thẻ',
-    tapToHear: 'Chạm để nghe lại',
+    flippedHint: 'Chạm để úp lại',
     forgot: 'Chưa nhớ',
     remembered: 'Đã nhớ',
     pickPieces: 'Chạm các mảnh bên dưới để ghép',

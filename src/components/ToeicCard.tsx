@@ -1,10 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { warmUpVoices } from '../core/speech';
+import { useMemo, useState } from 'react';
 import type { ToeicSkill, VocabWord } from '../core/types';
 import { TOEIC_LIBRARY } from '../data/toeic';
 import { STR } from '../strings';
 import QuizPanel from './QuizPanel';
-import SpeakerButton from './SpeakerButton';
 
 interface Props {
   words: VocabWord[];
@@ -24,11 +22,6 @@ export default function ToeicCard({ words, onAdd, onDelete, onSeed }: Props) {
   const [sortMode, setSortMode] = useState<SortMode>('date');
   const [filter, setFilter] = useState<Filter>('all');
   const [quizOpen, setQuizOpen] = useState(false);
-
-  // Nạp sẵn danh sách giọng đọc của máy.
-  useEffect(() => {
-    warmUpVoices();
-  }, []);
 
   const sorted = useMemo(() => {
     const list = words.filter((w) => filter === 'all' || w.skill === filter);
@@ -174,7 +167,6 @@ export default function ToeicCard({ words, onAdd, onDelete, onSeed }: Props) {
               <div className="word-main">
                 <span className="word-en">
                   <strong>{w.en}</strong>
-                  <SpeakerButton text={w.en} size={17} />
                 </span>
                 {(w.ipa || w.pos || w.skill) && (
                   <span className="word-meta">
