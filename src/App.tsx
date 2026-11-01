@@ -25,6 +25,8 @@ export default function App() {
     updateSettings,
     setWeight,
     setBodyCheck,
+    saveMeasurement,
+    deleteMeasurement,
     addWord,
     deleteWord,
     clearAll,
@@ -143,7 +145,14 @@ export default function App() {
           />
         </>
       ) : tab === 'stats' ? (
-        <StatsCard store={store} todayKey={today} kg={kg} onSetWeight={setWeight} />
+        <StatsCard
+          store={store}
+          todayKey={today}
+          kg={kg}
+          onSetWeight={setWeight}
+          onSaveMeasurement={saveMeasurement}
+          onDeleteMeasurement={deleteMeasurement}
+        />
       ) : (
         <ToeicCard
             words={store.toeicWords}

@@ -81,11 +81,13 @@ export default function MonthCalendar({
           // Ngày nghỉ có báo cáo cũng được đánh dấu, nhưng bằng màu tím khác.
           const restReported = isRest && day.res != null;
           /**
-           * Biểu tượng bài tập chính của hôm đó (ngực, lưng, chân, chạy…),
-           * lấy đúng icon đang dùng ở ô chọn bài tập. Ngày nghỉ có ghi thì
-           * hiện mặt trăng; ngày trống thì không có biểu tượng.
+           * Biểu tượng bài tập CHỈ hiện khi ngày đó đã có báo cáo, vì
+           * `defaultSessions` điền sẵn bài theo thứ cho mọi ngày — kể cả
+           * ngày tương lai chưa tập. Lấy theo lịch thì ngày trống cũng
+           * mọc biểu tượng, trông như đã tập rồi. Ngày nghỉ có ghi thì
+           * hiện mặt trăng; ngày chưa tập thì để dấu –.
            */
-          const main = day.ss.find((s) => s.a !== 0);
+          const main = trained ? day.ss.find((s) => s.a !== 0) : undefined;
           const mainIcon = main
             ? (activityById(main.a)?.icon ?? null)
             : restReported

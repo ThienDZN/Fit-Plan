@@ -1,5 +1,5 @@
 import { DEFAULTS } from '../config';
-import type { Settings, Store } from '../core/types';
+import type { BodyCheck, Measurement, Settings, Store } from '../core/types';
 import { libraryWords } from '../data/toeic';
 
 export const STORAGE_KEY = 'fitplan.store';
@@ -28,7 +28,7 @@ export function defaultSettings(): Settings {
  * Chỉ nhập các cột app dùng; số liệu còn lại của phiếu (khối lượng
  * mỡ 17.5 kg, khối lượng cơ thân 27.5 kg, WHR 0.90) không bắt buộc.
  */
-function firstBodyCheck(): Record<string, import('../core/types').BodyCheck> {
+function firstBodyCheck(): Record<string, BodyCheck> {
   return {
     '2026-09': {
       kg: 78.1,
@@ -43,19 +43,37 @@ function firstBodyCheck(): Record<string, import('../core/types').BodyCheck> {
   };
 }
 
+/** Chuyển bản ghi InBody cũ sang một lần đo trong mảng mới. */
+export function measurementFromCheck(key: string, c: BodyCheck): Measurement {
+  // bodyChecks dùng khoá 'YYYY-MM'; lấy ngày 14 cho khớp phiếu gốc.
+  const day = c.ts ? new Date(c.ts).getDate() : 14;
+  return {
+    date: `${key}-${String(day).padStart(2, '0')}`,
+    source: 'scale',
+    weight: c.kg,
+    bodyFatPct: c.fatPct > 0 ? c.fatPct : undefined,
+    muscleKg: c.smm > 0 ? c.smm : undefined,
+    bmr: c.bmr > 0 ? c.bmr : undefined,
+    note: c.note || undefined,
+  };
+}
+
 export function emptyStore(): Store {
+  const checks = firstBodyCheck();
   return {
     schemaVersion: SCHEMA_VERSION,
     days: {},
     weights: {},
     settings: defaultSettings(),
     toeicWords: libraryWords(),
-    bodyChecks: firstBodyCheck(),
+    bodyChecks: checks,
+    measurements: Object.entries(checks).map(([k, c]) => measurementFromCheck(k, c)),
+    goal: { weight: 70 },
   };
 }
 
 /** Có ít nhất một bản ghi InBody dùng được. */
-function hasChecks(v: unknown): v is Record<string, import('../core/types').BodyCheck> {
+function hasChecks(v: unknown): v is Record<string, BodyCheck> {
   return (
     !!v &&
     typeof v === 'object' &&
@@ -82,6 +100,13 @@ export function migrate(raw: unknown): Store {
     // đầu tiên. Trước đây `{}` vẫn được coi là "đã có" nên số liệu InBody
     // không bao giờ vào được với người đã dùng app từ trước.
     bodyChecks: hasChecks(obj.bodyChecks) ? obj.bodyChecks : base.bodyChecks,
+    measurements:
+      Array.isArray(obj.measurements) && obj.measurements.length
+        ? obj.measurements
+        : Object.entries(hasChecks(obj.bodyChecks) ? obj.bodyChecks : base.bodyChecks).map(
+            ([k, c]) => measurementFromCheck(k, c),
+          ),
+    goal: obj.goal && typeof obj.goal === 'object' ? obj.goal : base.goal,
   };
 }
 

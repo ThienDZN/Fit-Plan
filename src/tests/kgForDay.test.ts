@@ -27,6 +27,8 @@ function store(
     settings: { base: 2500, def: 500, goal: 70, sug: 40, protMin: 150, alarm: '22:20' },
     toeicWords: [],
     bodyChecks,
+    measurements: [],
+    goal: {},
   };
 }
 

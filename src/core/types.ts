@@ -70,11 +70,51 @@ export interface BodyCheck {
   ts: number; // Thời điểm lưu (ms)
 }
 
+/**
+ * Một lần đo cơ thể. Khác `BodyCheck` cũ ở chỗ: có nguồn dữ liệu, có
+ * vòng đo (cm), và là mảng theo thời gian nên xem được tiến trình.
+ */
+export interface Measurement {
+  /** Khoá 'YYYY-MM-DD' giờ máy. */
+  date: string;
+  source: 'scale' | 'manual' | 'estimate';
+  weight: number; // kg — bắt buộc
+  bodyFatPct?: number;
+  muscleKg?: number;
+  musclePct?: number;
+  waterPct?: number;
+  visceralFat?: number;
+  boneKg?: number;
+  bmr?: number;
+  // Vòng đo, cm
+  waist?: number;
+  chest?: number;
+  hip?: number;
+  neck?: number;
+  armFlexed?: number;
+  thigh?: number;
+  calf?: number;
+  note?: string;
+  /** Khoá ảnh tiến độ trong IndexedDB (không lưu ảnh trong localStorage). */
+  photoId?: string;
+}
+
+/** Mục tiêu hình thể. Trường nào bỏ trống thì không ràng buộc. */
+export interface BodyGoal {
+  weight?: number;
+  bodyFatPct?: number;
+  waist?: number;
+}
+
 export interface Store {
   schemaVersion: number;
   days: Record<string, Day>; // khóa 'YYYY-MM-DD' theo giờ máy
   weights: Record<string, number>; // khóa = ngày thứ Hai của tuần
   settings: Settings;
   toeicWords: VocabWord[];
-  bodyChecks: Record<string, BodyCheck>; // khóa 'YYYY-MM'
+  bodyChecks: Record<string, BodyCheck>; // khóa 'YYYY-MM' (bản cũ, giữ để đọc)
+  /** Số đo theo thời gian, thay dần cho bodyChecks. */
+  measurements: Measurement[];
+  /** Mục tiêu hình thể. */
+  goal: BodyGoal;
 }

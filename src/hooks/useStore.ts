@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { BodyCheck, Day, Settings, Store, VocabWord } from '../core/types';
+import type { BodyCheck, BodyGoal, Day, Measurement, Settings, Store, VocabWord } from '../core/types';
 import { createDay } from '../storage/seed';
 import { clearStore, emptyStore, loadStore, migrate, saveStore } from '../storage/storage';
 
@@ -10,6 +10,12 @@ export interface StoreApi {
   updateSettings: (patch: Partial<Settings>) => void;
   setWeight: (weekKey: string, kg: number | null) => void;
   setBodyCheck: (monthKey: string, check: BodyCheck) => void;
+  /** Thêm hoặc ghi đè số đo theo ngày. */
+  saveMeasurement: (m: Measurement) => void;
+  /** Xoá số đo của một ngày. */
+  deleteMeasurement: (date: string) => void;
+  /** Đổi mục tiêu hình thể. */
+  setGoal: (g: BodyGoal) => void;
   addWord: (word: VocabWord) => void;
   deleteWord: (id: string) => void;
   clearAll: () => void;
@@ -54,6 +60,24 @@ export function useStore(): StoreApi {
     setStore((s) => ({ ...s, bodyChecks: { ...s.bodyChecks, [monthKey]: check } }));
   }, []);
 
+  const saveMeasurement = useCallback((m: Measurement) => {
+    setStore((s) => {
+      // Một ngày chỉ giữ một bản ghi; đo lại thì ghi đè.
+      const rest = s.measurements.filter((x) => x.date !== m.date);
+      const list = [...rest, m].sort((a, b) => (a.date < b.date ? -1 : 1));
+      // Cân nặng mới nhất cũng cập nhật cân tuần để biểu đồ khớp.
+      return { ...s, measurements: list };
+    });
+  }, []);
+
+  const deleteMeasurement = useCallback((date: string) => {
+    setStore((s) => ({ ...s, measurements: s.measurements.filter((m) => m.date !== date) }));
+  }, []);
+
+  const setGoal = useCallback((g: BodyGoal) => {
+    setStore((s) => ({ ...s, goal: { ...s.goal, ...g } }));
+  }, []);
+
   const addWord = useCallback((word: VocabWord) => {
     setStore((s) => ({ ...s, toeicWords: [...s.toeicWords, word] }));
   }, []);
@@ -78,6 +102,9 @@ export function useStore(): StoreApi {
     updateSettings,
     setWeight,
     setBodyCheck,
+    saveMeasurement,
+    deleteMeasurement,
+    setGoal,
     addWord,
     deleteWord,
     clearAll,
