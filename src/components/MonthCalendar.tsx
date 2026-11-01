@@ -1,9 +1,11 @@
+import { activityById } from '../config';
 import { toDateKey } from '../core/dates';
 import { dayStatus } from '../core/status';
 import { kgForDay, trainedOn } from '../core/summary';
 import type { Store } from '../core/types';
 import { createDay } from '../storage/seed';
 import { STR } from '../strings';
+import ActivityIcon from './ActivityIcon';
 
 interface Props {
   store: Store;
@@ -73,9 +75,22 @@ export default function MonthCalendar({
 
           const day = store.days[k] ?? createDay(k);
           const trained = trainedOn(day, kgForDay(store, k));
+          // Kết quả cuối ngày: 'fail' tô đỏ để thấy ngay ngày không đạt.
+          const failed = day.res === 'fail';
           const isRest = (day.ss[0]?.a ?? 0) === 0;
           // Ngày nghỉ có báo cáo cũng được đánh dấu, nhưng bằng màu tím khác.
           const restReported = isRest && day.res != null;
+          /**
+           * Biểu tượng bài tập chính của hôm đó (ngực, lưng, chân, chạy…),
+           * lấy đúng icon đang dùng ở ô chọn bài tập. Ngày nghỉ có ghi thì
+           * hiện mặt trăng; ngày trống thì không có biểu tượng.
+           */
+          const main = day.ss.find((s) => s.a !== 0);
+          const mainIcon = main
+            ? (activityById(main.a)?.icon ?? null)
+            : restReported
+              ? 'moon'
+              : null;
           const marked = trained || restReported;
           const st = dayStatus(day, kgForDay(store, k), k > today);
           const isToday = k === today;
@@ -88,6 +103,7 @@ export default function MonthCalendar({
               className={[
                 'cal-day',
                 trained ? 'trained' : '',
+                failed ? 'failed' : '',
                 restReported ? 'rest' : '',
                 `st-${st}`,
                 isToday ? 'today' : '',
@@ -97,10 +113,15 @@ export default function MonthCalendar({
                 .join(' ')}
               onClick={() => onSelect(k)}
               aria-pressed={isSelected}
-              aria-label={`${k}${marked ? `, ${trained ? STR.calendar.trained : STR.calendar.rest}` : ''}`}
+              aria-label={`${k}${failed ? `, ${STR.calendar.failed}` : marked ? `, ${trained ? STR.calendar.trained : STR.calendar.rest}` : ''}`}
             >
               <span className="cal-day-num">{Number(k.slice(-2))}</span>
-              {marked && <span className="cal-day-dot" aria-hidden="true" />}
+              {/* Biểu tượng trạng thái: ✓ đã tập, ☾ nghỉ có ghi, – không tập */}
+              {mainIcon ? (
+                <ActivityIcon icon={mainIcon} size={12} className="cal-day-icon" />
+              ) : (
+                <span className="cal-day-mark" aria-hidden="true" />
+              )}
             </button>
           );
         })}
@@ -108,15 +129,15 @@ export default function MonthCalendar({
 
       <div className="cal-legend">
         <span className="cal-legend-item">
-          <span className="cal-legend-dot trained" aria-hidden="true" />
+          <ActivityIcon icon="chest" size={14} className="cal-legend-icon" />
           {STR.calendar.trained}
         </span>
         <span className="cal-legend-item">
-          <span className="cal-legend-dot rest" aria-hidden="true" />
+          <span className="cal-legend-icon" aria-hidden="true">☾</span>
           {STR.calendar.rest}
         </span>
         <span className="cal-legend-item">
-          <span className="cal-legend-dot" aria-hidden="true" />
+          <span className="cal-legend-icon dim" aria-hidden="true">–</span>
           {STR.calendar.noTraining}
         </span>
       </div>

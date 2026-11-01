@@ -31,6 +31,7 @@ export const STR = {
     trained: 'Có tập',
     rest: 'Nghỉ có ghi',
     noTraining: 'Không tập',
+    failed: 'Thất bại',
   },
 
   dayScreen: {

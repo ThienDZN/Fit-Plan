@@ -3510,6 +3510,14 @@ select:focus {
   box-shadow: inset 0 0 12px rgba(255, 138, 43, 0.25);
 }
 
+/* Ngày thất bại: viền đỏ, không dùng màu cam của ngày đạt */
+.cal-day.failed {
+  color: var(--c-text);
+  border-color: rgba(255, 61, 90, 0.6);
+  background: linear-gradient(160deg, rgba(255, 61, 90, 0.3), rgba(255, 61, 90, 0.12));
+  box-shadow: inset 0 0 12px rgba(255, 61, 90, 0.22);
+}
+
 .cal-day.rest {
   color: var(--c-text);
   border-color: rgba(124, 58, 237, 0.55);
@@ -3526,13 +3534,33 @@ select:focus {
   outline-offset: 1px;
 }
 
-.cal-day-dot {
+/* Biểu tượng bài tập trong ô lịch (ngực, lưng, chân, chạy…) */
+.cal-day-icon {
   position: absolute;
-  bottom: 5px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
+  bottom: 3px;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Ngày không tập: một gạch ngắn, mờ hơn hẳn */
+.cal-day-mark {
+  position: absolute;
+  bottom: 7px;
+  width: 8px;
+  height: 1.5px;
+  border-radius: 1px;
   background: currentColor;
+  opacity: 0.45;
+}
+
+/* Ô lịch cần chỗ cho số + biểu tượng */
+.cal-day {
+  padding-bottom: 8px;
 }
 
 .cal-legend {
@@ -3549,23 +3577,27 @@ select:focus {
   gap: 6px;
 }
 
-.cal-legend-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 4px;
-  border: 1px solid transparent;
-  background: rgba(7, 4, 15, 0.4);
+.cal-legend-icon {
+  width: 16px;
+  height: 16px;
+  color: var(--c-orange);
 }
 
-.cal-legend-dot.trained {
-  border-color: rgba(255, 138, 43, 0.55);
-  background: rgba(255, 138, 43, 0.34);
+.cal-legend-icon.fail {
+  color: #ff5c77;
 }
 
-.cal-legend-dot.rest {
-  border-color: rgba(124, 58, 237, 0.55);
-  background: rgba(124, 58, 237, 0.34);
+.cal-legend-icon.rest {
+  color: #a78bfa;
+  stroke: currentColor;
 }
+
+.cal-legend-icon.dim {
+  color: var(--c-text-muted);
+  opacity: 0.7;
+}
+
+
 
 /* Màn hình chi tiết một ngày */
 .dayscreen {
