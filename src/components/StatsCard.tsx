@@ -13,10 +13,9 @@ import {
   type StatsRange,
   type TrendKind,
 } from '../core/stats';
-import type { Measurement, Store } from '../core/types';
+import type { Store } from '../core/types';
 import { STR } from '../strings';
-import BodyShape3D from './BodyShape3D';
-import MeasurementPanel from './MeasurementPanel';
+import BodyShapeCard from './BodyShapeCard';
 
 interface Props {
   store: Store;
@@ -24,8 +23,6 @@ interface Props {
   /** Cân nặng đang dùng để tính (kg). */
   kg: number;
   onSetWeight: (weekKey: string, kg: number | null) => void;
-  onSaveMeasurement: (m: Measurement) => void;
-  onDeleteMeasurement: (date: string) => void;
 }
 
 const TREND_TEXT: Record<TrendKind, string> = {
@@ -152,29 +149,11 @@ function ChartBox({
 }
 
 /** Trang Thống kê: 3 biểu đồ ngang — cân nặng, % cơ, % mỡ. */
-export default function StatsCard({
-  store,
-  todayKey,
-  kg,
-  onSetWeight,
-  onSaveMeasurement,
-  onDeleteMeasurement,
-}: Props) {
+export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
   const [range, setRange] = useState<StatsRange>('week');
   const [showTable, setShowTable] = useState(false);
   // null = đang đóng; 'new' = thêm bản ghi mới; chuỗi ngày = sửa bản ghi đó.
-  const [measuring, setMeasuring] = useState<'new' | string | false>(false);
-  // Số đo đang xem trên mô hình; mặc định là lần mới nhất.
-  const [shownDate, setShownDate] = useState<string | null>(null);
 
-  const sorted = useMemo(
-    () => [...store.measurements].sort((a, b) => (a.date < b.date ? -1 : 1)),
-    [store.measurements],
-  );
-  const shown = useMemo(
-    () => sorted.find((m) => m.date === shownDate) ?? sorted[sorted.length - 1] ?? null,
-    [sorted, shownDate],
-  );
   const weekKey = mondayOf(todayKey);
   const [draft, setDraft] = useState<string>(() => {
     const saved = store.weights[weekKey];
@@ -349,36 +328,7 @@ export default function StatsCard({
         </>
       )}
 
-      <BodyShape3D
-        current={shown}
-        all={store.measurements}
-        goal={store.goal}
-        settings={store.settings}
-        onPickDate={setShownDate}
-        onAdd={(d) => setMeasuring(d ?? 'new')}
-      />
-
-      {measuring && (
-        <MeasurementPanel
-          dateKey={todayKey}
-          initial={
-            measuring === 'new'
-              ? null
-              : (store.measurements.find((m) => m.date === measuring) ?? null)
-          }
-          last={sorted[sorted.length - 1] ?? null}
-          onSave={(m) => {
-            onSaveMeasurement(m);
-            setMeasuring(false);
-            setShownDate(m.date);
-          }}
-          onDelete={(d) => {
-            onDeleteMeasurement(d);
-            setMeasuring(false);
-          }}
-          onClose={() => setMeasuring(false)}
-        />
-      )}
+      <BodyShapeCard checks={store.bodyChecks} heightCm={store.settings.heightCm} />
 
       <div className="stats-log">
         <span className="stats-log-label">

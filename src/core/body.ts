@@ -6,7 +6,7 @@
  * trả NaN) để nơi gọi không phải kiểm tra lại.
  */
 
-import type { Gender, Measurement } from './types';
+import type { BodyGoal, Gender, Measurement } from './types';
 
 /** Hệ số phân bổ mỡ theo vùng, tuỳ chỉnh được ở một chỗ duy nhất. */
 export interface FatDistribution {
@@ -203,6 +203,34 @@ export function goalWarning(goalBmi: number, goalFatPct?: number): string | null
   }
   if (goalFatPct && goalFatPct > 0 && goalFatPct < BODY_REF.fatMin) {
     return '% mỡ mục tiêu quá thấp cho sức khoẻ.';
+  }
+  return null;
+}
+
+/**
+ * Mục tiêu có nên vẽ hình không. Chỉ trả về lý do khi CHẮC CHẮN
+ * không lành mạnh, để không chặn oan người có số đo thật thấp.
+ */
+export function goalBlocked(
+  goal: BodyGoal,
+  heightCm: number,
+  current?: { weight?: number; bodyFatPct?: number } | null,
+): string | null {
+  const bmi = heightCm > 0 && goal.weight ? goal.weight / (heightCm / 100) ** 2 : 0;
+  const warn = goalWarning(bmi, goal.bodyFatPct);
+  if (warn) return warn;
+
+  // Giảm quá 25% cân nặng hiện tại là mục tiêu cực đoan.
+  if (goal.weight && current?.weight && goal.weight < current.weight * 0.75) {
+    return 'Mục tiêu giảm hơn 25% cân nặng hiện tại — quá xa, nên chia thành nhiều mốc.';
+  }
+  // Mục tiêu % mỡ thấp hơn hiện tại quá nhiều cũng là dấu hiệu không thực tế.
+  if (goal.bodyFatPct && current?.bodyFatPct && goal.bodyFatPct < current.bodyFatPct - 15) {
+    return 'Mục tiêu giảm hơn 15 điểm % mỡ — nên chia thành nhiều mốc.';
+  }
+  // Vòng eo mục tiêu nhỏ hơn 40 cm là không khả thi.
+  if (goal.waist && goal.waist < 50) {
+    return 'Vòng eo mục tiêu dưới 50 cm — không khả thi.';
   }
   return null;
 }
