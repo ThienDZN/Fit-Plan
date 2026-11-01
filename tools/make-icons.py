@@ -49,7 +49,7 @@ def radial(x, y, cx, cy, rx, ry, power=2.0):
 # ---------------------------------------------------------------- background
 
 # hố đen: tâm đen tuyệt đối + đĩa bồi tụ nghiêng
-BH_X, BH_Y = 0.5, 0.425
+BH_X, BH_Y = 0.5, 0.318
 TILT = -0.40
 
 
@@ -133,83 +133,100 @@ def draw_disk_highlight(px, py, col):
 
 # ---------------------------------------------------------------- figure
 
+# ---- Điểm kiểm soát cho hình gymmer khoe cơ (hệ toạ độ 0..1) ----
+# Tỉ lệ theo người thật ~7,5 đầu. Đầu nhỏ, vai rộng, eo thon, tay gập khoe bắp.
+
+def _seg(x, y, ax, ay, bx, by):
+    """Khoảng cách từ điểm (x,y) tới đoạn thẳng AB, kèm tham số t trên đoạn."""
+    ux, uy = bx - ax, by - ay
+    L2 = ux * ux + uy * uy
+    if L2 <= 1e-12:
+        return math.hypot(x - ax, y - ay), 0.0
+    t = clamp01(((x - ax) * ux + (y - ay) * uy) / L2)
+    return math.hypot(x - (ax + ux * t), y - (ay + uy * t)), t
+
+
+def _limb(x, y, ax, ay, bx, by, r0, r1, bulge=0.0):
+    """Chi thể dạng ống thuôn, có thể phình giữa (cơ bắp)."""
+    d, t = _seg(x, y, ax, ay, bx, by)
+    r = lerp(r0, r1, t) * (1.0 + bulge * math.sin(math.pi * t))
+    return d < r
+
+
 def in_figure(px, py):
     """
-    Hình gymmer khoe cơ, dạng bóng đen. Vẽ bằng các khối ellipse/đa giác.
-    Trả về True nếu điểm nằm trong thân hình.
+    Bóng gymmer khoe cơ, dạng BÁN THÂN (không chân) như logo kinh điển:
+    vai rất rộng, đầu nhỏ, thân thuôn dần xuống thành mũi V nhọn.
+    Dạng này đọc được cả ở 32px vì mảng đen lớn, tương phản mạnh.
     """
     x = px / W
     y = py / W
-
-    # Chân đế đứng ~ y 0.80, đầu ~ y 0.30
     cx = 0.5
 
-    # ---- đầu
-    hx, hy, hr = cx, 0.315, 0.038
-    if ((x - hx) / hr) ** 2 + ((y - hy) / (hr * 1.12)) ** 2 <= 1:
+    # ---------- đầu (nhỏ, nằm thấp giữa hai vai)
+    if ((x - cx) / 0.056) ** 2 + ((y - 0.302) / 0.062) ** 2 <= 1:
+        return True
+    # cổ nối đầu vào thân
+    if abs(x - cx) < 0.040 and 0.340 < y < 0.392:
         return True
 
-    # ---- cổ
-    if abs(x - cx) < 0.020 and 0.345 < y < 0.378:
-        return True
-
-    # ---- thân trên: V taper
-    if 0.372 < y < 0.625:
-        t = (y - 0.372) / (0.625 - 0.372)
-        half = 0.088 * (1 - t) + 0.118 * t  # vai rộng -> hông
-        # vai rộng nhất ở t~0.12
-        if t < 0.22:
-            half = 0.075 + 0.075 * (t / 0.22)
+    # ---------- thân: vai cực rộng rồi thuôn xuống mũi V
+    if 0.368 < y < 0.876:
+        t = (y - 0.368) / (0.876 - 0.368)
+        if t < 0.13:
+            half = lerp(0.150, 0.300, t / 0.13)          # dốc vai nở rất nhanh
+        elif t < 0.34:
+            k = (t - 0.13) / 0.21
+            half = lerp(0.300, 0.268, k)                 # ngực
+        elif t < 0.68:
+            k = (t - 0.34) / 0.34
+            half = lerp(0.268, 0.168, k * k * (3 - 2 * k))   # eo thu vào
         else:
-            k = (t - 0.22) / 0.78
-            half = 0.150 - 0.052 * k
+            k = (t - 0.68) / 0.32
+            # xuống mũi V nhưng bo tròn ở đáy
+            half = lerp(0.168, 0.020, k ** 0.82)
+            if t > 0.955:
+                # bo góc đáy: thu nhanh để thành cung tròn
+                e = (t - 0.955) / 0.045
+                half *= math.sqrt(max(0.0, 1.0 - e * e))
         if abs(x - cx) < half:
             return True
 
-    # ---- hai cánh tay gập lên khoe bắp (double biceps)
+    # ---------- hai tay gập khoe bắp
     for side in (-1, 1):
-        # cánh tay trên: từ vai ra ngoài rồi hướng lên
-        ax, ay = cx + side * 0.105, 0.408   # vai
-        bx, by = cx + side * 0.238, 0.318   # khuỷu
-        # ellipse bắp tay nghiêng
-        ux, uy = bx - ax, by - ay
-        L2 = ux * ux + uy * uy
-        if L2 > 0:
-            tt = clamp01(((x - ax) * ux + (y - ay) * uy) / L2)
-            ddx = x - (ax + ux * tt)
-            ddy = y - (ay + uy * tt)
-            r = 0.052 * (0.82 + 0.30 * math.sin(math.pi * tt))
-            if ddx * ddx + ddy * ddy < r * r:
-                return True
-        # cẳng tay: từ khuỷu lên trên vào trong
-        ex, ey = cx + side * 0.196, 0.238   # nắm tay
-        ux, uy = ex - bx, ey - by
-        L2 = ux * ux + uy * uy
-        if L2 > 0:
-            tt = clamp01(((x - bx) * ux + (y - by) * uy) / L2)
-            ddx = x - (bx + ux * tt)
-            ddy = y - (by + uy * tt)
-            if ddx * ddx + ddy * ddy < 0.034 ** 2:
-                return True
-
-    # ---- hai chân
-    for side in (-1, 1):
-        hipx = cx + side * 0.045
-        for (y0, y1, xa, xb, r0, r1) in [
-            (0.610, 0.735, hipx, cx + side * 0.072, 0.050, 0.038),  # đùi
-            (0.720, 0.845, cx + side * 0.072, cx + side * 0.068, 0.036, 0.026),  # cẳng chân
-        ]:
-            if y0 <= y <= y1:
-                k = (y - y0) / (y1 - y0)
-                cxx = lerp(xa, xb, k)
-                r = lerp(r0, r1, k) * (1.0 + 0.10 * abs(x - cxx) / max(r0, 1e-6))
-                if abs(x - cxx) < r:
-                    return True
+        # vai -> khuỷu: bắp tay to, phình giữa
+        sx, sy = cx + side * 0.245, 0.430
+        ex, ey = cx + side * 0.392, 0.318
+        if _limb(x, y, sx, sy, ex, ey, 0.062, 0.048, bulge=0.42):
+            return True
+        # khuỷu -> nắm tay: cẳng tay thuôn
+        fx, fy = cx + side * 0.330, 0.196
+        if _limb(x, y, ex, ey, fx, fy, 0.047, 0.033, bulge=0.14):
+            return True
+        # nắm tay
+        if ((x - fx) / 0.044) ** 2 + ((y - fy) / 0.048) ** 2 <= 1:
+            return True
+        # vai (deltoid) tròn nối thân với tay
+        if ((x - (cx + side * 0.212)) / 0.108) ** 2 + ((y - 0.404) / 0.072) ** 2 <= 1:
+            return True
 
     return False
 
 
 # ---------------------------------------------------------------- render
+
+def _rim_light(sx, sy):
+    """Độ sáng viền quanh bóng: càng sát mép càng sáng."""
+    x, y = sx / W, sy / W
+    for r in (0.006, 0.011, 0.017):
+        # lấy 8 hướng, nếu có hướng ra ngoài bóng thì đây là mép
+        for k in range(8):
+            a = k * math.pi / 4.0
+            if not in_figure((x + math.cos(a) * r) * W, (y + math.sin(a) * r) * W):
+                return clamp01(1.0 - r / 0.020)
+    return 0.0
+
+
 
 def render(size, maskable=False):
     """Vẽ ra list các pixel RGB (0..255) kích thước size×size."""
@@ -240,17 +257,20 @@ def render(size, maskable=False):
                 sx, sy = nx * W, ny * W
 
             col = background(sx, sy)
+            fig = in_figure(sx, sy)
 
-            # bóng gymmer đè lên
-            if in_figure(sx, sy):
-                # viền sáng mảnh quanh bóng để tách khỏi nền
+            if fig:
+                # bóng gymmer đứng TRƯỚC hố đen: che kín chân trời sự kiện
                 col = (7, 4, 14)
-
-            # vòng sáng photon vẽ trên cùng (nằm trước bóng)
-            col = draw_disk_highlight(sx, sy, col)
-
-            # vài ngôi sao
-            col = stars(sx, sy, col)
+                # viền sáng mảnh men theo mép bóng để tách khỏi nền
+                rim = _rim_light(sx, sy)
+                if rim > 0:
+                    col = mix(col, (168, 132, 255), rim * 0.85)
+            else:
+                # vòng photon chỉ vẽ phần lộ ra ngoài bóng
+                col = draw_disk_highlight(sx, sy, col)
+                # sao chỉ nằm trên nền, không rắc lên thân
+                col = stars(sx, sy, col)
 
             o = (j * size + i) * 3
             bg[o] = int(clamp01(col[0] / 255) * 255)
@@ -386,9 +406,7 @@ def render_transparent(size):
             px, py = nx * W, ny * W
 
             col = background(px, py)
-            fig = in_figure(px, py)
-
-            if fig:
+            if in_figure(px, py):
                 # bóng sáng: giữ chi tiết cơ bắp bằng tông trắng ngà
                 col = (247, 243, 255)
             else:
