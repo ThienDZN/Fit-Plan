@@ -182,16 +182,30 @@ export function bodyShapeOf(check: BodyCheck | null, fallbackHeightCm = 170): Bo
   };
 }
 
-/** Nhận xét ngắn, dùng cho nhãn dưới hình. */
+/**
+ * Nhận xét ngắn, dùng cho nhãn dưới hình.
+ *
+ * Xét hai chiều độc lập: mức mỡ và mức cơ, rồi ghép thành một câu
+ * nói rõ đang mạnh ở đâu và cần cải thiện gì.
+ */
 function shapeNote(fatPct: number, musclePct: number, hasMuscle: boolean): string {
   if (!hasMuscle || fatPct <= 0) return 'Chưa đủ số liệu để mô phỏng';
-  const lean = fatPct < 15 && musclePct >= 42;
-  const athletic = fatPct < 20 && musclePct >= 38;
-  const soft = fatPct >= 25;
-  if (lean) return 'Rất gọn, cơ rõ';
-  if (athletic) return 'Săn chắc, cân đối';
-  if (soft) return 'Còn mỡ, siết thêm sẽ nét hơn';
-  return 'Trung bình';
+
+  // Ngưỡng tham chiếu cho nam trưởng thành
+  const fatLow = fatPct < 18;
+  const fatHigh = fatPct >= 25;
+  const fatMid = !fatLow && !fatHigh;
+  const musHigh = musclePct >= 42;
+  const musMid = musclePct >= 36;
+
+  if (fatLow && musHigh) return 'Rất gọn, cơ rõ nét';
+  if (fatMid && musHigh) return 'Cơ tốt nhưng còn mỡ — siết nhẹ là nét';
+  if (fatHigh && musHigh) return 'Nhiều cơ, nhưng mỡ cần giảm';
+  if (fatLow && musMid) return 'Cân đối, thêm cơ sẽ đẹp hơn';
+  if (fatLow) return 'Người gọn, cần tăng cơ';
+  if (fatHigh && !musMid) return 'Cần tăng cơ và giảm mỡ';
+  if (fatHigh) return 'Còn mỡ, siết thêm sẽ nét hơn';
+  return 'Trung bình, tập đều sẽ lên nhanh';
 }
 
 /**

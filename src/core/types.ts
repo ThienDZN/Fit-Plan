@@ -37,10 +37,18 @@ export interface Settings {
   alarm: string; // "HH:mm"
 }
 
+export type ToeicSkill = 'listening' | 'reading';
+
 export interface VocabWord {
   id: string;
   en: string;
   vi: string;
+  /** Phiên âm IPA, ví dụ '/ˈskedʒuːl/'. */
+  ipa?: string;
+  /** Từ loại: n, v, adj, adv, phrase… */
+  pos?: string;
+  /** Kỹ năng TOEIC: nghe hay đọc. */
+  skill?: ToeicSkill;
   addedAt: string; // khóa ngày 'YYYY-MM-DD'
   ts: number; // timestamp tạo (ms)
 }

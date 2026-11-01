@@ -1,17 +1,11 @@
 import { DEFAULTS } from '../config';
-import type { Settings, Store, VocabWord } from '../core/types';
+import type { Settings, Store } from '../core/types';
+import { libraryWords } from '../data/toeic';
 
 export const STORAGE_KEY = 'fitplan.store';
 export const SCHEMA_VERSION = 2;
 
-function sampleVocab(): VocabWord[] {
-  const now = Date.now();
-  return [
-    { id: 'w1', en: 'endure', vi: 'chịu đựng', addedAt: '2026-10-30', ts: now - 2000 },
-    { id: 'w2', en: 'commit', vi: 'cam kết', addedAt: '2026-10-30', ts: now - 1000 },
-    { id: 'w3', en: 'progress', vi: 'tiến bộ', addedAt: '2026-10-30', ts: now },
-  ];
-}
+
 
 export function defaultSettings(): Settings {
   return {
@@ -21,6 +15,31 @@ export function defaultSettings(): Settings {
     sug: DEFAULTS.sug,
     protMin: DEFAULTS.protMin,
     alarm: DEFAULTS.alarm,
+    // số liệu từ phiếu InBody 14/09/2026
+    heightCm: 175,
+    age: 30,
+    gender: 'male',
+    activity: 'moderate',
+  };
+}
+
+/**
+ * Bản ghi InBody đầu tiên: phiếu đo ngày 14/09/2026.
+ * Chỉ nhập các cột app dùng; số liệu còn lại của phiếu (khối lượng
+ * mỡ 17.5 kg, khối lượng cơ thân 27.5 kg, WHR 0.90) không bắt buộc.
+ */
+function firstBodyCheck(): Record<string, import('../core/types').BodyCheck> {
+  return {
+    '2026-09': {
+      kg: 78.1,
+      smm: 34.4,
+      fatPct: 22.5,
+      bmi: 25.5,
+      bmr: 1730, // Mifflin-St Jeor: 78.1 kg, 175 cm, nam 30 tuổi
+      activity: 'moderate',
+      note: 'Phiếu InBody 14/09/2026',
+      ts: new Date('2026-09-14T08:00:00+07:00').getTime(),
+    },
   };
 }
 
@@ -30,8 +49,8 @@ export function emptyStore(): Store {
     days: {},
     weights: {},
     settings: defaultSettings(),
-    toeicWords: sampleVocab(),
-    bodyChecks: {},
+    toeicWords: libraryWords(),
+    bodyChecks: firstBodyCheck(),
   };
 }
 

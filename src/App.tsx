@@ -145,7 +145,12 @@ export default function App() {
       ) : tab === 'stats' ? (
         <StatsCard store={store} todayKey={today} kg={kg} onSetWeight={setWeight} />
       ) : (
-        <ToeicCard words={store.toeicWords} onAdd={addWord} onDelete={deleteWord} />
+        <ToeicCard
+            words={store.toeicWords}
+            onAdd={addWord}
+            onDelete={deleteWord}
+            onSeed={(list) => list.forEach(addWord)}
+          />
       )}
 
       {openDay && (

@@ -71,8 +71,20 @@ describe('bodyShapeOf', () => {
   });
 
   it('nhận xét đổi theo mức mỡ và cơ', () => {
-    expect(bodyShapeOf(check({ fatPct: 11, smm: 42 })).note).toBe('Rất gọn, cơ rõ');
-    expect(bodyShapeOf(check({ fatPct: 30, smm: 30 })).note).toBe('Còn mỡ, siết thêm sẽ nét hơn');
+    // 42/78 = 53.8% cơ, 11% mỡ
+    expect(bodyShapeOf(check({ fatPct: 11, smm: 42 })).note).toBe('Rất gọn, cơ rõ nét');
+    // 36/78 = 46.2% cơ, 30% mỡ -> nhiều cơ nhưng mỡ cao
+    expect(bodyShapeOf(check({ fatPct: 30, smm: 36 })).note).toBe('Nhiều cơ, nhưng mỡ cần giảm');
+    // 20/78 = 25.6% cơ, 32% mỡ -> ít cơ, nhiều mỡ
+    expect(bodyShapeOf(check({ fatPct: 32, smm: 20 })).note).toBe('Cần tăng cơ và giảm mỡ');
+  });
+
+  it('số liệu InBody thật 14/09/2026 cho nhận xét có ích', () => {
+    // 78.1 kg, SMM 34.4 (44%), mỡ 22.5%
+    const s = bodyShapeOf(check({ kg: 78.1, smm: 34.4, fatPct: 22.5, bmi: 25.5 }), 175);
+    expect(s.note).toBe('Cơ tốt nhưng còn mỡ — siết nhẹ là nét');
+    expect(s.musclePct).toBe(44);
+    expect(s.fatPct).toBe(22.5);
   });
 
   it('thiếu khối cơ thì báo chưa đủ số liệu', () => {
