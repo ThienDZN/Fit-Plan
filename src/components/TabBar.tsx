@@ -1,4 +1,5 @@
 import { STR } from '../strings';
+import { IconBook, IconChart, IconDumbbell, type IconProps } from './TabIcons';
 
 export type AppTab = 'gymmer' | 'stats' | 'toeic';
 
@@ -7,10 +8,10 @@ interface Props {
   onChange: (tab: AppTab) => void;
 }
 
-const TABS: { key: AppTab; icon: string; label: string }[] = [
-  { key: 'gymmer', icon: '🏋️', label: STR.tabs.gymmer },
-  { key: 'stats', icon: '📊', label: STR.tabs.stats },
-  { key: 'toeic', icon: '📘', label: STR.tabs.toeic },
+const TABS: { key: AppTab; label: string; Icon: (p: IconProps) => React.ReactElement }[] = [
+  { key: 'gymmer', label: STR.tabs.gymmer, Icon: IconDumbbell },
+  { key: 'stats', label: STR.tabs.stats, Icon: IconChart },
+  { key: 'toeic', label: STR.tabs.toeic, Icon: IconBook },
 ];
 
 export default function TabBar({ tab, onChange }: Props) {
@@ -27,18 +28,24 @@ export default function TabBar({ tab, onChange }: Props) {
         }}
         aria-hidden="true"
       />
-      {TABS.map((t) => (
-        <button
-          key={t.key}
-          type="button"
-          role="tab"
-          aria-selected={tab === t.key}
-          className={tab === t.key ? 'active' : ''}
-          onClick={() => onChange(t.key)}
-        >
-          <span aria-hidden="true">{t.icon}</span> {t.label}
-        </button>
-      ))}
+      {TABS.map((t) => {
+        const Icon = t.Icon;
+        return (
+          <button
+            key={t.key}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.key}
+            className={tab === t.key ? 'active' : ''}
+            onClick={() => onChange(t.key)}
+          >
+            <span className="tabbar-icon" aria-hidden="true">
+              <Icon />
+            </span>
+            <span className="tabbar-label">{t.label}</span>
+          </button>
+        );
+      })}
     </div>
   );
 }

@@ -2192,26 +2192,60 @@ select:focus {
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  padding: 0 4px;
+  padding: 0 2px;
+  /* icon trên, nhãn dưới: gọn và cân hơn icon cạnh chữ */
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
   border: none;
   border-radius: 999px;
   background: transparent;
   color: var(--c-text-muted);
   font-family: var(--font-display);
   font-weight: 700;
-  font-size: 13px;
+  font-size: 10px;
+  line-height: 1.1;
+  letter-spacing: 0.2px;
   white-space: nowrap;
   cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.tabbar-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* nét icon đổi độ đậm theo trạng thái */
+  transition: transform 0.2s ease, opacity 0.2s ease;
+  opacity: 0.75;
+}
+
+.tabbar-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .tabbar button.active {
   color: #fff;
 }
 
+.tabbar button.active .tabbar-icon {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.tabbar button:active .tabbar-icon {
+  transform: scale(0.92);
+}
+
 /* Màn hẹp: bỏ icon để chữ không bị bóp */
 @media (max-width: 380px) {
-  .tabbar button span[aria-hidden='true'] {
-    display: none;
+  /* màn rất hẹp: thu nhãn lại nhưng vẫn giữ icon */
+  .tabbar button {
+    font-size: 9px;
   }
 }
 
