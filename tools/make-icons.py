@@ -245,15 +245,16 @@ def render(size, maskable=False):
             sy = (j + 0.5) * scale
 
             if maskable:
-                # thu nhỏ toàn bộ hoạ tiết quanh tâm
+                # Thu nhỏ hoạ tiết quanh tâm (vùng an toàn 80%).
+                # Ngoài vùng đó KHÔNG lấp bằng một màu phẳng (thành khung
+                # tím) và cũng KHÔNG kẹp về rìa (thành vệt kéo). Thay vào
+                # đó phóng toạ độ ra xa tâm, tức là kéo dài vũ trụ ra sát
+                # mép như một nền liền mạch.
                 nx = (sx / W - 0.5) / zoom + 0.5
                 ny = (sy / W - 0.5) / zoom + 0.5
-                if not (0 <= nx <= 1 and 0 <= ny <= 1):
-                    col = background(W * 0.5, W * 0.5)
-                    k = bg
-                    o = (j * size + i) * 3
-                    k[o] = int(col[0]); k[o + 1] = int(col[1]); k[o + 2] = int(col[2])
-                    continue
+                span = 1.0 - 2 * 0.22
+                nx = 0.5 + (nx - 0.5) * span
+                ny = 0.5 + (ny - 0.5) * span
                 sx, sy = nx * W, ny * W
 
             col = background(sx, sy)
@@ -261,11 +262,12 @@ def render(size, maskable=False):
 
             if fig:
                 # bóng gymmer đứng TRƯỚC hố đen: che kín chân trời sự kiện
-                col = (7, 4, 14)
-                # viền sáng mảnh men theo mép bóng để tách khỏi nền
+                # Bóng không còn đen tuyền: pha một chút tím sáng để hình
+                # nổi khối trên nền tối, viền dày và rõ hơn.
+                col = (30, 16, 58)
                 rim = _rim_light(sx, sy)
                 if rim > 0:
-                    col = mix(col, (168, 132, 255), rim * 0.85)
+                    col = mix(col, (196, 168, 255), rim * 1.0)
             else:
                 # vòng photon chỉ vẽ phần lộ ra ngoài bóng
                 col = draw_disk_highlight(sx, sy, col)
@@ -407,8 +409,12 @@ def render_transparent(size):
 
             col = background(px, py)
             if in_figure(px, py):
-                # bóng sáng: giữ chi tiết cơ bắp bằng tông trắng ngà
-                col = (247, 243, 255)
+                # Cùng tông với icon chính (tím đậm + viền sáng) để người
+                # dùng thấy một hình duy nhất, không phải hai phong cách.
+                col = (30, 16, 58)
+                rim = _rim_light(px, py)
+                if rim > 0:
+                    col = mix(col, (210, 190, 255), rim)
             else:
                 col = draw_disk_highlight(px, py, col)
                 col = stars(px, py, col)
@@ -418,6 +424,25 @@ def render_transparent(size):
             rgba[o] = int(clamp01(col[0] / 255) * 255)
             rgba[o + 1] = int(clamp01(col[1] / 255) * 255)
             rgba[o + 2] = int(clamp01(col[2] / 255) * 255)
+            rgba[o + 3] = int(a)
+    return rgba
+
+
+def _round_rgba(size, rgb):
+    """Cắt bản sao hình vuông thành hình tròn, cạnh mượt (khử răng cưa)."""
+    rgba = bytearray(size * size * 4)
+    r = size / 2.0
+    # bề dày vùng chuyển tiếp để cạnh không lởm chởm
+    edge = max(0.75, size / 160.0)
+    for j in range(size):
+        for i in range(size):
+            d = math.hypot(i + 0.5 - r, j + 0.5 - r)
+            a = clamp01((r - d) / edge) * 255
+            o = (j * size + i) * 4
+            k = (j * size + i) * 3
+            rgba[o] = rgb[k]
+            rgba[o + 1] = rgb[k + 1]
+            rgba[o + 2] = rgb[k + 2]
             rgba[o + 3] = int(a)
     return rgba
 
@@ -512,7 +537,12 @@ def android():
         os.makedirs(d, exist_ok=True)
         rgb = render(size)
         write_png(os.path.join(d, 'ic_launcher.png'), size, rgb)
-        write_png(os.path.join(d, 'ic_launcher_round.png'), size, rgb)
+        # Bản tròn: dùng bố cục maskable (logo thu vào vùng an toàn) rồi cắt
+        # mặt nạ tròn, nên hình không bị xén ở đỉnh và cạnh không răng cưa.
+        rgb_round = render(size, maskable=True)
+        write_png_rgba(
+            os.path.join(d, 'ic_launcher_round.png'), size, _round_rgba(size, rgb_round)
+        )
         fg = render_transparent(FG_SCALE[dpi])
         write_png_rgba(os.path.join(d, 'ic_launcher_foreground.png'), FG_SCALE[dpi], fg)
         for n in ('ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png'):
