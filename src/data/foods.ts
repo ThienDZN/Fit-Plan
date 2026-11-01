@@ -1,0 +1,211 @@
+/**
+ * Bảng thành phần thực phẩm, tính cho 100 g ăn được.
+ * Số liệu tham khảo theo bảng thành phần dinh dưỡng Việt Nam / USDA.
+ * prot = đạm (g), fat = béo (g), carb = tinh bột + đường (g), kcal = năng lượng.
+ */
+export interface Food {
+  name: string;
+  /** kcal trong 100 g. */
+  kcal: number;
+  prot: number;
+  fat: number;
+  carb: number;
+  /** Khối lượng một đơn vị thường dùng, ví dụ 1 quả trứng 50 g. */
+  unitG?: number;
+  unitLabel?: string;
+}
+
+export type FoodGroupId =
+  | 'meat'
+  | 'fish'
+  | 'eggMilk'
+  | 'starch'
+  | 'veg'
+  | 'fruit'
+  | 'fat'
+  | 'other';
+
+export interface FoodGroup {
+  id: FoodGroupId;
+  foods: Food[];
+}
+
+export const FOOD_GROUPS: FoodGroup[] = [
+  {
+    id: 'meat',
+    foods: [
+      { name: 'Ức gà (bỏ da)', kcal: 165, prot: 31, fat: 3.6, carb: 0 },
+      { name: 'Đùi gà (bỏ da)', kcal: 209, prot: 26, fat: 11, carb: 0 },
+      { name: 'Thịt bò nạc', kcal: 250, prot: 26, fat: 15, carb: 0 },
+      { name: 'Thịt bò bắp', kcal: 190, prot: 27, fat: 8, carb: 0 },
+      { name: 'Thịt heo nạc (thăn)', kcal: 143, prot: 26, fat: 3.5, carb: 0 },
+      { name: 'Thịt heo ba chỉ', kcal: 518, prot: 9, fat: 53, carb: 0 },
+      { name: 'Thịt heo vai', kcal: 242, prot: 27, fat: 14, carb: 0 },
+      { name: 'Sườn heo', kcal: 277, prot: 24, fat: 19, carb: 0 },
+      { name: 'Thịt vịt (bỏ da)', kcal: 201, prot: 24, fat: 11, carb: 0 },
+      { name: 'Thịt gà ta', kcal: 199, prot: 20, fat: 13, carb: 0 },
+      { name: 'Gan heo', kcal: 165, prot: 26, fat: 4.4, carb: 3.8 },
+      { name: 'Thịt bò xay', kcal: 254, prot: 26, fat: 17, carb: 0 },
+      { name: 'Xúc xích heo', kcal: 301, prot: 12, fat: 27, carb: 2 },
+      { name: 'Chả lụa', kcal: 232, prot: 15, fat: 18, carb: 2 },
+    ],
+  },
+  {
+    id: 'fish',
+    foods: [
+      { name: 'Cá lóc (cá quả)', kcal: 90, prot: 18, fat: 1.5, carb: 0 },
+      { name: 'Cá basa', kcal: 121, prot: 16, fat: 6, carb: 0 },
+      { name: 'Cá hồi', kcal: 208, prot: 20, fat: 13, carb: 0 },
+      { name: 'Cá ngừ', kcal: 132, prot: 28, fat: 1.3, carb: 0 },
+      { name: 'Cá thu', kcal: 205, prot: 19, fat: 14, carb: 0 },
+      { name: 'Cá rô phi', kcal: 128, prot: 26, fat: 2.7, carb: 0 },
+      { name: 'Cá nục', kcal: 140, prot: 21, fat: 6, carb: 0 },
+      { name: 'Tôm tươi', kcal: 99, prot: 24, fat: 0.3, carb: 0.2 },
+      { name: 'Mực tươi', kcal: 92, prot: 16, fat: 1.4, carb: 3 },
+      { name: 'Cua biển', kcal: 97, prot: 18, fat: 1.5, carb: 0 },
+      { name: 'Nghêu', kcal: 86, prot: 15, fat: 1, carb: 3.6 },
+      { name: 'Cá khô (cá cơm)', kcal: 240, prot: 45, fat: 5, carb: 0 },
+    ],
+  },
+  {
+    id: 'eggMilk',
+    foods: [
+      { name: 'Trứng gà', kcal: 155, prot: 13, fat: 11, carb: 1.1, unitG: 50, unitLabel: 'quả' },
+      { name: 'Trứng vịt', kcal: 185, prot: 13, fat: 14, carb: 1, unitG: 70, unitLabel: 'quả' },
+      { name: 'Trứng gà (chỉ lòng trắng)', kcal: 52, prot: 11, fat: 0.2, carb: 0.7 },
+      { name: 'Sữa tươi không đường', kcal: 61, prot: 3.2, fat: 3.3, carb: 4.8 },
+      { name: 'Sữa tươi có đường', kcal: 76, prot: 3, fat: 3, carb: 9 },
+      { name: 'Sữa đặc có đường', kcal: 321, prot: 8, fat: 9, carb: 54 },
+      { name: 'Sữa chua không đường', kcal: 61, prot: 3.5, fat: 3.3, carb: 4.7 },
+      { name: 'Sữa chua có đường', kcal: 97, prot: 3.1, fat: 2.7, carb: 15 },
+      { name: 'Sữa đậu nành', kcal: 54, prot: 3.3, fat: 1.8, carb: 6 },
+      { name: 'Phô mai lát', kcal: 330, prot: 21, fat: 25, carb: 3 },
+      { name: 'Đậu phụ', kcal: 76, prot: 8, fat: 4.8, carb: 1.9 },
+      { name: 'Whey protein', kcal: 400, prot: 80, fat: 5, carb: 8 },
+    ],
+  },
+  {
+    id: 'starch',
+    foods: [
+      { name: 'Cơm trắng (đã nấu)', kcal: 130, prot: 2.7, fat: 0.3, carb: 28 },
+      { name: 'Gạo trắng (sống)', kcal: 360, prot: 7, fat: 0.6, carb: 80 },
+      { name: 'Khoai lang luộc', kcal: 86, prot: 1.6, fat: 0.1, carb: 20 },
+      { name: 'Khoai tây luộc', kcal: 77, prot: 2, fat: 0.1, carb: 17 },
+      { name: 'Bún tươi', kcal: 109, prot: 2.4, fat: 0.2, carb: 25 },
+      { name: 'Phở tươi', kcal: 128, prot: 3, fat: 0.3, carb: 28 },
+      { name: 'Bánh mì', kcal: 265, prot: 9, fat: 3.2, carb: 49 },
+      { name: 'Yến mạch', kcal: 389, prot: 17, fat: 7, carb: 66 },
+      { name: 'Ngô luộc', kcal: 96, prot: 3.4, fat: 1.5, carb: 21 },
+      { name: 'Bắp cải', kcal: 25, prot: 1.3, fat: 0.1, carb: 6 },
+      { name: 'Hạt gạo lứt (sống)', kcal: 350, prot: 8, fat: 2.7, carb: 73 },
+      { name: 'Miến dong (khô)', kcal: 350, prot: 0.5, fat: 0.1, carb: 87 },
+    ],
+  },
+  {
+    id: 'veg',
+    foods: [
+      { name: 'Rau muống', kcal: 23, prot: 3.2, fat: 0.3, carb: 3.5 },
+      { name: 'Cải xanh', kcal: 20, prot: 1.8, fat: 0.2, carb: 3.4 },
+      { name: 'Bông cải xanh', kcal: 34, prot: 2.8, fat: 0.4, carb: 7 },
+      { name: 'Cà rốt', kcal: 41, prot: 0.9, fat: 0.2, carb: 10 },
+      { name: 'Cà chua', kcal: 18, prot: 0.9, fat: 0.2, carb: 3.9 },
+      { name: 'Dưa leo', kcal: 15, prot: 0.7, fat: 0.1, carb: 3.6 },
+      { name: 'Bí đao', kcal: 12, prot: 0.4, fat: 0.1, carb: 2.9 },
+      { name: 'Đậu bắp', kcal: 33, prot: 1.9, fat: 0.2, carb: 7 },
+      { name: 'Nấm rơm', kcal: 22, prot: 2.5, fat: 0.3, carb: 2.6 },
+      { name: 'Giá đỗ', kcal: 30, prot: 3, fat: 0.2, carb: 5.9 },
+      { name: 'Rau cải thìa', kcal: 13, prot: 1.5, fat: 0.2, carb: 2.2 },
+      { name: 'Mồng tơi', kcal: 19, prot: 2, fat: 0.3, carb: 3 },
+    ],
+  },
+  {
+    id: 'fruit',
+    foods: [
+      { name: 'Chuối', kcal: 89, prot: 1.1, fat: 0.3, carb: 23, unitG: 118, unitLabel: 'quả' },
+      { name: 'Táo', kcal: 52, prot: 0.3, fat: 0.2, carb: 14, unitG: 180, unitLabel: 'quả' },
+      { name: 'Táo xanh', kcal: 58, prot: 0.4, fat: 0.2, carb: 15, unitG: 170, unitLabel: 'quả' },
+      { name: 'Ổi', kcal: 68, prot: 2.6, fat: 1, carb: 14, unitG: 150, unitLabel: 'quả' },
+      { name: 'Mận', kcal: 46, prot: 0.7, fat: 0.3, carb: 11, unitG: 60, unitLabel: 'quả' },
+      { name: 'Nho', kcal: 69, prot: 0.7, fat: 0.2, carb: 18, unitG: 5, unitLabel: 'quả' },
+      { name: 'Dưa hấu', kcal: 30, prot: 0.6, fat: 0.2, carb: 7.6 },
+      { name: 'Cam', kcal: 47, prot: 0.9, fat: 0.1, carb: 12, unitG: 180, unitLabel: 'quả' },
+      { name: 'Quýt', kcal: 53, prot: 0.8, fat: 0.3, carb: 13, unitG: 90, unitLabel: 'quả' },
+      { name: 'Xoài', kcal: 60, prot: 0.8, fat: 0.4, carb: 15, unitG: 200, unitLabel: 'quả' },
+      { name: 'Đu đủ', kcal: 43, prot: 0.5, fat: 0.3, carb: 11 },
+      { name: 'Dứa (thơm)', kcal: 50, prot: 0.5, fat: 0.1, carb: 13 },
+      { name: 'Thanh long', kcal: 60, prot: 1.2, fat: 0.4, carb: 13, unitG: 300, unitLabel: 'quả' },
+      { name: 'Kiwi', kcal: 61, prot: 1.1, fat: 0.5, carb: 15, unitG: 75, unitLabel: 'quả' },
+      { name: 'Dâu tây', kcal: 32, prot: 0.7, fat: 0.3, carb: 7.7, unitG: 12, unitLabel: 'quả' },
+      { name: 'Bơ', kcal: 160, prot: 2, fat: 15, carb: 9, unitG: 200, unitLabel: 'quả' },
+      { name: 'Chuối già (chuối sứ)', kcal: 110, prot: 1.3, fat: 0.4, carb: 28, unitG: 150, unitLabel: 'quả' },
+      { name: 'Vải thiều', kcal: 66, prot: 0.8, fat: 0.4, carb: 17, unitG: 20, unitLabel: 'quả' },
+    ],
+  },
+  {
+    id: 'fat',
+    foods: [
+      { name: 'Dầu ăn', kcal: 884, prot: 0, fat: 100, carb: 0 },
+      { name: 'Mỡ heo', kcal: 902, prot: 0, fat: 100, carb: 0 },
+      { name: 'Bơ thực vật', kcal: 717, prot: 0.9, fat: 81, carb: 0.1 },
+      { name: 'Đậu phộng rang', kcal: 609, prot: 26, fat: 49, carb: 16 },
+      { name: 'Hạnh nhân', kcal: 622, prot: 21, fat: 50, carb: 22 },
+      { name: 'Hạt điều', kcal: 588, prot: 18, fat: 44, carb: 30 },
+      { name: 'Óc chó', kcal: 701, prot: 15, fat: 65, carb: 14 },
+      { name: 'Hạt chia', kcal: 515, prot: 17, fat: 31, carb: 42 },
+      { name: 'Mè (vừng)', kcal: 614, prot: 18, fat: 50, carb: 23 },
+      { name: 'Dừa tươi', kcal: 354, prot: 3.3, fat: 33, carb: 15 },
+    ],
+  },
+  {
+    id: 'other',
+    foods: [
+      { name: 'Đường trắng', kcal: 400, prot: 0, fat: 0, carb: 100 },
+      { name: 'Mật ong', kcal: 329, prot: 0.3, fat: 0, carb: 82 },
+      { name: 'Nước mắm', kcal: 35, prot: 5, fat: 0, carb: 3.6 },
+      { name: 'Nước ngọt có ga', kcal: 42, prot: 0, fat: 0, carb: 10.6 },
+      { name: 'Bia (chưa kể cồn)', kcal: 43, prot: 0.5, fat: 0, carb: 3.6 },
+      { name: 'Rượu trắng 40° (chỉ tính cồn)', kcal: 231, prot: 0, fat: 0, carb: 0 },
+      { name: 'Cà phê sữa đá', kcal: 60, prot: 1.5, fat: 1.8, carb: 9 },
+      { name: 'Trà sữa', kcal: 90, prot: 1.2, fat: 2.5, carb: 15 },
+    ],
+  },
+];
+
+/** Tất cả thực phẩm, đã gộp phẳng để tra cứu. */
+export const ALL_FOODS: Food[] = FOOD_GROUPS.flatMap((g) => g.foods);
+
+/** Tìm theo tên, không phân biệt hoa thường và dấu. */
+export function searchFoods(query: string): Food[] {
+  const q = normalize(query);
+  if (!q) return ALL_FOODS;
+  return ALL_FOODS.filter((f) => normalize(f.name).includes(q));
+}
+
+/** Bỏ dấu tiếng Việt để tìm dễ hơn. */
+export function normalize(s: string): string {
+  return s
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/gi, 'd')
+    .toLowerCase()
+    .trim();
+}
+
+export interface FoodMacros {
+  kcal: number;
+  prot: number;
+  fat: number;
+  carb: number;
+}
+
+/** Tính thành phần của một khối lượng ăn được (g). */
+export function macrosFor(food: Food, grams: number): FoodMacros {
+  if (!Number.isFinite(grams) || grams <= 0) return { kcal: 0, prot: 0, fat: 0, carb: 0 };
+  const k = grams / 100;
+  return {
+    kcal: Math.round(food.kcal * k),
+    prot: Math.round(food.prot * k * 10) / 10,
+    fat: Math.round(food.fat * k * 10) / 10,
+    carb: Math.round(food.carb * k * 10) / 10,
+  };
+}

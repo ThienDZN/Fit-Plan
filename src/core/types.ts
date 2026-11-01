@@ -1,9 +1,10 @@
-export type Intensity = 0 | 1 | 2; // 0 = Nhẹ, 1 = Vừa, 2 = Mạnh
+export type Intensity = 0 | 1 | 2; // 0 = Giảm tạ, 1 = Giữ nguyên tạ, 2 = Tăng tạ
 
 export interface Session {
   a: number; // chỉ số trong bảng hoạt động
   min: number; // thời lượng phút
   lv: Intensity;
+  weightKg?: number; // tạ của buổi này (tuỳ chọn, dữ liệu cũ không có)
 }
 
 export type Oil = 'none' | 'low' | 'high';
@@ -20,6 +21,8 @@ export interface Day {
   ss: Session[]; // ss[0] là buổi chính, còn lại là buổi thêm
 }
 
+export type Gender = 'male' | 'female';
+
 export interface Settings {
   base: number;
   def: number;
@@ -28,6 +31,9 @@ export interface Settings {
   protMin: number;
   heightCm?: number;
   age?: number;
+  gender?: Gender; // mặc định nam nếu chưa chọn
+  /** Mức vận động ngoài buổi tập, dùng để tính TDEE. */
+  activity?: ActivityLevel;
   alarm: string; // "HH:mm"
 }
 
@@ -39,10 +45,28 @@ export interface VocabWord {
   ts: number; // timestamp tạo (ms)
 }
 
+export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'veryActive';
+
+/**
+ * Tình trạng cơ thể, nhập theo mẫu giấy InBody.
+ * Mọi chỉ số đều tuỳ chọn: 0 nghĩa là "không đo / bỏ trống".
+ */
+export interface BodyCheck {
+  kg: number; // Weight (kg) — bắt buộc
+  smm: number; // SMM: khối cơ xương (kg)
+  fatPct: number; // PBF: tỉ lệ mỡ (%)
+  bmi: number; // BMI (kg/m²)
+  bmr: number; // Basal Metabolic Rate (kcal) — lấy từ giấy
+  activity: ActivityLevel; // mức vận động, để tính calo khuyến nghị
+  note: string; // Cảm nhận
+  ts: number; // Thời điểm lưu (ms)
+}
+
 export interface Store {
   schemaVersion: number;
   days: Record<string, Day>; // khóa 'YYYY-MM-DD' theo giờ máy
   weights: Record<string, number>; // khóa = ngày thứ Hai của tuần
   settings: Settings;
   toeicWords: VocabWord[];
+  bodyChecks: Record<string, BodyCheck>; // khóa 'YYYY-MM'
 }

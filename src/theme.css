@@ -1,24 +1,29 @@
 :root {
-  --c-bg-0: #0b0712;
-  --c-bg-1: #150d24;
-  --c-surface: rgba(25, 18, 39, 0.78);
+  /* ---- Nền vũ trụ huyền bí: đen tím sâu */
+  --c-bg-0: #07040f;
+  --c-bg-1: #140a2b;
+  --c-surface: rgba(24, 15, 46, 0.78);
 
-  --c-text: #f2efff;
-  --c-text-muted: #a99fca;
+  --c-text: #f1ecff;
+  --c-text-muted: #a79cc9;
 
-  --c-orange: #ff7a1a;
-  --c-orange-strong: #ff9d4d;
-  --c-purple: #6c2bd9;
-  --c-purple-strong: #8b5cf6;
+  /* ---- Tông chủ đạo: tím tinh vân + cam đĩa bồi tụ */
+  --c-orange: #ff8a2b;
+  --c-orange-strong: #ffb04d;
+  --c-amber: #ffc247;
+  --c-purple: #7c3aed;
+  --c-purple-strong: #a78bfa;
+  --c-violet-deep: #4c1d95;
 
-  --c-cyan: #22e5ff;
-  --c-alien: #7dff4f;
-  --c-danger: #ff4d6d;
+  /* ---- Ánh xạ xanh */
+  --c-cyan: #38e8ff;
+  --c-alien: #5ef2a8;
+  --c-danger: #ff5c7a;
 
-  --c-grid: rgba(139, 92, 246, 0.08);
-  --glow-orange: 0 0 18px rgba(255, 122, 26, 0.45);
-  --glow-purple: 0 0 18px rgba(139, 92, 246, 0.45);
-  --glow-cyan: 0 0 18px rgba(34, 229, 255, 0.4);
+  --c-grid: rgba(124, 58, 237, 0.10);
+  --glow-orange: 0 0 20px rgba(255, 138, 43, 0.42);
+  --glow-purple: 0 0 20px rgba(124, 58, 237, 0.50);
+  --glow-cyan: 0 0 18px rgba(56, 232, 255, 0.38);
 
   --r-card: 18px;
   --r-chip: 12px;
@@ -37,15 +42,19 @@ body {
   margin: 0;
   min-height: 100vh;
   background:
-    linear-gradient(rgba(139, 92, 246, 0.06) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(139, 92, 246, 0.06) 1px, transparent 1px),
-    radial-gradient(ellipse 60% 40% at 12% 0%, rgba(108, 43, 217, 0.35), transparent 60%),
-    radial-gradient(ellipse 45% 35% at 90% 18%, rgba(255, 122, 26, 0.18), transparent 55%),
-    radial-gradient(ellipse 50% 45% at 50% 100%, rgba(34, 229, 255, 0.08), transparent 60%),
-    linear-gradient(180deg, #0b0712 0%, #150d24 100%);
+    linear-gradient(rgba(124, 58, 237, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(124, 58, 237, 0.055) 1px, transparent 1px),
+    radial-gradient(ellipse 55% 34% at 50% 4%, rgba(124, 58, 237, 0.42), transparent 62%),
+    radial-gradient(ellipse 42% 26% at 16% 14%, rgba(56, 232, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse 40% 24% at 88% 20%, rgba(167, 139, 250, 0.20), transparent 60%),
+    radial-gradient(ellipse 60% 26% at 50% 58%, rgba(255, 138, 43, 0.13), transparent 66%),
+    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(76, 29, 149, 0.34), transparent 62%),
+    linear-gradient(180deg, #0a0518 0%, #140a2b 55%, #07040f 100%);
   background-size:
     44px 44px,
     44px 44px,
+    auto,
+    auto,
     auto,
     auto,
     auto,
@@ -62,7 +71,7 @@ body::before {
   inset: 0;
   z-index: 0;
   background: url('/stars.svg') center / cover no-repeat;
-  opacity: 0.75;
+  opacity: 0.8;
   mix-blend-mode: screen;
   pointer-events: none;
   animation: stars-breathe 7s ease-in-out infinite alternate;
@@ -74,7 +83,7 @@ body::after {
   inset: 0;
   z-index: 0;
   background: url('/stars.svg') center / cover no-repeat;
-  opacity: 0.35;
+  opacity: 0.4;
   mix-blend-mode: screen;
   pointer-events: none;
   animation: stars-breathe 11s ease-in-out infinite alternate-reverse;
@@ -85,7 +94,7 @@ body::after {
     opacity: 0.45;
   }
   to {
-    opacity: 0.85;
+    opacity: 0.9;
   }
 }
 

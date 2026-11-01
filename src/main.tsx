@@ -23,3 +23,13 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// Đăng ký service worker để cài được lên màn hình chính và chạy offline.
+// Chỉ chạy ở bản build (không đăng ký khi dev để tránh cache đè code mới).
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+      // Không đăng ký được thì app vẫn chạy bình thường, chỉ mất chế độ offline.
+    });
+  });
+}

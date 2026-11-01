@@ -1,5 +1,6 @@
-import { useRef, useState } from 'react';
-import type { Settings } from '../core/types';
+import { useEffect, useRef, useState } from 'react';
+import { ACTIVITY_FACTORS } from '../core/bodyCheck';
+import type { ActivityLevel, Gender, Settings } from '../core/types';
 import { STR } from '../strings';
 
 interface Props {
@@ -24,14 +25,18 @@ export default function SettingsCard({
     settings.heightCm != null ? String(settings.heightCm) : '',
   );
   const [age, setAge] = useState<string>(settings.age != null ? String(settings.age) : '');
+  const gender: Gender = settings.gender ?? 'male';
+  const activity: ActivityLevel = settings.activity ?? 'light';
 
-  const calcBase = () => {
+  useEffect(() => {
     const h = Number(height);
     const a = Number(age);
     if (!h || !a) return;
-    const bmr = 10 * currentKg + 6.25 * h - 5 * a + 5;
-    onUpdate({ base: Math.round(bmr * 1.2), heightCm: h, age: a });
-  };
+    // Mifflin-St Jeor, nhân hệ số vận động đang chọn
+    const bmr = 10 * currentKg + 6.25 * h - 5 * a + (gender === 'female' ? -161 : 5);
+    const factor = ACTIVITY_FACTORS.find((x) => x.key === activity)?.factor ?? 1.2;
+    onUpdate({ base: Math.round(bmr * factor), heightCm: h, age: a });
+  }, [height, age, currentKg, gender, activity, onUpdate]);
 
   const handleImport = (file: File) => {
     const reader = new FileReader();
@@ -77,10 +82,40 @@ export default function SettingsCard({
             onChange={(e) => setAge(e.target.value)}
           />
         </label>
-        <button type="button" className="btn" onClick={calcBase}>
-          {STR.settings.baseHint}
-        </button>
       </div>
+
+      <fieldset className="oil-seg">
+        <legend>{STR.settings.gender}</legend>
+        {(['male', 'female'] as Gender[]).map((g) => (
+          <label key={g} className={gender === g ? 'active' : ''}>
+            <input
+              type="radio"
+              name="gender"
+              value={g}
+              checked={gender === g}
+              onChange={() => onUpdate({ gender: g })}
+            />
+            <span>{g === 'male' ? STR.settings.male : STR.settings.female}</span>
+          </label>
+        ))}
+      </fieldset>
+
+      <fieldset className="oil-seg oil-wrap">
+        <legend>{STR.settings.activity}</legend>
+        {ACTIVITY_FACTORS.map((a) => (
+          <label key={a.key} className={activity === a.key ? 'active' : ''}>
+            <input
+              type="radio"
+              name="activity"
+              value={a.key}
+              checked={activity === a.key}
+              onChange={() => onUpdate({ activity: a.key })}
+            />
+            <span>{STR.bodyCheck.activityLevels[a.key]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <p className="muted settings-hint">{STR.settings.baseHint}</p>
 
       <div className="grid2">
         <label className="field">

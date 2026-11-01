@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  shrinkResources không thấy icon launcher và splash vì chúng chỉ được
+  tham chiếu qua manifest / tên tài nguyên động. Khai báo giữ lại.
+-->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@mipmap/ic_launcher,@mipmap/ic_launcher_round,@mipmap/ic_launcher_foreground,@drawable/splash,@drawable-port-*/splash,@drawable-land-*/splash"
+    tools:shrinkMode="safe" />

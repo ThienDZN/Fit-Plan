@@ -1,11 +1,48 @@
 import { DEFAULTS } from '../config';
 import { addDays, monthKey, parseDateKey } from './dates';
-import { burn, nearestWeight, out } from './formulas';
+import { checkedInMonth, recommendedKcal } from './bodyCheck';
+import { burn, nearestWeight, out, plan } from './formulas';
 import type { Day, Store } from './types';
 import { weightAdvice, type WeightAdvice } from './weight';
 
 export function kgForDay(store: Store, dateKey: string): number {
   return nearestWeight(store.weights, dateKey, DEFAULTS.pw);
+}
+
+/**
+ * Calo nền dùng để tính thâm hụt.
+ * Nếu tháng đó đã nhập BMR trong "Tình trạng cơ thể" thì lấy calo khuyến nghị
+ * (BMR × mức vận động); chưa nhập thì dùng số nền trong Cài đặt.
+ */
+export function baseKcalFor(store: Store, dateKey: string): number {
+  const rec = recommendedKcal(checkedInMonth(store.bodyChecks, dateKey));
+  return rec > 0 ? rec : store.settings.base;
+}
+
+/**
+ * Tạ của buổi tập cùng loại gần nhất trước `dateKey` (tuỳ chọn theo buổi chính/phụ),
+ * dùng cho lựa chọn "Giữ nguyên tạ với buổi trước".
+ */
+export function lastWeightFor(
+  store: Store,
+  dateKey: string,
+  activityId: number,
+  sessionIndex = 0,
+): number | null {
+  const keys = Object.keys(store.days)
+    .filter((k) => k < dateKey)
+    .sort()
+    .reverse();
+  for (const k of keys) {
+    const s = store.days[k]?.ss?.[sessionIndex];
+    if (s && s.a === activityId && typeof s.weightKg === 'number') return s.weightKg;
+  }
+  return null;
+}
+
+/** Số ngày đã tập trong tháng: có báo cáo cuối ngày và có buổi tập thật. */
+export function trainedOn(day: Day, kg: number): boolean {
+  return day.res != null && plan(day, kg) > 0;
 }
 
 export function burnForDay(store: Store, dateKey: string, day: Day): number {
@@ -43,6 +80,8 @@ export interface MonthSummary {
   deficit: number;
   fatKg: number;
   passDays: number;
+  /** Calo đốt thành công: chỉ tính những ngày đã chốt Đạt. */
+  passBurn: number;
 }
 
 export function monthSummary(store: Store, year: number, monthIndex: number): MonthSummary {
@@ -52,13 +91,17 @@ export function monthSummary(store: Store, year: number, monthIndex: number): Mo
   let totalOut = 0;
   let deficit = 0;
   let pass = 0;
+  /** Calo đốt của những ngày đã chốt Đạt. */
+  let passBurn = 0;
 
   for (const [k, d] of Object.entries(store.days)) {
     if (monthKey(k) !== prefix) continue;
-    if (d.work) workDays++;
-    burnSum += burnForDay(store, k, d);
+    if (trainedOn(d, kgForDay(store, k))) workDays++;
+    const dayBurn = burnForDay(store, k, d);
+    burnSum += dayBurn;
+    if (d.res === 'ok') passBurn += dayBurn;
     if (d.eat > 0) {
-      const o = out(d, kgForDay(store, k), store.settings);
+      const o = out(d, kgForDay(store, k), store.settings, baseKcalFor(store, k));
       totalOut += o;
       deficit += o - d.eat;
     }
@@ -72,6 +115,7 @@ export function monthSummary(store: Store, year: number, monthIndex: number): Mo
     deficit: Math.round(deficit),
     fatKg: deficit / DEFAULTS.kcalPerKg,
     passDays: pass,
+    passBurn: Math.round(passBurn),
   };
 }
 

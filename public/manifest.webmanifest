@@ -1,0 +1,34 @@
+{
+  "name": "FitPlan — Theo dõi tập luyện & ăn uống",
+  "short_name": "FitPlan",
+  "description": "Theo dõi tập luyện, ăn uống, cân nặng và thâm hụt calo. Chạy offline, dữ liệu lưu trên máy.",
+  "lang": "vi",
+  "dir": "ltr",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b0712",
+  "theme_color": "#6c2bd9",
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

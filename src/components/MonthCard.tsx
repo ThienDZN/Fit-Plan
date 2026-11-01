@@ -39,6 +39,10 @@ export default function MonthCard({ store, viewYear, viewMonth, onViewMonth }: P
           <span>{STR.month.burn}</span>
           <strong>{s.burn} kcal</strong>
         </div>
+        <div className="month-cell accent">
+          <span>{STR.month.passBurn}</span>
+          <strong>{s.passBurn} kcal</strong>
+        </div>
         <div className="month-cell">
           <span>{STR.month.sessions}</span>
           <strong>{s.workDays}</strong>

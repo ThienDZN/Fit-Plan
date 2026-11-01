@@ -12,6 +12,15 @@ dist
 dist-ssr
 *.local
 
+# APK đã build (copy ra gốc cho tiện chép vào điện thoại)
+/FitPlan.apk
+
+# Capacitor / Android
+android/app/src/main/assets/public
+android/app/src/main/assets/capacitor.config.json
+android/app/src/main/assets/capacitor.plugins.json
+android/app/src/main/res/xml/config.xml
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -22,3 +31,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Python cache
+__pycache__/
+*.pyc

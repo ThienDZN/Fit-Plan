@@ -1,15 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import './styles.css';
-import DayBar from './components/DayBar';
+import DayScreen from './components/DayScreen';
 import Hero from './components/Hero';
-import MealCard from './components/MealCard';
+import MonthCalendar from './components/MonthCalendar';
+import StatsCard from './components/StatsCard';
 import MonthCard from './components/MonthCard';
 import SettingsCard from './components/SettingsCard';
 import TabBar, { type AppTab } from './components/TabBar';
-import TaskCard from './components/TaskCard';
 import ToeicCard from './components/ToeicCard';
-import WeightCard from './components/WeightCard';
-import WorkoutCard from './components/WorkoutCard';
 import { todayKey } from './core/dates';
 import { kgForDay } from './core/summary';
 import type { VocabWord } from './core/types';
@@ -26,6 +24,7 @@ export default function App() {
     updateDay,
     updateSettings,
     setWeight,
+    setBodyCheck,
     addWord,
     deleteWord,
     clearAll,
@@ -38,11 +37,28 @@ export default function App() {
   const [viewYear, setViewYear] = useState(() => initialNow.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialNow.getMonth());
   const [vocabToast, setVocabToast] = useState<VocabWord | null>(null);
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const settingsPanelRef = useRef<HTMLDivElement>(null);
   const today = todayKey(initialNow);
 
   useEffect(() => {
     ensureDay(selectedDate);
   }, [selectedDate, ensureDay]);
+
+  useEffect(() => {
+    if (!showSettings) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    settingsPanelRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowSettings(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [showSettings]);
 
   useEffect(() => {
     const id = window.setInterval(() => {
@@ -59,16 +75,7 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [vocabToast]);
 
-  const day = store.days[selectedDate] ?? createDay(selectedDate);
   const kg = kgForDay(store, selectedDate);
-
-  const selectDate = (dateKey: string) => {
-    setSelectedDate(dateKey);
-    ensureDay(dateKey);
-    requestAnimationFrame(() => {
-      document.getElementById('day-detail')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  };
 
   const exportJson = () => {
     const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
@@ -82,31 +89,48 @@ export default function App() {
 
   return (
     <div className="app">
-      <TabBar tab={tab} onChange={setTab} />
+      <header className="app-header">
+        <TabBar tab={tab} onChange={setTab} />
+        <button
+          type="button"
+          className="gear-btn"
+          onClick={() => setShowSettings(true)}
+          aria-label={STR.cards.settings}
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="22"
+            height="22"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+      </header>
 
       {tab === 'gymmer' ? (
         <>
-          <Hero store={store} todayKey={today} />
-          <DayBar store={store} selectedDate={selectedDate} today={today} onSelect={selectDate} />
-          <WeightCard
+          <Hero store={store} todayKey={today} kg={kg} onBodyCheck={setBodyCheck} />
+          <MonthCalendar
             store={store}
+            selectedDate={selectedDate}
+            today={today}
             viewYear={viewYear}
             viewMonth={viewMonth}
-            today={today}
-            onSelectDate={selectDate}
+            onSelect={(k) => {
+              setSelectedDate(k);
+              setOpenDay(k);
+            }}
             onViewMonth={(y, m) => {
               setViewYear(y);
               setViewMonth(m);
             }}
-            onWeight={setWeight}
-          />
-          <WorkoutCard day={day} kg={kg} onChange={(d) => updateDay(selectedDate, () => d)} />
-          <MealCard day={day} kg={kg} settings={store.settings} />
-          <TaskCard
-            day={day}
-            kg={kg}
-            settings={store.settings}
-            onChange={(d) => updateDay(selectedDate, () => d)}
           />
           <MonthCard
             store={store}
@@ -118,25 +142,40 @@ export default function App() {
             }}
           />
         </>
+      ) : tab === 'stats' ? (
+        <StatsCard store={store} todayKey={today} kg={kg} onSetWeight={setWeight} />
       ) : (
         <ToeicCard words={store.toeicWords} onAdd={addWord} onDelete={deleteWord} />
       )}
 
-      <button
-        type="button"
-        className="gear-btn"
-        onClick={() => setShowSettings(true)}
-        aria-label={STR.cards.settings}
-      >
-        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
-          <circle cx="12" cy="12" r="3" />
-          <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
-        </svg>
-      </button>
+      {openDay && (
+        <DayScreen
+          store={store}
+          day={store.days[openDay] ?? createDay(openDay)}
+          kg={kgForDay(store, openDay)}
+          dateKey={openDay}
+          today={today}
+          settings={store.settings}
+          onSelectDate={setOpenDay}
+          onChangeDay={(updater) => updateDay(openDay, updater)}
+          onClose={() => setOpenDay(null)}
+        />
+      )}
 
       {showSettings && (
-        <div className="settings-overlay" role="dialog" aria-modal="true">
-          <div className="settings-panel">
+        <div
+          className="settings-overlay"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowSettings(false);
+          }}
+        >
+          <div
+            className="settings-panel"
+            ref={settingsPanelRef}
+            tabIndex={-1}
+            role="dialog"
+            aria-modal="true"
+          >
             <div className="settings-head">
               <button
                 type="button"

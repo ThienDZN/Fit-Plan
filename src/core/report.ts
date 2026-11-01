@@ -15,11 +15,17 @@ export function isReported(day: Day, kg: number): boolean {
   return day.res != null && (plan(day, kg) > 0 || day.reason.trim().length >= 3);
 }
 
-export function evaluate(day: Day, kg: number, settings: Settings): ReportResult {
+export function evaluate(
+  day: Day,
+  kg: number,
+  settings: Settings,
+  baseKcal?: number,
+): ReportResult {
+  const base = baseKcal ?? settings.base;
   const p = plan(day, kg);
-  const t = settings.base + p - settings.def;
-  const o = out(day, kg, settings);
-  const d = diff(day, kg, settings);
+  const t = base + p - settings.def;
+  const o = out(day, kg, settings, base);
+  const d = diff(day, kg, settings, base);
   const reasons: string[] = [];
 
   if (p > 0 && !day.work) reasons.push(STR.report.notTrained);

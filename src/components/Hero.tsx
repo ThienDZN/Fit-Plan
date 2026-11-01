@@ -1,20 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import { parseDateKey } from '../core/dates';
-import { RANKS, rankFor } from '../core/rank';
+import { rankFor } from '../core/rank';
 import { totalBurn } from '../core/summary';
-import type { Store } from '../core/types';
+import type { BodyCheck, Store } from '../core/types';
 import { STR } from '../strings';
+import BodyCheckCard from './BodyCheckCard';
 import RankBadge from './RankBadge';
+import RankScreen from './RankScreen';
 import RankUpOverlay from './RankUpOverlay';
 
 interface Props {
   store: Store;
   todayKey: string;
+  /** Cân nặng đang dùng để tính năng lượng. */
+  kg: number;
+  onBodyCheck: (monthKey: string, check: BodyCheck) => void;
 }
 
 const SEGMENTS = 10;
 
-export default function Hero({ store, todayKey }: Props) {
+export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
   const total = totalBurn(store);
   const { current, next, progress } = rankFor(total);
   const d = parseDateKey(todayKey);
@@ -45,8 +50,20 @@ export default function Hero({ store, todayKey }: Props) {
         </span>
       </div>
 
+      <BodyCheckCard store={store} todayKey={todayKey} kg={kg} onSave={onBodyCheck} />
+
       <div className="rank-card">
-        <RankBadge rank={RANKS_INDEX[current.key] ?? 0} size={96} />
+        <button
+          type="button"
+          className="rank-card-badge"
+          onClick={() => setShowRanks(true)}
+          aria-label={STR.rank.title}
+        >
+          <RankBadge rank={RANKS_INDEX[current.key] ?? 0} size={96} />
+          <span className="rank-card-hint" aria-hidden="true">
+            {STR.rank.open}
+          </span>
+        </button>
         <div className="rank-card-info">
           <div className="rank-card-name font-display">{current.name}</div>
           <div className="rank-card-kcal">
@@ -55,31 +72,12 @@ export default function Hero({ store, todayKey }: Props) {
         </div>
       </div>
 
-      <button
-        type="button"
-        className="rank-toggle"
-        onClick={() => setShowRanks((v) => !v)}
-        aria-expanded={showRanks}
-        aria-label={STR.rank.title}
-      >
-        {showRanks ? '▲' : '▼'}
-      </button>
-
       {showRanks && (
-        <div className="rank-list">
-          {RANKS.map((rk, i) => (
-            <div
-              key={rk.key}
-              className={`rank-list-item${rk.key === current.key ? ' current' : ''}`}
-            >
-              <RankBadge rank={i} size={40} dim={rk.key !== current.key} />
-              <span className="rank-list-name">{rk.name}</span>
-              <span className="rank-list-kcal">
-                {rk.minKcal.toLocaleString('vi-VN')} kcal
-              </span>
-            </div>
-          ))}
-        </div>
+        <RankScreen
+          currentRank={RANKS_INDEX[current.key] ?? 0}
+          totalKcal={total}
+          onClose={() => setShowRanks(false)}
+        />
       )}
 
       {next ? (

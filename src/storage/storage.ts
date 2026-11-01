@@ -31,6 +31,7 @@ export function emptyStore(): Store {
     weights: {},
     settings: defaultSettings(),
     toeicWords: sampleVocab(),
+    bodyChecks: {},
   };
 }
 
@@ -47,6 +48,7 @@ export function migrate(raw: unknown): Store {
       ...(obj.settings && typeof obj.settings === 'object' ? obj.settings : {}),
     },
     toeicWords,
+    bodyChecks: obj.bodyChecks && typeof obj.bodyChecks === 'object' ? obj.bodyChecks : {},
   };
 }
 

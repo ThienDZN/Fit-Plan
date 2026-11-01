@@ -1,8 +1,10 @@
+import type { IconKey } from './components/ActivityIcon';
+
 export const DEFAULTS = {
   base: 2130,
   def: 450,
   goal: 70,
-  pw: 78,
+  pw: 78, // cân nặng hiện tại (kg) khi chưa ghi tuần nào
   sug: 40,
   protMin: 150,
   eatUp: 200,
@@ -15,22 +17,25 @@ export interface Activity {
   id: number;
   name: string;
   met: number; // MET ròng (đã trừ 1)
-  icon: string;
+  icon: IconKey; // khoá icon SVG, xem components/ActivityIcon.tsx
 }
 
 export const ACTIVITIES: Activity[] = [
-  { id: 0, name: 'Nghỉ ngơi', met: 0, icon: '🛌' },
-  { id: 1, name: 'Ngực', met: 4.5, icon: '🏋️' },
-  { id: 2, name: 'Lưng', met: 4.5, icon: '🏋️' },
-  { id: 3, name: 'Chân', met: 5, icon: '🦵' },
-  { id: 4, name: 'Bụng', met: 3.5, icon: '🧘' },
-  { id: 5, name: 'Chạy bộ', met: 8.8, icon: '🏃' },
-  { id: 6, name: 'Đạp xe', met: 6.5, icon: '🚴' },
-  { id: 7, name: 'Nhảy dây', met: 10, icon: '🪢' },
-  { id: 8, name: 'Cầu lông', met: 5, icon: '🏸' },
-  { id: 9, name: 'Bơi', met: 6, icon: '🏊' },
-  { id: 10, name: 'Đi bộ', met: 3.3, icon: '🚶' },
-  { id: 11, name: 'HIIT', met: 8, icon: '🔥' },
+  { id: 0, name: 'Nghỉ ngơi', met: 0, icon: 'rest' },
+  { id: 1, name: 'Ngực', met: 4.5, icon: 'chest' },
+  { id: 2, name: 'Lưng', met: 4.5, icon: 'back' },
+  { id: 3, name: 'Chân', met: 5, icon: 'leg' },
+  { id: 4, name: 'Bụng', met: 3.5, icon: 'abs' },
+  { id: 5, name: 'Chạy bộ', met: 8.8, icon: 'run' },
+  { id: 6, name: 'Đạp xe', met: 6.5, icon: 'bike' },
+  { id: 7, name: 'Nhảy dây', met: 10, icon: 'rope' },
+  { id: 8, name: 'Cầu lông', met: 5, icon: 'badminton' },
+  { id: 9, name: 'Bơi', met: 6, icon: 'swim' },
+  { id: 10, name: 'Đi bộ', met: 3.3, icon: 'walk' },
+  { id: 11, name: 'HIIT', met: 8, icon: 'hiit' },
+  // Đi bộ nhẹ nhàng: MET ròng thấp vì gần như chỉ hơn mức nghỉ một chút.
+  { id: 12, name: 'Đi bộ 6000 bước', met: 2.8, icon: 'steps' },
+  { id: 13, name: 'Đi bộ 10 phút sau tập', met: 2.5, icon: 'cooldown' },
 ];
 
 export interface IntensityOption {
@@ -40,9 +45,9 @@ export interface IntensityOption {
 }
 
 export const INTENSITIES: IntensityOption[] = [
-  { lv: 0, name: 'Nhẹ', factor: 0.8 },
-  { lv: 1, name: 'Vừa', factor: 1.0 },
-  { lv: 2, name: 'Mạnh', factor: 1.2 },
+  { lv: 0, name: 'Giảm tạ', factor: 0.8 },
+  { lv: 1, name: 'Giữ tạ', factor: 1.0 },
+  { lv: 2, name: 'Tăng tạ', factor: 1.2 },
 ];
 
 export const DURATION_MIN = 10;

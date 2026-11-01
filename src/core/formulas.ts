@@ -19,16 +19,16 @@ export function burn(day: Day, kg: number): number {
   return day.work ? plan(day, kg) : 0;
 }
 
-export function target(day: Day, kg: number, settings: Settings): number {
-  return settings.base + plan(day, kg) - settings.def;
+export function target(day: Day, kg: number, settings: Settings, baseKcal?: number): number {
+  return (baseKcal ?? settings.base) + plan(day, kg) - settings.def;
 }
 
-export function out(day: Day, kg: number, settings: Settings): number {
-  return settings.base + burn(day, kg);
+export function out(day: Day, kg: number, settings: Settings, baseKcal?: number): number {
+  return (baseKcal ?? settings.base) + burn(day, kg);
 }
 
-export function diff(day: Day, kg: number, settings: Settings): number {
-  return day.eat - out(day, kg, settings);
+export function diff(day: Day, kg: number, settings: Settings, baseKcal?: number): number {
+  return day.eat - out(day, kg, settings, baseKcal);
 }
 
 // Cân nặng gần nhất: tìm khóa tuần (thứ Hai) lớn nhất <= todayKey, nếu không có thì PW.

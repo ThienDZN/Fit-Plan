@@ -8,16 +8,66 @@ interface Props {
   day: Day;
   kg: number;
   settings: Settings;
+  /** Calo nền: calo khuyến nghị từ "Tình trạng cơ thể", không có thì lấy settings.base. */
+  baseKcal?: number;
   onChange: (day: Day) => void;
 }
 
 const OILS: Oil[] = ['none', 'low', 'high'];
 
-export default function TaskCard({ day, kg, settings, onChange }: Props) {
+/** Ô nhập số có đơn vị và dòng trạng thái nhỏ bên dưới. */
+function NumField({
+  label,
+  unit,
+  value,
+  status,
+  tone,
+  onChange,
+}: {
+  label: string;
+  unit: string;
+  value: number;
+  status: string;
+  tone?: 'ok' | 'over';
+  onChange: (v: number) => void;
+}) {
+  return (
+    <label className="tf">
+      <span className="tf-label">{label}</span>
+      <span className="tf-input">
+        <input
+          type="number"
+          min={0}
+          value={value || ''}
+          onChange={(e) => onChange(Number(e.target.value))}
+          placeholder="0"
+        />
+        <em>{unit}</em>
+      </span>
+      <span className={`tf-status${tone ? ` ${tone}` : ''}`}>{status}</span>
+    </label>
+  );
+}
+
+export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
   const p = plan(day, kg);
-  const evaluation = day.res != null ? evaluate(day, kg, settings) : null;
+  const evaluation = day.res != null ? evaluate(day, kg, settings, baseKcal) : null;
+  const reported = day.res != null;
+
   const sugarPct = Math.min(100, (day.sugar / settings.sug) * 100);
+  const sugarOver = day.sugar > settings.sug;
+  const sugarStatus = sugarOver
+    ? `${STR.task.sugarOver} ${day.sugar - settings.sug} ${STR.task.sugarUnit}`
+    : `${STR.task.sugarLeft} ${settings.sug - day.sugar} ${STR.task.sugarUnit}`;
+
+  const protShort = settings.protMin - day.prot;
+  const protStatus =
+    protShort > 0
+      ? `${STR.task.protLeft} ${protShort} ${STR.task.protUnit}`
+      : STR.task.protEnough;
+
+  const set = (patch: Partial<Day>) => onChange({ ...day, ...patch });
 
   const summarize = () => {
     if (p === 0 && day.reason.trim().length < 3) {
@@ -25,29 +75,66 @@ export default function TaskCard({ day, kg, settings, onChange }: Props) {
       return;
     }
     setError(null);
-    const r = evaluate(day, kg, settings);
+    const r = evaluate(day, kg, settings, baseKcal);
     onChange({ ...day, res: r.ok ? 'ok' : 'fail' });
   };
 
   return (
-    <section className="card">
-      <h2 className="card-title">{STR.cards.task}</h2>
-
-      <label className="field">
-        <span>
-          {STR.task.sugar} ({day.sugar}/{settings.sug} g)
-        </span>
-        <input
-          type="number"
-          min={0}
-          value={day.sugar || ''}
-          onChange={(e) => onChange({ ...day, sugar: Number(e.target.value) })}
-        />
-      </label>
-      <div className="sugar-bar" aria-hidden="true">
-        <div className="sugar-fill" style={{ width: `${sugarPct}%` }} />
+    <section className="card task-card">
+      <div className="task-head">
+        <div>
+          <h2 className="card-title">{STR.task.title}</h2>
+          <p className="task-sub">{STR.task.subtitle}</p>
+        </div>
+        {reported && (
+          <span className={`task-badge ${evaluation?.ok ? 'ok' : 'fail'}`}>
+            {evaluation?.ok ? STR.task.ok : STR.task.fail}
+          </span>
+        )}
       </div>
 
+      {/* 1. Ăn uống: đường, dầu mỡ, calo, protein */}
+      <div className="task-inputs">
+        <div className="tf-sugar">
+          <NumField
+            label={STR.task.sugar}
+            unit={STR.task.sugarUnit}
+            value={day.sugar}
+            status={sugarStatus}
+            tone={sugarOver ? 'over' : undefined}
+            onChange={(v) => set({ sugar: v })}
+          />
+          <div className="sugar-bar" aria-hidden="true">
+            <div
+              className={`sugar-fill${sugarOver ? ' over' : ''}`}
+              style={{ width: `${sugarPct}%` }}
+            />
+          </div>
+        </div>
+
+        <NumField
+          label={STR.task.eat}
+          unit={STR.kcalUnit}
+          value={day.eat}
+          status={
+            evaluation
+              ? `${STR.task.diffLabel}: ${evaluation.diffKcal > 0 ? '+' : ''}${evaluation.diffKcal}`
+              : ''
+          }
+          onChange={(v) => set({ eat: v })}
+        />
+
+        <NumField
+          label={STR.task.prot}
+          unit={STR.task.protUnit}
+          value={day.prot}
+          status={protStatus}
+          tone={protShort > 0 ? undefined : 'ok'}
+          onChange={(v) => set({ prot: v })}
+        />
+      </div>
+
+      {/* 2. Dầu mỡ */}
       <fieldset className="oil-seg">
         <legend>{STR.task.oil}</legend>
         {OILS.map((o) => (
@@ -57,7 +144,7 @@ export default function TaskCard({ day, kg, settings, onChange }: Props) {
               name="oil"
               value={o}
               checked={day.oil === o}
-              onChange={() => onChange({ ...day, oil: o })}
+              onChange={() => set({ oil: o })}
             />
             <span>
               {o === 'none' ? STR.task.oilNone : o === 'low' ? STR.task.oilLow : STR.task.oilHigh}
@@ -66,48 +153,46 @@ export default function TaskCard({ day, kg, settings, onChange }: Props) {
         ))}
       </fieldset>
 
-      <div className="grid2">
-        <label className="field">
-          <span>{STR.task.eat}</span>
-          <input
-            type="number"
-            min={0}
-            value={day.eat || ''}
-            onChange={(e) => onChange({ ...day, eat: Number(e.target.value) })}
-          />
-        </label>
-        <label className="field">
-          <span>{STR.task.prot}</span>
-          <input
-            type="number"
-            min={0}
-            value={day.prot || ''}
-            onChange={(e) => onChange({ ...day, prot: Number(e.target.value) })}
-          />
-        </label>
-      </div>
-
       {error && <p className="error">{error}</p>}
 
       <button type="button" className="btn btn-primary" onClick={summarize}>
-        {STR.task.summarize}
+        {reported ? STR.task.reset : STR.task.summarize}
       </button>
 
+      {/* 3. Kết quả */}
       {evaluation && (
         <div className={`result ${evaluation.ok ? 'ok' : 'fail'}`}>
-          <div className="result-title">
-            {STR.task.resultTitle} — {evaluation.ok ? STR.task.ok : STR.task.fail}
+          <div className="result-head">
+            <span className="result-title">
+              {evaluation.ok ? STR.task.ok : STR.task.fail}
+            </span>
+            <span className="result-hint">
+              {evaluation.ok ? STR.task.okHint : STR.task.failHint}
+            </span>
           </div>
-          <div>
-            {STR.task.eatLabel}: {evaluation.eat} {STR.kcalUnit}
+
+          <div className="result-stats">
+            <span>
+              {STR.task.eatLabel}
+              <strong>
+                {evaluation.eat} {STR.kcalUnit}
+              </strong>
+            </span>
+            <span>
+              {STR.task.outLabel}
+              <strong>
+                {evaluation.outKcal} {STR.kcalUnit}
+              </strong>
+            </span>
+            <span>
+              {STR.task.diffLabel}
+              <strong className={evaluation.diffKcal > 0 ? 'diff-pos' : 'diff-neg'}>
+                {evaluation.diffKcal > 0 ? '+' : ''}
+                {evaluation.diffKcal} {STR.kcalUnit}
+              </strong>
+            </span>
           </div>
-          <div>
-            {STR.task.outLabel}: {evaluation.outKcal} {STR.kcalUnit}
-          </div>
-          <div className={evaluation.diffKcal > 0 ? 'diff-pos' : 'diff-neg'}>
-            {STR.task.diffLabel}: {evaluation.diffKcal > 0 ? '+' : ''}
-            {evaluation.diffKcal} {STR.kcalUnit}
-          </div>
+
           {evaluation.reasons.length > 0 && (
             <ul className="reasons">
               {evaluation.reasons.map((r, i) => (

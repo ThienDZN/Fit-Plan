@@ -21,8 +21,8 @@ describe('dayStatus', () => {
     expect(dayStatus(makeDay(), 78, true)).toBe('f');
   });
 
-  it('tập xong -> t', () => {
-    expect(dayStatus(makeDay({ work: true }), 78, false)).toBe('t');
+  it('ngày tập đã báo cáo -> t', () => {
+    expect(dayStatus(makeDay({ res: 'ok' }), 78, false)).toBe('t');
   });
 
   it('nghỉ đã báo cáo -> r', () => {
@@ -30,8 +30,9 @@ describe('dayStatus', () => {
     expect(dayStatus(rest, 78, false)).toBe('r');
   });
 
-  it('bỏ buổi (res != null, plan > 0, work = false) -> m', () => {
-    expect(dayStatus(makeDay({ res: 'fail' }), 78, false)).toBe('m');
+  it('ngày nghỉ chưa báo cáo -> n', () => {
+    const rest = makeDay({ ss: [{ a: 0, min: 60, lv: 1 }], res: null, reason: '' });
+    expect(dayStatus(rest, 78, false)).toBe('n');
   });
 
   it('chưa báo cáo -> n', () => {
