@@ -49,9 +49,19 @@ export default function DayScreen({
   const reported = day.res != null;
   const shownBurn = reported ? burn : estimate;
 
+  // Giữ onClose trong ref: nếu để trong deps thì effect chạy lại sau mỗi
+  // lần gõ phím (App tạo arrow mới), và focus() sẽ cướp focus khỏi ô nhập
+  // làm bàn phím điện thoại đóng lại giữa lúc đang nhập.
+  const closeCb = useRef(onClose);
+
+  // Cập nhật trong effect, không phải trong lúc render.
+  useEffect(() => {
+    closeCb.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') closeCb.current();
     };
     window.addEventListener('keydown', onKey);
     const prev = document.body.style.overflow;
@@ -61,7 +71,7 @@ export default function DayScreen({
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prev;
     };
-  }, [onClose]);
+  }, []);
 
   /** Sang ngày liền trước / liền sau ngay trong màn hình này. */
   const shiftDay = (delta: number) => {

@@ -140,7 +140,12 @@ export const STR = {
     protUnit: 'g',
     protLeft: 'còn thiếu',
     protEnough: 'đủ rồi',
-    summarize: 'Tổng kết cuối ngày',
+    summarize: 'Xác nhận kết quả',
+    locked: 'Đã xác nhận',
+    lockedHint: 'Bấm Sửa đổi nếu cần chỉnh lại số liệu',
+    edit: 'Sửa đổi',
+    cancel: 'Huỷ',
+    done: 'Xong',
     resultTitle: 'Kết quả hôm nay',
     eatLabel: 'Ước tính ăn vào',
     outLabel: 'Tiêu hao',
@@ -150,6 +155,16 @@ export const STR = {
     okHint: 'Đủ chỉ tiêu, nghỉ ngơi thôi',
     failHint: 'Còn mấy mục chưa đạt ở dưới',
     reset: 'Ghi lại',
+  },
+
+  shape: {
+    title: 'Dáng người',
+    empty: 'Cập nhật Tình trạng cơ thể để xem dáng người mô phỏng.',
+    weight: 'Cân nặng',
+    fat: 'Tỉ lệ mỡ',
+    muscle: 'Tỉ lệ cơ',
+    smm: 'Khối cơ',
+    pick: 'Chọn giai đoạn',
   },
 
   energy: {

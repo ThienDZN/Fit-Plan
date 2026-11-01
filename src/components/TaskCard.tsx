@@ -51,6 +51,8 @@ function NumField({
 
 export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
+  // Chế độ sửa: mở khi bấm "Sửa đổi" sau khi đã xác nhận.
+  const [editing, setEditing] = useState(false);
   const p = plan(day, kg);
   const evaluation = day.res != null ? evaluate(day, kg, settings, baseKcal) : null;
   const reported = day.res != null;
@@ -77,7 +79,16 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
     setError(null);
     const r = evaluate(day, kg, settings, baseKcal);
     onChange({ ...day, res: r.ok ? 'ok' : 'fail' });
+    setEditing(false);
   };
+
+  const cancelEdit = () => {
+    setError(null);
+    setEditing(false);
+  };
+
+  // Đã xác nhận và không ở chế độ sửa -> chỉ đọc.
+  const locked = reported && !editing;
 
   return (
     <section className="card task-card">
@@ -94,6 +105,7 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
       </div>
 
       {/* 1. Ăn uống: đường, dầu mỡ, calo, protein */}
+      <fieldset className="task-fields" disabled={locked}>
       <div className="task-inputs">
         <div className="tf-sugar">
           <NumField
@@ -153,11 +165,32 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
         ))}
       </fieldset>
 
+      </fieldset>
+
       {error && <p className="error">{error}</p>}
 
-      <button type="button" className="btn btn-primary" onClick={summarize}>
-        {reported ? STR.task.reset : STR.task.summarize}
-      </button>
+      {locked ? (
+        <div className="task-locked">
+          <span className="task-locked-text">
+            <strong>{STR.task.locked}</strong>
+            <em>{STR.task.lockedHint}</em>
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={() => setEditing(true)}>
+            {STR.task.edit}
+          </button>
+        </div>
+      ) : (
+        <div className="task-actions">
+          {reported && (
+            <button type="button" className="btn btn-ghost" onClick={cancelEdit}>
+              {STR.task.cancel}
+            </button>
+          )}
+          <button type="button" className="btn btn-primary" onClick={summarize}>
+            {STR.task.summarize}
+          </button>
+        </div>
+      )}
 
       {/* 3. Kết quả */}
       {evaluation && (

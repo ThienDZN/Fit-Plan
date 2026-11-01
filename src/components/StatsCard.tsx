@@ -15,6 +15,7 @@ import {
 } from '../core/stats';
 import type { Store } from '../core/types';
 import { STR } from '../strings';
+import BodyShapeCard from './BodyShapeCard';
 
 interface Props {
   store: Store;
@@ -324,6 +325,8 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
           )}
         </>
       )}
+
+      <BodyShapeCard checks={store.bodyChecks} heightCm={store.settings.heightCm} />
 
       <div className="stats-log">
         <span className="stats-log-label">
