@@ -35,6 +35,12 @@ export interface Settings {
   /** Mức vận động ngoài buổi tập, dùng để tính TDEE. */
   activity?: ActivityLevel;
   alarm: string; // "HH:mm"
+  /** Bật thông báo nhắc tập lúc `alarm` nếu chưa xác nhận buổi tập (chỉ app Android). */
+  remind?: boolean;
+  /** Tự ghi file sao lưu JSON mỗi tuần vào Documents/FitPlan (chỉ app Android). */
+  autoBackup?: boolean;
+  /** Ngày ghi bản sao lưu gần nhất, 'YYYY-MM-DD'. */
+  lastBackup?: string;
 }
 
 export type ToeicSkill = 'listening' | 'reading';
@@ -117,4 +123,48 @@ export interface Store {
   measurements: Measurement[];
   /** Mục tiêu hình thể. */
   goal: BodyGoal;
+  /** Kết quả bài đọc The Hacker News, khoá = id bài. */
+  reading: Record<string, ReadingProgress>;
+  /** Từ đã test đúng (chữ thường) -> thời điểm (ms). Là nguyên liệu tiến hóa Nhãn Thần. */
+  mastered: Record<string, number>;
+  /** Dạng tiến hóa hiện tại của Nhãn Thần (chỉ số trong MASCOT_STAGES). */
+  mascotStage: number;
+}
+
+/** Một từ cần học trong bài đọc. `form` là dạng xuất hiện trong bài nếu khác từ gốc. */
+export interface ReadingVocab {
+  en: string;
+  form?: string;
+  pos: string;
+  ipa: string;
+  vi: string;
+}
+
+export interface ReadingQuestion {
+  q: string;
+  options: string[];
+  answer: number;
+  explain?: string;
+}
+
+/** Một level: một bài trên The Hacker News kèm từ vựng và câu hỏi. */
+export interface ReadingTopic {
+  id: string;
+  level: number;
+  title: string;
+  topic: string;
+  date: string;
+  source: string;
+  articleWords: number;
+  vocab: ReadingVocab[];
+  questions: ReadingQuestion[];
+}
+
+export interface ReadingProgress {
+  passed: boolean;
+  best: number;
+  last: number;
+  total: number;
+  attempts: number;
+  ts: number;
 }

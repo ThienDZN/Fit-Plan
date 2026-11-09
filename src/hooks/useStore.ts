@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
+import { evolution } from '../core/mascot';
+import { nextProgress } from '../core/reading';
 import type { BodyCheck, BodyGoal, Day, Measurement, Settings, Store, VocabWord } from '../core/types';
 import { createDay } from '../storage/seed';
 import { clearStore, emptyStore, loadStore, migrate, saveStore } from '../storage/storage';
@@ -18,6 +20,12 @@ export interface StoreApi {
   setGoal: (g: BodyGoal) => void;
   addWord: (word: VocabWord) => void;
   deleteWord: (id: string) => void;
+  /** Ghi kết quả một lượt làm bài đọc. */
+  saveReading: (topicId: string, score: number, total: number) => void;
+  /** Đánh dấu các từ đã test đúng (nguyên liệu tiến hóa). */
+  markMastered: (words: string[]) => void;
+  /** Tiến hóa Nhãn Thần lên dạng kế tiếp nếu đủ nguyên liệu; trả về dạng mới hoặc null. */
+  evolveMascot: () => number | null;
   clearAll: () => void;
   importJson: (raw: unknown) => void;
 }
@@ -86,6 +94,37 @@ export function useStore(): StoreApi {
     setStore((s) => ({ ...s, toeicWords: s.toeicWords.filter((w) => w.id !== id) }));
   }, []);
 
+  const saveReading = useCallback((topicId: string, score: number, total: number) => {
+    setStore((s) => ({
+      ...s,
+      reading: { ...s.reading, [topicId]: nextProgress(s.reading[topicId], score, total, Date.now()) },
+    }));
+  }, []);
+
+  const markMastered = useCallback((words: string[]) => {
+    setStore((s) => {
+      const now = Date.now();
+      const mastered = { ...s.mastered };
+      let changed = false;
+      for (const w of words) {
+        const key = w.trim().toLowerCase();
+        if (key && mastered[key] == null) {
+          mastered[key] = now;
+          changed = true;
+        }
+      }
+      return changed ? { ...s, mastered } : s;
+    });
+  }, []);
+
+  const evolveMascot = useCallback((): number | null => {
+    const evo = evolution(store.mascotStage, Object.keys(store.mastered).length);
+    if (!evo.canEvolve) return null;
+    const next = evo.index + 1;
+    setStore((s) => ({ ...s, mascotStage: Math.max(s.mascotStage, next) }));
+    return next;
+  }, [store.mascotStage, store.mastered]);
+
   const clearAll = useCallback(() => {
     clearStore();
     setStore(emptyStore());
@@ -107,6 +146,9 @@ export function useStore(): StoreApi {
     setGoal,
     addWord,
     deleteWord,
+    saveReading,
+    markMastered,
+    evolveMascot,
     clearAll,
     importJson,
   };

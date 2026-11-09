@@ -29,6 +29,9 @@ function store(
     bodyChecks,
     measurements: [],
     goal: {},
+    reading: {},
+    mastered: {},
+    mascotStage: 0,
   };
 }
 

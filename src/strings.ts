@@ -1,6 +1,5 @@
 export const STR = {
   appName: 'FitPlan',
-  estimateNote: 'Số liệu calo và TDEE là ước tính',
   kcalUnit: 'kcal',
 
   weekdayShort: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'],
@@ -126,13 +125,14 @@ export const STR = {
   },
 
   rest: {
-    title: 'Hôm đó nghỉ gì?',
-    reason: 'Lý do nghỉ',
-    addReason: 'Thêm lý do',
-    deleteReason: 'Xóa lý do',
-    customLabel: 'Lý do khác',
-    customPlaceholder: 'Nhập lý do của bạn…',
-    empty: 'Chưa chọn lý do nghỉ nào.',
+    hint: 'Hôm nay nghỉ tập. Bấm "Xác nhận buổi tập" để chốt.',
+    confessed: 'Đã nhận mình là kẻ thất bại hôm nay',
+    dialogTitle: 'Xác nhận ngày nghỉ',
+    dialogText:
+      'Bạn có muốn xác nhận rằng bạn là 1 thằng thất bại của xã hội và béo vãi lìn không?',
+    dialogYes: 'Chắc chắn',
+    glitch: 'FAILURE LOGGED',
+    dialogNo: 'Thôi, đi tập',
   },
 
   task: {
@@ -179,7 +179,6 @@ export const STR = {
     bmi: 'BMI',
     bmr: 'BMR',
   },
-
 
   energy: {
     title: 'Cân nặng & thâm hụt',
@@ -373,7 +372,17 @@ export const STR = {
     goal: 'Cân nặng mục tiêu (kg)',
     sug: 'Giới hạn đường (g/ngày)',
     protMin: 'Protein tối thiểu (g)',
-    alarm: 'Giờ báo cáo',
+    alarm: 'Giờ nhắc tập / báo cáo',
+    remind: 'Thông báo nhắc tập',
+    remindHint: 'Đến giờ trên mà chưa xác nhận buổi tập thì điện thoại báo.',
+    remindDenied: 'Chưa được cấp quyền thông báo. Bật lại trong Cài đặt Android.',
+    autoBackup: 'Tự sao lưu mỗi tuần',
+    autoBackupHint: 'Lưu file JSON vào Documents/FitPlan, giữ 4 bản mới nhất.',
+    backupNow: 'Sao lưu ngay',
+    backupDone: (path: string) => `Đã lưu: ${path}`,
+    backupFail: 'Không ghi được file sao lưu.',
+    lastBackup: (date: string) => `Lần gần nhất: ${date}`,
+    nativeOnly: 'Chỉ có trên app Android.',
     export: 'Xuất JSON sao lưu',
     import: 'Nhập JSON',
     clear: 'Xóa toàn bộ dữ liệu',
@@ -391,7 +400,7 @@ export const STR = {
     tooMuchSugar: 'Đường vượt mức cho phép',
     lowProt: 'Protein chưa đủ mức tối thiểu',
     tooMuchOil: 'Ăn quá nhiều dầu mỡ',
-    restReasonTooShort: 'Ngày nghỉ cần nhập lý do từ 3 ký tự trở lên',
+    restReasonTooShort: 'Ngày nghỉ cần xác nhận ở khung Kỷ luật trước',
   },
 
   tabs: {
@@ -422,6 +431,279 @@ export const STR = {
     shortReading: 'Đọc',
     seedLibrary: 'Nạp 100 từ có sẵn',
     practice: 'Ôn luyện',
+  },
+
+  notify: {
+    title: 'FitPlan · Nhãn Thần',
+  },
+
+  /** Lời thoại của Nhãn Thần theo tình trạng trong ngày. */
+  mascot: {
+    name: 'Nhãn Thần',
+    train: [
+      'Cơ bắp của mày đã được tao ghi nhận. Tiếp tục đi.',
+      'Tao xác nhận: hôm nay mày không phải kẻ thất bại.',
+      'Năng lượng thiên hà tăng thêm một vạch. Ngủ đủ vào, mày.',
+      'Tập xong rồi thì đừng ăn bù cả nồi cơm, tao thấy hết đấy.',
+      'Mỡ của mày vừa gửi đơn xin nghỉ việc. Tao duyệt luôn.',
+      'Một buổi nữa vào sổ. Người ngoài hành tinh bắt đầu nể mày.',
+      'Hôm nay ổn. Đừng tự thưởng bằng trà sữa full đường nghe chưa.',
+      'Cảm biến của tao ghi nhận mồ hôi thật. Hiếm đấy.',
+      'Tốt. Giờ nạp protein, không phải nạp bánh ngọt.',
+      'Mày vừa thắng chính mày hôm qua. Mai thắng tiếp cho tao.',
+      'Được đấy. Tao bắt đầu thấy mày có tương lai.',
+    ],
+    rest: [
+      'Dữ liệu của tao cho thấy mày đang béo lên. Mai bù lại đi.',
+      'Ghi nhận: một ngày của kẻ thất bại. Tao sẽ nhớ.',
+      'Mỡ của mày đang ăn mừng. Đừng để nó thắng hai ngày liền.',
+      'Nghỉ hôm nay thì mai tập gấp đôi. Luật của tao.',
+      'Chuỗi kỷ luật vừa đứt. Mày nghe thấy tiếng mỡ cười không?',
+      'Ghế sofa cảm ơn mày đã ghé thăm.',
+      'Tao đã lưu lời thú tội của mày. Không xoá được đâu.',
+      'Ăn ít lại đi. Không tập thì không có quota ăn thêm.',
+      'Nghỉ cũng được, nhưng đừng nghỉ luôn cả việc ăn kiêng.',
+      'Mai mà nghỉ nữa thì tao nhìn mày cả ngày.',
+      'Mày nghỉ, tao thì không. Tao vẫn đang đếm calo của mày.',
+    ],
+    waiting: [
+      'Tao đang chờ báo cáo hôm nay của mày…',
+      'Con mắt của tao đang dõi theo. Hôm nay mày tập gì?',
+      'Chưa xác nhận buổi tập. Đừng để tối mới cuống.',
+      'Tạ không tự nâng được đâu, mày.',
+      'Hôm nay mày tập ngực hay tập… kiếm cớ?',
+      'Uống nước chưa? Ăn đủ protein chưa? Trả lời tao.',
+      'Cơ bắp của mày đang chờ lệnh. Ra lệnh đi.',
+      'Mở app nhiều không làm mày giảm cân đâu. Đi tập đi.',
+    ],
+    late: [
+      'Tối rồi mà mày chưa xác nhận buổi tập. Định làm kẻ thất bại à?',
+      'Còn kịp đấy. 30 phút thôi cũng được, tao không đòi hơn.',
+      'Đồng hồ đang đếm ngược. Mỡ của mày thì không.',
+      'Trễ rồi nhưng chưa muộn. Đứng dậy, mày.',
+      'Nằm lướt điện thoại không đốt được calo đâu.',
+      'Tao chuẩn bị in chữ THẤT BẠI lên mặt mày rồi đấy. Còn cứu được.',
+      'Tối nay không tập thì đừng mở tủ lạnh.',
+      'Tao thấy hết. Kể cả cái gói mì mày vừa nấu.',
+    ],
+    stats: [
+      'Nhìn biểu đồ không làm mày giảm mỡ đâu.',
+      'Con số không biết nói dối. Mày thì có.',
+      'Đường cân nặng sẽ đẹp hơn nếu mày bớt ăn khuya.',
+      'Phân tích xong rồi thì đi tập đi, nhà khoa học.',
+      'Thống kê của tao cho thấy: mày thích xem số hơn là tập.',
+      'Mỗi vạch đi xuống là một lần mày thắng mỡ.',
+    ],
+    toeic: [
+      'Mày đọc báo tiếng Anh chậm hơn rùa. Pass level tiếp đi.',
+      'Sai 1 câu là làm lại từ đầu. Tao không thương lượng.',
+      'Hacker đọc tiếng Anh giỏi hơn mày đấy.',
+      'Vulnerability là lỗ hổng. Như kỷ luật của mày.',
+      'Một ngày một level. Không nhiều, nhưng đều, nghe chưa.',
+      'Phát âm sai thì hacker cũng không thèm lừa mày.',
+      'TOEIC 800 không tự đến. Đọc đi mày.',
+      'Từ vựng hôm nay: discipline. Nghĩa: thứ mày đang thiếu.',
+    ],
+    streak: (n: number) => `Chuỗi ${n} ngày — mày mà làm đứt là tao biết.`,
+  },
+
+  /** Lời thoại mở khoá theo trí tuệ của từng dạng tiến hóa. */
+  brain: {
+    quizEmpty: 'Sổ từ của mày trống trơn. Học đi rồi tao đố.',
+    quiz: (en: string) => `Tao đố mày: "${en}" nghĩa là gì? (chạm để xem)`,
+    statsStreak: (n: number) =>
+      n === 0
+        ? 'Chuỗi kỷ luật của mày: 0 ngày. Con số buồn nhất tao từng thấy.'
+        : `Chuỗi kỷ luật của mày đang là ${n} ngày. ${n >= 7 ? 'Ổn đấy.' : 'Còn non lắm.'}`,
+    statsLevels: (passed: number, total: number) =>
+      `The Hacker News: mày mới pass ${passed}/${total} level.`,
+    statsToNext: (need: number, name: string) =>
+      `Cho tao thêm ${need} từ nữa để tao tiến hóa thành ${name}.`,
+    statsMax: 'Tao đã tối thượng. Giờ tới lượt mày tiến hóa.',
+    tips: [
+      'Tao chỉ cho mày mẹo Part 5: chỗ trống sau "the" thường cần danh từ.',
+      'Part 5: "despite" + danh từ, "although" + mệnh đề. Mày đừng có lẫn.',
+      'Part 7: đọc câu hỏi trước, rồi mới quét bài tìm từ khoá. Nhớ chưa?',
+      'Part 7: câu hỏi "NOT true" thì mày loại từng đáp án có trong bài.',
+      'Part 5: "by + thời gian" thường đi với thì tương lai hoàn thành.',
+      'Học cả cụm như "meet a deadline", đừng học từ lẻ như mày đang làm.',
+      'Part 7: bài nói "postpone", đáp án ghi "delay". Bẫy đồng nghĩa đấy, mày.',
+      'Phần nghe: để ý "not", "never" — nó đảo ngược cả câu.',
+    ],
+    quotes: [
+      [
+        'Discipline is choosing what you want most over what you want now.',
+        'Kỷ luật là chọn thứ mày muốn nhất thay vì thứ mày muốn ngay bây giờ.',
+      ],
+      [
+        'Small steps every day add up to big results.',
+        'Mỗi ngày một bước nhỏ, cộng lại thành kết quả lớn. Hiểu chưa mày?',
+      ],
+      [
+        'The pain you feel today is the strength you feel tomorrow.',
+        'Cái mỏi hôm nay là sức mạnh của mày ngày mai.',
+      ],
+      [
+        'Read every day, and the language will start reading you back.',
+        'Đọc mỗi ngày, rồi tiếng Anh sẽ tự thấm vào mày.',
+      ],
+      [
+        'Motivation gets you started. Habit keeps you going.',
+        'Động lực giúp mày bắt đầu. Thói quen giúp mày đi tiếp.',
+      ],
+      ['Security is a process, not a product.', 'Bảo mật là một quá trình, không phải một sản phẩm.'],
+    ] as [string, string][],
+    forecast: (perWeek: number, days: number) =>
+      `Mày học ${perWeek} từ/tuần. Tao dự báo: ${days} ngày nữa tao tiến hóa.`,
+    forecastNone: 'Tuần này mày chưa test đúng từ nào. Dự báo: tao sẽ hoá đá.',
+    forecastStreak: (n: number) =>
+      n >= 3
+        ? `Giữ nhịp này thì 7 ngày nữa chuỗi của mày là ${n + 7}.`
+        : 'Dự báo: hôm nay mày không tập thì mai vẫn béo.',
+    report: (trained: number, rested: number, missed: number, burn: number) =>
+      `Báo cáo tuần trước của mày: ${trained} buổi tập, ${rested} ngày nghỉ, ${missed} ngày bỏ trống, đốt ${burn.toLocaleString('vi-VN')} kcal.`,
+    ready: (name: string) =>
+      `Đủ nguyên liệu rồi! Vào TOEIC → Từ vựng bấm Nâng cấp cho tao thành ${name} đi mày.`,
+    supreme: [
+      'Tao đã thấy mọi thứ: từng calo, từng từ vựng, từng cái cớ của mày.',
+      'Tao tối thượng rồi. Giờ chỉ còn chờ mày thôi.',
+      'Mắt tao nhìn xuyên thiên hà. Và cả cái tủ lạnh nhà mày.',
+      'Một ngày mày không tập là một ngày vũ trụ thở dài.',
+      'Mày nuôi tao bằng 900 từ. Đừng để tao thất vọng.',
+    ],
+  },
+
+  evolve: {
+    title: 'Tiến hóa Nhãn Thần',
+    material: (n: number) => `Nguyên liệu: ${n} từ đã test đúng`,
+    toNext: (need: number, name: string) => `Còn ${need} từ nữa để tiến hóa thành ${name}`,
+    maxed: 'Đã đạt dạng tối thượng',
+    upgrade: 'Nâng cấp',
+    upgradeReady: (name: string) => `Đủ nguyên liệu! Bấm để tiến hóa thành ${name}`,
+    upgradeNeed: (need: number) => `Cần thêm ${need} từ`,
+    hint: 'Từ được tính khi bạn pass một level The Hacker News (cả bài) hoặc trả lời đúng trong Ôn nhanh.',
+    skills: {
+      roast: 'Khịa theo tình trạng tập/nghỉ',
+      quiz: 'Đố từ vựng trong sổ của bạn',
+      stats: 'Đọc số liệu: chuỗi, level, nguyên liệu',
+      tips: 'Mẹo làm bài TOEIC',
+      quotes: 'Câu nói tiếng Anh kèm bản dịch',
+      forecast: 'Dự báo tốc độ tiến hóa',
+      report: 'Báo cáo tuần',
+      supreme: 'Câu nói tối thượng',
+    },
+    evolved: 'Nhãn Thần đã tiến hóa!',
+    becomes: (name: string) => `→ ${name}`,
+    newSkill: 'Trí tuệ mới:',
+    ok: 'Tuyệt',
+  },
+
+  streak: {
+    label: 'Chuỗi kỷ luật',
+    days: 'ngày',
+    best: 'Kỷ lục',
+    next: (n: number) => `Mốc tiếp: ${n} ngày`,
+    maxed: 'Đã qua mọi mốc',
+    milestone: (n: number) => `Mốc ${n} ngày liên tiếp!`,
+    milestoneHint: 'Huy hiệu kỷ luật mới đã mở khoá.',
+  },
+
+  recap: {
+    title: 'Tóm tắt tuần trước',
+    trained: 'Buổi tập',
+    rested: 'Ngày nghỉ',
+    missed: 'Bỏ trống',
+    burn: 'kcal đốt',
+    weight: 'Cân nặng',
+    vsBefore: (d: number) =>
+      d === 0 ? 'bằng tuần trước' : d > 0 ? `+${d} so với tuần trước` : `${d} so với tuần trước`,
+    noWeight: 'chưa đủ số cân',
+    dismiss: 'Ẩn',
+  },
+
+  reading: {
+    tabVocab: 'Từ vựng',
+    tabReading: 'The Hacker News',
+    title: 'The Hacker News',
+    intro:
+      '10 tin an ninh mạng mới nhất. Mỗi level là một bài: học từ vựng, mở bài gốc đọc trọn bài, rồi làm bài test. Đúng hết mới qua level sau.',
+    loading: 'Đang nạp bài đọc…',
+    loadError: 'Không nạp được dữ liệu bài đọc.',
+    passedOf: (passed: number, total: number) => `Đã pass ${passed}/${total} level`,
+    allPassed: 'Đã pass cả 10 bài. Đợt 10 tin mới sẽ được thêm vào sau.',
+    locked: 'Chưa mở khoá',
+    passedTag: 'Đã pass',
+    attempts: (n: number) => `Đã thử ${n} lần`,
+    notDone: 'Chưa làm',
+    start: (level: number) => `Start Lv ${level}`,
+    review: (level: number) => `Xem lại Lv ${level}`,
+    learnHead: (n: number) => `${n} từ vựng để đọc trọn bài`,
+    learnHint:
+      'Đủ để dịch cả bài gốc. Học xong thì mở bài đọc thử hoặc vào thẳng bài test.',
+    openArticle: 'Mở bài gốc trên The Hacker News',
+    speak: 'Nghe phát âm',
+    saveWords: (n: number) => `Lưu ${n} từ vào sổ từ vựng`,
+    savedWords: 'Đã lưu vào sổ từ vựng',
+    showAnswers: 'Xem đáp án đầy đủ',
+    words: (n: number) => `Bài gốc ${n.toLocaleString('vi-VN')} từ`,
+    explain: 'Giải thích',
+    close: 'Đóng bài test',
+    startTest: 'Start test',
+    readyTitle: 'Ready to start?',
+    readyText: (minutes: number, questions: number) =>
+      `You will have ${minutes} minutes (including 5 extra minutes) to read the full article and answer ${questions} questions. You must answer every question correctly to pass.`,
+    readyStart: 'Start',
+    readyBack: 'Not yet',
+    openInTest: 'Open the article',
+    timeLeft: 'Time left',
+    answered: (done: number, total: number) => `${done}/${total} answered`,
+    submit: 'Submit answers',
+    unanswered: (n: number) => `You have ${n} unanswered question${n > 1 ? 's' : ''}. Submit anyway?`,
+    keepGoing: 'Keep working',
+    submitAnyway: 'Submit',
+    timeUp: "Time's up! Your answers were submitted automatically.",
+    quitTitle: 'Quit this test?',
+    quitText: 'Your answers will not be saved.',
+    quit: 'Quit',
+    passed: 'PASSED',
+    passedText: (nextLevel: number | null) =>
+      nextLevel
+        ? `Perfect score. Level ${nextLevel} is now unlocked.`
+        : 'Perfect score. You finished all 10 levels!',
+    failed: 'NOT PASSED',
+    failedText: (score: number, total: number) => `${score}/${total} correct. You need ${total}/${total} to pass.`,
+    wrongList: (nums: number[]) => `Wrong: question ${nums.join(', ')}`,
+    wrongTag: 'Wrong',
+    retry: 'Try again',
+    nextLevel: (level: number) => `Go to Lv ${level}`,
+    backToTopics: 'Back to levels',
+    reviewTitle: 'Answer review',
+  },
+
+  drill: {
+    title: 'Ôn nhanh',
+    close: 'Đóng',
+    start: 'Ôn nhanh 10 câu',
+    en2vi: 'Nhìn từ, chọn nghĩa',
+    vi2en: 'Nhìn nghĩa, chọn từ',
+    next: 'Câu tiếp',
+    finish: 'Xem kết quả',
+    again: 'Ôn tiếp',
+    needWords: 'Cần ít nhất 4 từ trong sổ để ôn.',
+    result: (added: number) =>
+      added > 0
+        ? `+${added} từ mới thành nguyên liệu tiến hóa Nhãn Thần.`
+        : 'Không có từ mới nào được tính thêm.',
+    rankUp: 'Đủ nguyên liệu! Vào thẻ Tiến hóa bấm Nâng cấp.',
+    rankLabel: 'Rank TOEIC',
+    tier: (name: string) => `Cấp phép ${name}`,
+    mastered: (n: number) => `${n} từ đã test đúng`,
+    toNext: (need: number, name: string) => `Còn ${need} từ nữa lên ${name}`,
+    maxed: 'Đã đạt rank cao nhất',
+    rankHint:
+      'Từ được tính khi bạn pass một level The Hacker News (cả bài) hoặc trả lời đúng trong Ôn nhanh. Số dưới mỗi bậc là số từ cần đạt.',
+    allWords: (n: number) => `${n} từ đã học`,
+    masteredTag: 'Đã test đúng',
   },
 
   quiz: {

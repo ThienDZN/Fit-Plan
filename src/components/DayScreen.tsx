@@ -4,6 +4,7 @@ import { parseDateKey } from '../core/dates';
 import { sessionKcal } from '../core/formulas';
 import { baseKcalFor, burnForDay, lastWeightFor } from '../core/summary';
 import type { Day, Settings, Store } from '../core/types';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import ActivityIcon from './ActivityIcon';
 import MealCard from './MealCard';
@@ -53,6 +54,7 @@ export default function DayScreen({
   // lần gõ phím (App tạo arrow mới), và focus() sẽ cướp focus khỏi ô nhập
   // làm bàn phím điện thoại đóng lại giữa lúc đang nhập.
   const closeCb = useRef(onClose);
+  useBackHandler(true, () => closeCb.current());
 
   // Cập nhật trong effect, không phải trong lúc render.
   useEffect(() => {

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { RANKS } from '../core/rank';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import RankBadge from './RankBadge';
 import RankCarousel from './RankCarousel';
@@ -20,6 +21,8 @@ interface Props {
 export default function RankScreen({ currentRank, totalKcal, onClose }: Props) {
   const closeRef = useRef<HTMLButtonElement>(null);
   const current = RANKS[currentRank] ?? RANKS[0];
+
+  useBackHandler(true, onClose);
 
   // Esc để đóng + chặn trang nền cuộn khi màn hình đang mở.
   useEffect(() => {

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import RankBadge from './RankBadge';
 
@@ -9,6 +10,7 @@ interface Props {
 }
 
 export default function RankUpOverlay({ name, rank, onClose }: Props) {
+  useBackHandler(true, onClose);
   useEffect(() => {
     const t = window.setTimeout(onClose, 4200);
     return () => window.clearTimeout(t);

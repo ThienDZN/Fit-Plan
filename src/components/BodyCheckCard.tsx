@@ -15,6 +15,7 @@ import {
 import { parseDateKey } from '../core/dates';
 import { averageWeight, energyPlan, forecastGoal, tdeeInputFrom, weeklyWeights } from '../core/energy';
 import type { ActivityLevel, BodyCheck, Store } from '../core/types';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 
 interface Props {
@@ -97,6 +98,9 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
   }, [notice]);
 
   // Khoá cuộn nền + Esc để đóng
+  // Back: đóng form cập nhật trước, rồi mới đóng màn chi tiết.
+  useBackHandler(open || form, () => (form ? setForm(false) : setOpen(false)));
+
   useEffect(() => {
     if (!open) return;
     const prev = document.body.style.overflow;

@@ -17,6 +17,41 @@ import '@fontsource/be-vietnam-pro/vietnamese-700.css';
 import './theme.css';
 import './styles.css';
 import App from './App.tsx';
+import { installBackHandler } from './hooks/useBackHandler';
+
+/**
+ * Tạm dừng mọi animation CSS/SVG đang chạy trong lúc cuộn để cuộn mượt
+ * trên máy yếu; chạy lại 200 ms sau khi ngừng cuộn.
+ */
+function pauseAnimationsWhileScrolling() {
+  let timer = 0;
+  let paused: Animation[] | null = null;
+  const setSvg = (pause: boolean) => {
+    document.querySelectorAll('svg').forEach((svg) => {
+      if (pause) svg.pauseAnimations();
+      else svg.unpauseAnimations();
+    });
+  };
+  const onScroll = () => {
+    if (!paused) {
+      paused = document.getAnimations().filter((a) => a.playState === 'running');
+      for (const a of paused) a.pause();
+      setSvg(true);
+    }
+    window.clearTimeout(timer);
+    timer = window.setTimeout(() => {
+      for (const a of paused ?? []) a.play();
+      paused = null;
+      setSvg(false);
+    }, 200);
+  };
+  window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+  window.addEventListener('touchmove', onScroll, { passive: true });
+}
+
+installBackHandler();
+pauseAnimationsWhileScrolling();
+
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

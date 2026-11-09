@@ -5,8 +5,6 @@ import { libraryWords } from '../data/toeic';
 export const STORAGE_KEY = 'fitplan.store';
 export const SCHEMA_VERSION = 2;
 
-
-
 export function defaultSettings(): Settings {
   return {
     base: DEFAULTS.base,
@@ -69,6 +67,9 @@ export function emptyStore(): Store {
     bodyChecks: checks,
     measurements: Object.entries(checks).map(([k, c]) => measurementFromCheck(k, c)),
     goal: { weight: 70 },
+    reading: {},
+    mastered: {},
+    mascotStage: 0,
   };
 }
 
@@ -107,6 +108,9 @@ export function migrate(raw: unknown): Store {
             ([k, c]) => measurementFromCheck(k, c),
           ),
     goal: obj.goal && typeof obj.goal === 'object' ? obj.goal : base.goal,
+    reading: obj.reading && typeof obj.reading === 'object' ? obj.reading : {},
+    mastered: obj.mastered && typeof obj.mastered === 'object' ? obj.mastered : {},
+    mascotStage: typeof obj.mascotStage === 'number' ? obj.mascotStage : 0,
   };
 }
 

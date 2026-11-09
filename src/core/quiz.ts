@@ -163,3 +163,27 @@ export function makeQuiz(
 export function checkArrange(picked: string[], answer: string): boolean {
   return picked.join('').toLowerCase() === answer.replace(/\s+/g, '').toLowerCase();
 }
+
+/**
+ * Bộ câu cho "Ôn nhanh": ưu tiên từ chưa test đúng, xen kẽ hai dạng
+ * nhìn từ chọn nghĩa / nhìn nghĩa chọn từ. Cần ít nhất 4 từ để đủ 4 đáp án.
+ */
+export function makeDrill(
+  words: VocabWord[],
+  mastered: Set<string>,
+  count = 10,
+  rand: Rand = Math.random,
+): ChoiceQuestion[] {
+  if (words.length < 4) return [];
+  const fresh = shuffle(
+    words.filter((w) => !mastered.has(w.en.toLowerCase())),
+    rand,
+  );
+  const known = shuffle(
+    words.filter((w) => mastered.has(w.en.toLowerCase())),
+    rand,
+  );
+  return [...fresh, ...known]
+    .slice(0, Math.min(count, words.length))
+    .map((w, i) => makeQuestion(i % 2 === 0 ? 'en2vi' : 'vi2en', w, words, rand) as ChoiceQuestion);
+}

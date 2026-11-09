@@ -72,7 +72,7 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
   const set = (patch: Partial<Day>) => onChange({ ...day, ...patch });
 
   const summarize = () => {
-    if (p === 0 && day.reason.trim().length < 3) {
+    if (p === 0 && !day.work && day.reason.trim().length < 3) {
       setError(STR.report.restReasonTooShort);
       return;
     }

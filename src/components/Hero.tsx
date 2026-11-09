@@ -1,13 +1,14 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseDateKey } from '../core/dates';
 import { rankFor } from '../core/rank';
-import { totalBurn } from '../core/summary';
+import { STREAK_MILESTONES, streakOf, totalBurn } from '../core/summary';
 import type { BodyCheck, Store } from '../core/types';
 import { STR } from '../strings';
 import BodyCheckCard from './BodyCheckCard';
 import RankBadge from './RankBadge';
 import RankScreen from './RankScreen';
 import RankUpOverlay from './RankUpOverlay';
+import StreakChip, { StreakMilestone } from './StreakChip';
 
 interface Props {
   store: Store;
@@ -27,6 +28,21 @@ export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
   const prevKeyRef = useRef<string | null>(null);
   const [rankUp, setRankUp] = useState<{ name: string; rank: number } | null>(null);
   const [showRanks, setShowRanks] = useState(false);
+
+  const streak = streakOf(store, todayKey);
+  const streakNow = streak.current;
+  const prevStreakRef = useRef<number | null>(null);
+  const [milestone, setMilestone] = useState<number | null>(null);
+  const closeMilestone = useCallback(() => setMilestone(null), []);
+
+  // Chuỗi vừa vượt một mốc trong lúc đang mở app -> chúc mừng.
+  useEffect(() => {
+    const prev = prevStreakRef.current;
+    prevStreakRef.current = streakNow;
+    if (prev == null || streakNow <= prev) return;
+    const hit = STREAK_MILESTONES.find((m) => prev < m && streakNow >= m);
+    if (hit) setMilestone(hit);
+  }, [streakNow]);
 
   useEffect(() => {
     if (prevKeyRef.current == null) {
@@ -72,6 +88,8 @@ export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
         </div>
       </div>
 
+      <StreakChip streak={streak} />
+
       {showRanks && (
         <RankScreen
           currentRank={RANKS_INDEX[current.key] ?? 0}
@@ -104,6 +122,7 @@ export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
         <div className="rank-max">Đã đạt rank cao nhất</div>
       )}
 
+      {milestone != null && <StreakMilestone days={milestone} onClose={closeMilestone} />}
       {rankUp && (
         <RankUpOverlay name={rankUp.name} rank={rankUp.rank} onClose={() => setRankUp(null)} />
       )}

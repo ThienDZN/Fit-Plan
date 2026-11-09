@@ -54,6 +54,8 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
   const [centerIndex, setCenterIndex] = useState(currentRank);
   const centerIndexRef = useRef(currentRank);
   const soundRef = useRef(false);
+  /** Người dùng đã tự chạm/lướt — chỉ khi đó mới rung (không rung lúc mở màn hình). */
+  const touchedRef = useRef(false);
 
   const drag = useRef({
     active: false,
@@ -75,42 +77,57 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
 
   // (giữ để dùng cho nút điều hướng bàn phím bên dưới)
 
-  /** Phóng to ô gần tâm, mờ dần về hai mép — hiệu ứng "quay" chính. */
+  /**
+   * Phóng to ô gần tâm, mờ dần về hai mép — hiệu ứng "quay" chính.
+   * Vị trí ô tính từ chỉ số (i * STRIDE) thay vì đọc offsetLeft để không
+   * ép trình duyệt tính lại layout mỗi khung hình; z-index và data-center
+   * chỉ ghi khi ô giữa đổi.
+   */
   const applyCenter = useCallback(() => {
     const c = scrollRef.current;
     if (!c) return;
-    const center = c.scrollLeft + c.clientWidth / 2;
+    const left = c.scrollLeft;
     const span = c.clientWidth / 2 + 30;
-    const idx = clamp(Math.round(c.scrollLeft / STRIDE));
+    const idx = clamp(Math.round(left / STRIDE));
+    const changed = idx !== centerIndexRef.current;
 
     itemRefs.current.forEach((el, i) => {
       if (!el) return;
-      const itemCenter = el.offsetLeft + el.offsetWidth / 2;
-      const t = Math.min(1, Math.abs(itemCenter - center) / span);
-      const isCenter = i === idx;
+      const t = Math.min(1, Math.abs(i * STRIDE - left) / span);
       el.style.transform = `scale(${(1.3 - 0.55 * t).toFixed(3)})`;
       el.style.opacity = (1 - 0.62 * t).toFixed(3);
-      el.style.zIndex = isCenter ? '2' : '1';
-      el.style.setProperty('--glow', RANK_PALETTES[i].glow);
-      el.dataset.center = isCenter ? 'true' : 'false';
+      if (changed || el.dataset.center == null) {
+        const isCenter = i === idx;
+        el.style.zIndex = isCenter ? '2' : '1';
+        el.dataset.center = isCenter ? 'true' : 'false';
+      }
     });
 
-    if (idx !== centerIndexRef.current) {
+    if (changed) {
       centerIndexRef.current = idx;
       setCenterIndex(idx);
-      const motionOk = !reducedMotion();
-      if (motionOk) {
+      if (!reducedMotion()) {
         if (soundRef.current) tick(560 + idx * 45);
-        // rung khi ô vào giữa lúc người dùng đang lướt
-        if (drag.current.active || drag.current.moved) buzz(8);
+        if (touchedRef.current) buzz(8);
       }
     }
   }, []);
 
+  /** Gộp nhiều sự kiện scroll trong một khung hình thành một lần vẽ. */
+  const scrollRaf = useRef(0);
   const onScroll = useCallback(() => {
-    if (drag.current.active) return;
-    window.requestAnimationFrame(applyCenter);
+    if (drag.current.active || scrollRaf.current) return;
+    scrollRaf.current = window.requestAnimationFrame(() => {
+      scrollRaf.current = 0;
+      applyCenter();
+    });
   }, [applyCenter]);
+
+  /** Tắt scroll-snap khi tự cuộn bằng JS, bật lại khi xong để không bị giật ngược. */
+  const setSnap = (on: boolean) => {
+    const c = scrollRef.current;
+    if (c) c.style.scrollSnapType = on ? '' : 'none';
+  };
 
   useEffect(() => {
     const c = scrollRef.current;
@@ -137,6 +154,7 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
       c.scrollLeft = to;
       drag.current.active = false;
       applyCenter();
+      setSnap(true);
       return;
     }
     // tự chạy nốt quãng đường còn lại rồi bám đúng ô
@@ -148,7 +166,10 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
       c.scrollLeft = from + (to - from) * eased;
       applyCenter();
       if (k < 1) drag.current.raf = window.requestAnimationFrame(step);
-      else drag.current.active = false;
+      else {
+        drag.current.active = false;
+        setSnap(true);
+      }
     };
     drag.current.raf = window.requestAnimationFrame(step);
   }, [applyCenter]);
@@ -185,9 +206,12 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
   }, [applyCenter, settleTo]);
 
   const onPointerDown = useCallback((e: React.PointerEvent) => {
+    touchedRef.current = true;
     const c = scrollRef.current;
-    if (!c) return;
+    // Cảm ứng để trình duyệt tự cuộn (mượt hơn); chỉ tự kéo khi dùng chuột.
+    if (!c || e.pointerType !== 'mouse') return;
     window.cancelAnimationFrame(drag.current.raf);
+    setSnap(false);
     drag.current = {
       active: true,
       startX: e.clientX,
@@ -241,9 +265,10 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
         drag.current.moved = false; // bỏ qua cú bấm sinh ra từ thao tác lướt
         return;
       }
-      settleTo(i);
+      touchedRef.current = true;
+      scrollToIndex(i);
     },
-    [settleTo],
+    [scrollToIndex],
   );
 
   const centerRank = RANKS[centerIndex];
@@ -298,6 +323,7 @@ export default function RankCarousel({ currentRank, totalKcal }: Props) {
                   }}
                   type="button"
                   className="rank-item"
+                  style={{ '--glow': RANK_PALETTES[i].glow } as React.CSSProperties}
                   onClick={() => onItemClick(i)}
                   aria-label={`Rank ${rk.name}`}
                   aria-current={isCurrent ? 'true' : undefined}

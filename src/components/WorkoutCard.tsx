@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ACTIVITIES, DURATION_MAX, DURATION_MIN, DURATION_STEP, INTENSITIES } from '../config';
 import { plan, sessionKcal } from '../core/formulas';
 import type { Day, Intensity, Session } from '../core/types';
+import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import ActivityIcon from './ActivityIcon';
 import ScrollWheel from './ScrollWheel';
@@ -29,18 +31,6 @@ const DURATION_OPTIONS = Array.from(
     return { value: v, label: `${v} phút` };
   },
 );
-
-/** Lý do nghỉ dựng sẵn; mục cuối mở ô nhập tự do. */
-const PRESET_REASONS = [
-  'Đau cơ',
-  'Ốm',
-  'Thi cử',
-  'Làm muộn',
-  'Thiếu ngủ',
-  'Đi xa',
-  'Chủ nhật nghỉ',
-  'Lý do khác',
-];
 
 /**
  * Một buổi tập: bốn bánh lăn dọc (bài tập · thời lượng · cường độ · mức tạ)
@@ -139,93 +129,55 @@ function SessionRow({
   );
 }
 
-const REASON_OPTIONS = PRESET_REASONS.map((label, i) => ({ value: i, label }));
+/** Hộp thoại xác nhận ngày nghỉ — Nhãn Thần bắt nhận mình là kẻ thất bại. */
+function ShameDialog({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
+  const yesRef = useRef<HTMLButtonElement>(null);
+  useBackHandler(true, onNo);
+  useEffect(() => {
+    yesRef.current?.focus();
+  }, []);
 
-const CUSTOM = PRESET_REASONS.length - 1;
-
-/** Lý do đã lưu nằm trong `day.reason`, các lý do cách nhau bằng dấu " · ". */
-function splitReasons(reason: string): string[] {
-  return reason
-    .split(' · ')
-    .map((s) => s.trim())
-    .filter(Boolean);
+  return createPortal(
+    <div
+      className="shame-overlay"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onNo();
+      }}
+    >
+      <div
+        className="shame-dialog"
+        role="alertdialog"
+        aria-modal="true"
+        aria-labelledby="shame-title"
+        aria-describedby="shame-text"
+      >
+        <span className="shame-icon" aria-hidden="true">
+          <ActivityIcon icon="moon" size={30} />
+        </span>
+        <h3 id="shame-title">{STR.rest.dialogTitle}</h3>
+        <p id="shame-text">{STR.rest.dialogText}</p>
+        <div className="shame-actions">
+          <button type="button" className="btn btn-ghost" onClick={onNo}>
+            {STR.rest.dialogNo}
+          </button>
+          <button ref={yesRef} type="button" className="btn btn-danger" onClick={onYes}>
+            {STR.rest.dialogYes}
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
 }
 
-/** Ngày nghỉ: chọn lý do bằng bánh lăn dọc, thêm được nhiều lý do. */
-function RestPicker({ day, onChange }: { day: Day; onChange: (day: Day) => void }) {
-  const reasons = useMemo(() => splitReasons(day.reason), [day.reason]);
-  const [pick, setPick] = useState(0);
-  const [custom, setCustom] = useState('');
+type Fx = 'sweep' | 'glitch' | null;
 
-  const isCustom = pick === CUSTOM;
-  const staged = isCustom ? custom.trim() : PRESET_REASONS[pick];
-
-  const addReason = () => {
-    if (!staged || reasons.includes(staged)) return;
-    onChange({ ...day, reason: [...reasons, staged].join(' · ') });
-    setCustom('');
-    setPick(0);
-  };
-
-  const removeReason = (index: number) => {
-    onChange({ ...day, reason: reasons.filter((_, i) => i !== index).join(' · ') });
-  };
-
-  return (
-    <>
-      <div className="wheels wheels-single">
-        <ScrollWheel
-          label={STR.rest.reason}
-          value={pick}
-          options={REASON_OPTIONS}
-          onChange={setPick}
-        />
-      </div>
-
-      {isCustom && (
-        <label className="field">
-          <span>{STR.rest.customLabel}</span>
-          <input
-            type="text"
-            value={custom}
-            placeholder={STR.rest.customPlaceholder}
-            onChange={(e) => setCustom(e.target.value)}
-          />
-        </label>
-      )}
-
-      <div className="session-foot">
-        <button
-          type="button"
-          className="btn btn-add"
-          onClick={addReason}
-          disabled={!staged || reasons.includes(staged)}
-        >
-          ＋ {STR.rest.addReason}
-        </button>
-      </div>
-
-      {reasons.length === 0 ? (
-        <p className="muted rest-empty">{STR.rest.empty}</p>
-      ) : (
-        <div className="rest-chips">
-          {reasons.map((r, i) => (
-            <span className="rest-chip" key={`${r}-${i}`}>
-              {r}
-              <button
-                type="button"
-                className="btn btn-icon"
-                onClick={() => removeReason(i)}
-                aria-label={`${STR.rest.deleteReason}: ${r}`}
-              >
-                ×
-              </button>
-            </span>
-          ))}
-        </div>
-      )}
-    </>
-  );
+function vibrate(pattern: number | number[]) {
+  try {
+    navigator.vibrate?.(pattern);
+  } catch {
+    // Máy không hỗ trợ rung.
+  }
 }
 
 export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
@@ -235,15 +187,27 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
   // Đã xác nhận và không ở chế độ sửa -> chỉ đọc.
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [fx, setFx] = useState<Fx>(null);
+
+  useEffect(() => {
+    if (!fx) return;
+    const t = window.setTimeout(() => setFx(null), fx === 'sweep' ? 750 : 600);
+    return () => window.clearTimeout(t);
+  }, [fx]);
+
   const locked = day.work && !editing;
 
   /**
-   * Xác nhận buổi tập: bật `day.work`.
-   *
-   * Đây cũng là chỗ duy nhất bật cờ này — trước đây không nơi nào bật nên
-   * `burn()` luôn trả 0 và "kcal đốt" luôn bằng 0 dù đã chọn buổi tập.
+   * Xác nhận buổi tập: bật `day.work`. Ngày nghỉ thì phải qua hộp thoại
+   * "kẻ thất bại" trước.
    */
   const confirm = () => {
+    if (isRest) {
+      setError(null);
+      setAsking(true);
+      return;
+    }
     const hasWork = day.ss.some((s) => s.a !== 0 && s.min > 0);
     if (!hasWork) {
       setError(STR.workout.needSession);
@@ -252,6 +216,16 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
     setError(null);
     onChange({ ...day, work: true });
     setEditing(false);
+    setFx('sweep');
+    vibrate(25);
+  };
+
+  const confess = () => {
+    setAsking(false);
+    onChange({ ...day, work: true, reason: STR.rest.confessed });
+    setEditing(false);
+    setFx('glitch');
+    vibrate([60, 40, 60, 40, 120]);
   };
 
   const cancelEdit = () => {
@@ -271,8 +245,8 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
     // Đổi chế độ thì phải xác nhận lại, và bỏ cờ đã tập để calo đốt về 0.
     setEditing(false);
     setError(null);
-    if (rest) update(() => ({ work: false, ss: [{ a: 0, min: 60, lv: 1 }] }));
-    else update(() => ({ work: false, ss: [{ a: 1, min: 60, lv: 1 }] }));
+    if (rest) update(() => ({ work: false, reason: '', ss: [{ a: 0, min: 60, lv: 1 }] }));
+    else update(() => ({ work: false, reason: '', ss: [{ a: 1, min: 60, lv: 1 }] }));
   };
 
   const updateSession = (index: number, patch: Partial<Session>) => {
@@ -289,58 +263,63 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
   };
 
   return (
-    <section className="card" id="day-detail">
+    <section className={`card${fx === 'sweep' ? ' fx-sweep' : ''}`} id="day-detail">
       <h2 className="card-title">{STR.cards.workout}</h2>
 
-      <div className="seg-mode">
-        <button
-          type="button"
-          className={!isRest ? 'active' : ''}
-          onClick={() => setMode(false)}
-          aria-pressed={!isRest}
-        >
-          {STR.workout.training}
-        </button>
-        <button
-          type="button"
-          className={isRest ? 'active' : ''}
-          onClick={() => setMode(true)}
-          aria-pressed={isRest}
-        >
-          {STR.workout.restDay}
-        </button>
-      </div>
-
-      {isRest ? (
-        <RestPicker day={day} onChange={onChange} />
-      ) : (
-        <fieldset className="task-fields" disabled={locked}>
-          {day.ss.map((s, i) => (
-            <SessionRow
-              key={i}
-              index={i}
-              session={s}
-              kg={kg}
-              prevKg={prevOf(s.a)}
-              onChange={(patch) => updateSession(i, patch)}
-              onRemove={i > 0 ? () => removeSession(i) : undefined}
-            />
-          ))}
-
-          <button type="button" className="btn btn-add" onClick={addSession}>
-            ＋ {STR.workout.addSession}
+      <div className={`workout-body${locked ? ' is-locked' : ''}`} inert={locked}>
+        <div className="seg-mode">
+          <button
+            type="button"
+            className={!isRest ? 'active' : ''}
+            onClick={() => setMode(false)}
+            aria-pressed={!isRest}
+          >
+            {STR.workout.training}
           </button>
-        </fieldset>
-      )}
+          <button
+            type="button"
+            className={isRest ? 'active' : ''}
+            onClick={() => setMode(true)}
+            aria-pressed={isRest}
+          >
+            {STR.workout.restDay}
+          </button>
+        </div>
+
+        {isRest ? (
+          <div className="rest-note">
+            <ActivityIcon icon="moon" size={22} />
+            <span>{day.work ? STR.rest.confessed : STR.rest.hint}</span>
+          </div>
+        ) : (
+          <>
+            {day.ss.map((s, i) => (
+              <SessionRow
+                key={i}
+                index={i}
+                session={s}
+                kg={kg}
+                prevKg={prevOf(s.a)}
+                onChange={(patch) => updateSession(i, patch)}
+                onRemove={i > 0 ? () => removeSession(i) : undefined}
+              />
+            ))}
+
+            <button type="button" className="btn btn-add" onClick={addSession}>
+              ＋ {STR.workout.addSession}
+            </button>
+          </>
+        )}
+      </div>
 
       {error && <p className="task-error">{error}</p>}
 
       {/* Xác nhận -> khoá lại -> Sửa đổi để mở */}
-      {isRest ? null : locked ? (
+      {locked ? (
         <div className="task-locked">
           <span className="task-locked-text">
             <strong>
-              {STR.workout.locked} · {STR.workout.ok}
+              {STR.workout.locked} · {isRest ? STR.workout.restDay : STR.workout.ok}
             </strong>
             <em>{STR.workout.lockedHint}</em>
           </span>
@@ -360,6 +339,15 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
           </button>
         </div>
       )}
+
+      {fx === 'glitch' &&
+        createPortal(
+          <div className="glitch-overlay" aria-hidden="true">
+            <span>{STR.rest.glitch}</span>
+          </div>,
+          document.body,
+        )}
+      {asking && <ShameDialog onYes={confess} onNo={() => setAsking(false)} />}
     </section>
   );
 }

@@ -1,0 +1,3776 @@
+[
+  {
+    "id": "barracuda-gateway-root-chain",
+    "level": 1,
+    "title": "Two Linked Bugs Give Root on an Email Filter Box",
+    "topic": "Vulnerability",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/experts-demonstrate-barracuda-email.html",
+    "articleWords": 437,
+    "vocab": [
+      {
+        "en": "flaw",
+        "form": "flaws",
+        "pos": "n",
+        "ipa": "/flɔː/",
+        "vi": "lỗ hổng, lỗi bảo mật"
+      },
+      {
+        "en": "appliance",
+        "pos": "n",
+        "ipa": "/əˈplaɪəns/",
+        "vi": "thiết bị chuyên dụng (hộp phần cứng lọc email)"
+      },
+      {
+        "en": "chain",
+        "form": "chained",
+        "pos": "v",
+        "ipa": "/tʃeɪn/",
+        "vi": "nối (các lỗi) thành chuỗi tấn công"
+      },
+      {
+        "en": "root",
+        "pos": "n",
+        "ipa": "/ruːt/",
+        "vi": "tài khoản root, quyền quản trị cao nhất"
+      },
+      {
+        "en": "patch",
+        "form": "patches",
+        "pos": "n",
+        "ipa": "/pætʃ/",
+        "vi": "bản vá"
+      },
+      {
+        "en": "attack chain",
+        "pos": "phrase",
+        "ipa": "/əˈtæk tʃeɪn/",
+        "vi": "chuỗi tấn công (nhiều bước nối nhau)"
+      },
+      {
+        "en": "authorization bypass",
+        "pos": "phrase",
+        "ipa": "/ˌɔːθərəˈzeɪʃən ˈbaɪpæs/",
+        "vi": "lỗi vượt qua bước kiểm tra quyền"
+      },
+      {
+        "en": "unauthenticated",
+        "pos": "adj",
+        "ipa": "/ˌʌnɔːˈθentɪkeɪtɪd/",
+        "vi": "chưa xác thực, chưa đăng nhập"
+      },
+      {
+        "en": "restore",
+        "pos": "v",
+        "ipa": "/rɪˈstɔːr/",
+        "vi": "khôi phục"
+      },
+      {
+        "en": "crafted",
+        "pos": "adj",
+        "ipa": "/kræftɪd/",
+        "vi": "được chế tạo có chủ đích (để tấn công)"
+      },
+      {
+        "en": "configuration",
+        "pos": "n",
+        "ipa": "/kənˌfɪɡjəˈreɪʃən/",
+        "vi": "cấu hình"
+      },
+      {
+        "en": "backup",
+        "pos": "n",
+        "ipa": "/ˈbækʌp/",
+        "vi": "bản sao lưu"
+      },
+      {
+        "en": "global",
+        "pos": "adj",
+        "ipa": "/ˈɡloʊbəl/",
+        "vi": "toàn cục, áp dụng cho toàn hệ thống"
+      },
+      {
+        "en": "command injection",
+        "pos": "phrase",
+        "ipa": "/kəˈmænd ɪnˈdʒekʃən/",
+        "vi": "lỗi chèn lệnh"
+      },
+      {
+        "en": "administrator",
+        "pos": "n",
+        "ipa": "/ədˈmɪnɪstreɪtər/",
+        "vi": "quản trị viên"
+      },
+      {
+        "en": "affect",
+        "form": "affects",
+        "pos": "v",
+        "ipa": "/əˈfekt/",
+        "vi": "ảnh hưởng tới"
+      },
+      {
+        "en": "assign",
+        "form": "assigned",
+        "pos": "v",
+        "ipa": "/əˈsaɪn/",
+        "vi": "cấp, gán (mã CVE)"
+      },
+      {
+        "en": "rate",
+        "form": "rates",
+        "pos": "v",
+        "ipa": "/reɪt/",
+        "vi": "chấm điểm, đánh giá mức độ"
+      },
+      {
+        "en": "firmware",
+        "pos": "n",
+        "ipa": "/ˈfɝːmwer/",
+        "vi": "phần mềm nhúng của thiết bị"
+      },
+      {
+        "en": "advisory",
+        "pos": "n",
+        "ipa": "/ədˈvaɪzəri/",
+        "vi": "bản khuyến cáo (bảo mật)"
+      },
+      {
+        "en": "set out",
+        "form": "sets out",
+        "pos": "phrase",
+        "ipa": "/set aʊt/",
+        "vi": "trình bày, nêu ra"
+      },
+      {
+        "en": "upgrade",
+        "pos": "v",
+        "ipa": "/ʌpˈɡreɪd/",
+        "vi": "nâng cấp"
+      },
+      {
+        "en": "at once",
+        "pos": "phrase",
+        "ipa": "/æt wʌns/",
+        "vi": "ngay lập tức"
+      },
+      {
+        "en": "interface",
+        "pos": "n",
+        "ipa": "/ˈɪntərfeɪs/",
+        "vi": "giao diện"
+      },
+      {
+        "en": "trusted",
+        "pos": "adj",
+        "ipa": "/ˈtrʌstɪd/",
+        "vi": "đáng tin cậy"
+      },
+      {
+        "en": "trace",
+        "form": "traced",
+        "pos": "v",
+        "ipa": "/treɪs/",
+        "vi": "lần theo, truy vết"
+      },
+      {
+        "en": "low-privilege",
+        "pos": "adj",
+        "ipa": "/loʊ ˈprɪvəlɪdʒ/",
+        "vi": "có quyền hạn thấp"
+      },
+      {
+        "en": "privileges",
+        "pos": "n",
+        "ipa": "/ˈprɪvəlɪdʒɪz/",
+        "vi": "đặc quyền, quyền hạn"
+      },
+      {
+        "en": "guard",
+        "form": "guards",
+        "pos": "v",
+        "ipa": "/ɡɑːrd/",
+        "vi": "bảo vệ"
+      },
+      {
+        "en": "checksum",
+        "pos": "n",
+        "ipa": "/ˈtʃeksʌm/",
+        "vi": "mã kiểm tra tính toàn vẹn của dữ liệu"
+      },
+      {
+        "en": "compute",
+        "pos": "v",
+        "ipa": "/kəmˈpjuːt/",
+        "vi": "tính toán"
+      },
+      {
+        "en": "forge",
+        "pos": "v",
+        "ipa": "/fɔːrdʒ/",
+        "vi": "làm giả"
+      },
+      {
+        "en": "valid",
+        "pos": "adj",
+        "ipa": "/ˈvælɪd/",
+        "vi": "hợp lệ"
+      },
+      {
+        "en": "exploited",
+        "pos": "adj",
+        "ipa": "/ɪkˈsplɔɪtɪd/",
+        "vi": "đã bị khai thác (trong tấn công thật)"
+      },
+      {
+        "en": "catalog",
+        "pos": "n",
+        "ipa": "/ˈkætəlɔːɡ/",
+        "vi": "danh mục"
+      },
+      {
+        "en": "tie",
+        "form": "ties",
+        "pos": "v",
+        "ipa": "/taɪ/",
+        "vi": "liên kết, gắn (với)"
+      },
+      {
+        "en": "detection",
+        "pos": "n",
+        "ipa": "/dɪˈtekʃən/",
+        "vi": "sự phát hiện"
+      },
+      {
+        "en": "vulnerable",
+        "pos": "adj",
+        "ipa": "/ˈvʌlnərəbəl/",
+        "vi": "có lỗ hổng, dễ bị tấn công"
+      },
+      {
+        "en": "exploit",
+        "pos": "n",
+        "ipa": "/ˈeksplɔɪt/",
+        "vi": "mã khai thác lỗ hổng"
+      },
+      {
+        "en": "track",
+        "form": "tracked",
+        "pos": "v",
+        "ipa": "/træk/",
+        "vi": "theo dõi, đặt tên để theo dõi"
+      },
+      {
+        "en": "zero-day",
+        "pos": "n",
+        "ipa": "/ˈzɪroʊ deɪ/",
+        "vi": "lỗ hổng chưa có bản vá khi bị khai thác"
+      },
+      {
+        "en": "unrelated",
+        "pos": "adj",
+        "ipa": "/ˌʌnrɪˈleɪtɪd/",
+        "vi": "không liên quan"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What is the article mainly about?",
+        "options": [
+          "A new email product released by Barracuda",
+          "Two Barracuda bugs that together allow full control without signing in",
+          "A 2023 attack group that stole emails from many companies",
+          "A tool that watchTowr sells to protect email gateways"
+        ],
+        "answer": 1,
+        "explain": "Bài viết nói về hai lỗi có thể nối với nhau để chiếm quyền root mà không cần đăng nhập."
+      },
+      {
+        "q": "When did Barracuda release its fixes?",
+        "options": [
+          "On Thursday",
+          "On Monday",
+          "In 2023",
+          "Last month"
+        ],
+        "answer": 1,
+        "explain": "Barracuda phát hành bản vá vào thứ Hai, còn watchTowr công bố chi tiết vào thứ Năm."
+      },
+      {
+        "q": "Which score did Mandiant give the authorization bypass?",
+        "options": [
+          "8.6",
+          "9.4",
+          "9.3",
+          "10"
+        ],
+        "answer": 2,
+        "explain": "Mandiant chấm lỗi vượt quyền 9.3/10, còn lỗi chèn lệnh là 8.6."
+      },
+      {
+        "q": "Which of the following is NOT one of the advisory's recommended steps?",
+        "options": [
+          "Install the patch or the fixed firmware",
+          "Allow admin access only from trusted internal networks",
+          "Turn automatic patching back on if it was disabled",
+          "Replace the appliance with a different brand"
+        ],
+        "answer": 3,
+        "explain": "Khuyến cáo chỉ nêu vá, giới hạn giao diện quản trị và bật lại vá tự động; không nói thay thiết bị."
+      },
+      {
+        "q": "Why could an attacker create a valid checksum for a fake backup?",
+        "options": [
+          "The secret used for it is stored inside the code",
+          "The appliance does not check backups at all",
+          "Administrators share the secret by email",
+          "The checksum is printed on the login page"
+        ],
+        "answer": 0,
+        "explain": "Khóa bí mật dùng để tính checksum được viết cứng trong mã nên kẻ tấn công làm giả được."
+      },
+      {
+        "q": "What can be inferred about the two new flaws as of this week?",
+        "options": [
+          "They were used in the 2023 attacks by UNC4841",
+          "There is no public evidence that attackers have used them",
+          "watchTowr released a working exploit for them",
+          "They affect only five other Barracuda products"
+        ],
+        "answer": 1,
+        "explain": "Hai lỗi chưa có trong danh mục KEV và chưa có báo cáo nào gắn chúng với vụ tấn công."
+      },
+      {
+        "q": "In the article, the word 'forge' is closest in meaning to",
+        "options": [
+          "repair",
+          "fake",
+          "remove",
+          "share"
+        ],
+        "answer": 1,
+        "explain": "'Forge' ở đây nghĩa là làm giả một mã checksum hợp lệ."
+      }
+    ]
+  },
+  {
+    "id": "microsoft-paint-rce-fix",
+    "level": 2,
+    "title": "Paint Security Fix Arrives Only Through the Store",
+    "topic": "Vulnerability",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/microsoft-paint-rce-fix-now-available.html",
+    "articleWords": 540,
+    "vocab": [
+      {
+        "en": "fix",
+        "pos": "n",
+        "ipa": "/fɪks/",
+        "vi": "bản sửa lỗi"
+      },
+      {
+        "en": "remote code execution",
+        "pos": "phrase",
+        "ipa": "/rɪˈmoʊt koʊd ˌeksɪˈkjuːʃən/",
+        "vi": "thực thi mã từ xa"
+      },
+      {
+        "en": "flaw",
+        "pos": "n",
+        "ipa": "/flɔː/",
+        "vi": "lỗ hổng"
+      },
+      {
+        "en": "build",
+        "pos": "n",
+        "ipa": "/bɪld/",
+        "vi": "bản dựng (phiên bản cụ thể của phần mềm)"
+      },
+      {
+        "en": "out-of-bounds read",
+        "pos": "phrase",
+        "ipa": "/ˌaʊt əv ˈbaʊndz riːd/",
+        "vi": "lỗi đọc vượt ngoài vùng nhớ cho phép"
+      },
+      {
+        "en": "rate",
+        "form": "rates",
+        "pos": "v",
+        "ipa": "/reɪt/",
+        "vi": "đánh giá, xếp hạng mức độ"
+      },
+      {
+        "en": "require",
+        "form": "requires",
+        "pos": "v",
+        "ipa": "/rɪˈkwaɪər/",
+        "vi": "đòi hỏi"
+      },
+      {
+        "en": "exploited",
+        "pos": "adj",
+        "ipa": "/ɪkˈsplɔɪtɪd/",
+        "vi": "bị khai thác"
+      },
+      {
+        "en": "publicly",
+        "pos": "adv",
+        "ipa": "/ˈpʌblɪkli/",
+        "vi": "một cách công khai"
+      },
+      {
+        "en": "disclosed",
+        "pos": "adj",
+        "ipa": "/dɪsˈkloʊzd/",
+        "vi": "được tiết lộ, công bố"
+      },
+      {
+        "en": "virtual machine",
+        "pos": "phrase",
+        "ipa": "/ˈvɝːtʃuəl məˈʃiːn/",
+        "vi": "máy ảo"
+      },
+      {
+        "en": "on its own",
+        "pos": "phrase",
+        "ipa": "/ɑːn ɪts oʊn/",
+        "vi": "tự động, tự nó"
+      },
+      {
+        "en": "auto-update",
+        "pos": "n",
+        "ipa": "/ˈɔːtoʊ ˈʌpdeɪt/",
+        "vi": "tự động cập nhật"
+      },
+      {
+        "en": "count as",
+        "form": "counts as",
+        "pos": "phrase",
+        "ipa": "/kaʊnt æz/",
+        "vi": "được tính là"
+      },
+      {
+        "en": "security advisory",
+        "pos": "phrase",
+        "ipa": "/sɪˈkjʊrəti ədˈvaɪzəri/",
+        "vi": "bản khuyến cáo bảo mật"
+      },
+      {
+        "en": "affected",
+        "pos": "adj",
+        "ipa": "/əˈfektɪd/",
+        "vi": "bị ảnh hưởng"
+      },
+      {
+        "en": "range",
+        "pos": "n",
+        "ipa": "/reɪndʒ/",
+        "vi": "khoảng, phạm vi (phiên bản)"
+      },
+      {
+        "en": "scanner",
+        "pos": "n",
+        "ipa": "/ˈskænər/",
+        "vi": "công cụ quét"
+      },
+      {
+        "en": "treat",
+        "pos": "v",
+        "ipa": "/triːt/",
+        "vi": "coi như, xem là"
+      },
+      {
+        "en": "pass",
+        "form": "passes",
+        "pos": "v",
+        "ipa": "/pæs/",
+        "vi": "đạt yêu cầu (được tính là đã vá)"
+      },
+      {
+        "en": "as recently as",
+        "pos": "phrase",
+        "ipa": "/æz ˈriːsəntli æz/",
+        "vi": "mới gần đây như"
+      },
+      {
+        "en": "forum",
+        "pos": "n",
+        "ipa": "/ˈfɔːrəm/",
+        "vi": "diễn đàn"
+      },
+      {
+        "en": "revision history",
+        "pos": "phrase",
+        "ipa": "/rɪˈvɪʒən ˈhɪstəri/",
+        "vi": "lịch sử chỉnh sửa"
+      },
+      {
+        "en": "separately",
+        "pos": "adv",
+        "ipa": "/ˈsepərətli/",
+        "vi": "một cách riêng rẽ"
+      },
+      {
+        "en": "provisioned",
+        "pos": "adj",
+        "ipa": "/prəˈvɪʒənd/",
+        "vi": "được cài sẵn để cấp cho người dùng mới"
+      },
+      {
+        "en": "signed-in",
+        "pos": "adj",
+        "ipa": "/saɪnd ɪn/",
+        "vi": "đang đăng nhập"
+      },
+      {
+        "en": "write-up",
+        "pos": "n",
+        "ipa": "/ˈraɪt ʌp/",
+        "vi": "bài viết mô tả chi tiết"
+      },
+      {
+        "en": "administrator",
+        "pos": "n",
+        "ipa": "/ədˈmɪnɪstreɪtər/",
+        "vi": "quản trị viên"
+      },
+      {
+        "en": "workaround",
+        "pos": "n",
+        "ipa": "/ˈwɝːkəraʊnd/",
+        "vi": "cách xử lý tạm thời"
+      },
+      {
+        "en": "mitigation",
+        "pos": "n",
+        "ipa": "/ˌmɪtɪˈɡeɪʃən/",
+        "vi": "biện pháp giảm thiểu rủi ro"
+      },
+      {
+        "en": "suggest",
+        "form": "suggested",
+        "pos": "v",
+        "ipa": "/səɡˈdʒest/",
+        "vi": "đề xuất"
+      },
+      {
+        "en": "condition",
+        "form": "conditions",
+        "pos": "n",
+        "ipa": "/kənˈdɪʃən/",
+        "vi": "điều kiện"
+      },
+      {
+        "en": "exploitation",
+        "pos": "n",
+        "ipa": "/ˌeksplɔɪˈteɪʃən/",
+        "vi": "việc khai thác lỗ hổng"
+      },
+      {
+        "en": "status",
+        "pos": "n",
+        "ipa": "/ˈsteɪtəs/",
+        "vi": "tình trạng"
+      },
+      {
+        "en": "exploit",
+        "pos": "v",
+        "ipa": "/ɪkˈsplɔɪt/",
+        "vi": "khai thác (lỗ hổng)"
+      },
+      {
+        "en": "specially crafted",
+        "pos": "phrase",
+        "ipa": "/ˈspeʃəli kræftɪd/",
+        "vi": "được tạo đặc biệt (để tấn công)"
+      },
+      {
+        "en": "packet",
+        "pos": "n",
+        "ipa": "/ˈpækɪt/",
+        "vi": "gói tin mạng"
+      },
+      {
+        "en": "assistance",
+        "pos": "n",
+        "ipa": "/əˈsɪstəns/",
+        "vi": "sự trợ giúp, thao tác của người dùng"
+      },
+      {
+        "en": "catalog",
+        "pos": "n",
+        "ipa": "/ˈkætəlɔːɡ/",
+        "vi": "danh mục"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What is the main point of the article?",
+        "options": [
+          "Windows Update now repairs a serious Paint bug",
+          "A Paint security fix is delivered only through the Microsoft Store",
+          "Paint will be removed from Windows next year",
+          "Attackers are actively using a Paint bug"
+        ],
+        "answer": 1,
+        "explain": "Ý chính: bản vá Paint chỉ đến qua Microsoft Store, không qua Windows Update."
+      },
+      {
+        "q": "According to Microsoft's advisory, which Paint build is fixed?",
+        "options": [
+          "11.2605.81.0",
+          "11.2605.91.0",
+          "11.2609.401.0",
+          "11.2610.1.0"
+        ],
+        "answer": 2,
+        "explain": "Khuyến cáo của Microsoft ghi bản 11.2609.401.0 là bản đã vá."
+      },
+      {
+        "q": "Why might a scanner give the wrong result?",
+        "options": [
+          "The CVE record still shows an older version as the fixed point",
+          "Paint cannot be scanned by any tool",
+          "The Store hides the version number",
+          "Scanners only work in ten countries"
+        ],
+        "answer": 0,
+        "explain": "Hồ sơ CVE vẫn ghi mốc cũ 11.2605.91.0 nên máy quét có thể coi bản chưa vá là an toàn."
+      },
+      {
+        "q": "Why can checking only the signed-in account miss old copies of Paint?",
+        "options": [
+          "Paint is installed for each user and there can be a provisioned copy",
+          "Paint stores its version on a remote server",
+          "Only administrators can see the version number",
+          "The Store deletes old copies automatically"
+        ],
+        "answer": 0,
+        "explain": "Paint được cài riêng cho từng tài khoản và còn có bản cài sẵn cho người dùng mới."
+      },
+      {
+        "q": "What is NOT true about the flaw, based on the article?",
+        "options": [
+          "It has a CVSS score of 8.1",
+          "An attack needs no sign-in and no user help",
+          "It was known to be exploited when Microsoft published it",
+          "The advisory does not name the affected service"
+        ],
+        "answer": 2,
+        "explain": "Khi công bố ngày 13/10, lỗi chưa bị khai thác và chưa bị tiết lộ công khai."
+      },
+      {
+        "q": "What did Brian Vitko suggest before the fix reached the Store?",
+        "options": [
+          "Turning off Windows Update",
+          "Reinstalling Windows",
+          "Blocking the Microsoft Store",
+          "Removing Paint where nobody needs it"
+        ],
+        "answer": 3,
+        "explain": "Ông Vitko đề xuất gỡ Paint ở những nơi không ai dùng, dù chưa thử bước này."
+      },
+      {
+        "q": "In the article, the word 'workaround' is closest in meaning to",
+        "options": [
+          "a temporary way to avoid a problem",
+          "a full update",
+          "a new user account",
+          "a type of attack"
+        ],
+        "answer": 0,
+        "explain": "'Workaround' là cách xử lý tạm để né vấn đề khi chưa có bản vá."
+      }
+    ]
+  },
+  {
+    "id": "cwp-linux-backdoor",
+    "level": 3,
+    "title": "Hidden Backdoor Found in a Linux Hosting Control Panel",
+    "topic": "Malware",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/hackers-hide-linux-backdoor-in-control.html",
+    "articleWords": 524,
+    "vocab": [
+      {
+        "en": "backdoor",
+        "pos": "n",
+        "ipa": "/ˈbækdɔːr/",
+        "vi": "cửa hậu (mã độc cho phép truy cập lén)"
+      },
+      {
+        "en": "panel",
+        "pos": "n",
+        "ipa": "/ˈpænəl/",
+        "vi": "bảng điều khiển"
+      },
+      {
+        "en": "hosting",
+        "pos": "adj",
+        "ipa": "/ˈhoʊstɪŋ/",
+        "vi": "lưu trữ web (dịch vụ hosting)"
+      },
+      {
+        "en": "backdoored",
+        "pos": "adj",
+        "ipa": "/ˈbækdɔːrd/",
+        "vi": "đã bị cài cửa hậu"
+      },
+      {
+        "en": "execute",
+        "form": "executes",
+        "pos": "v",
+        "ipa": "/ˈeksɪkjuːt/",
+        "vi": "thực thi, chạy"
+      },
+      {
+        "en": "access logs",
+        "pos": "phrase",
+        "ipa": "/ˈækses lɔːɡz/",
+        "vi": "nhật ký truy cập"
+      },
+      {
+        "en": "root access",
+        "pos": "phrase",
+        "ipa": "/ruːt ˈækses/",
+        "vi": "quyền root (cao nhất)"
+      },
+      {
+        "en": "capture",
+        "form": "captured",
+        "pos": "v",
+        "ipa": "/ˈkæptʃər/",
+        "vi": "thu được, bắt được"
+      },
+      {
+        "en": "installer",
+        "pos": "n",
+        "ipa": "/ɪnˈstɔːlər/",
+        "vi": "trình cài đặt"
+      },
+      {
+        "en": "shell script",
+        "pos": "phrase",
+        "ipa": "/ʃel skrɪpt/",
+        "vi": "tập lệnh shell"
+      },
+      {
+        "en": "pose as",
+        "form": "posing as",
+        "pos": "phrase",
+        "ipa": "/poʊz æz/",
+        "vi": "giả làm"
+      },
+      {
+        "en": "archive",
+        "pos": "n",
+        "ipa": "/ˈɑːrkaɪv/",
+        "vi": "tệp nén lưu trữ"
+      },
+      {
+        "en": "upload",
+        "form": "uploaded",
+        "pos": "v",
+        "ipa": "/ˈʌploʊd/",
+        "vi": "tải lên"
+      },
+      {
+        "en": "indicate",
+        "form": "indicates",
+        "pos": "v",
+        "ipa": "/ˈɪndɪkeɪt/",
+        "vi": "cho thấy"
+      },
+      {
+        "en": "victim",
+        "form": "victims",
+        "pos": "n",
+        "ipa": "/ˈvɪktɪm/",
+        "vi": "nạn nhân"
+      },
+      {
+        "en": "in the wild",
+        "pos": "phrase",
+        "ipa": "/ɪn ðə waɪld/",
+        "vi": "ngoài thực tế (đang lây lan thật)"
+      },
+      {
+        "en": "infected",
+        "pos": "adj",
+        "ipa": "/ɪnˈfektɪd/",
+        "vi": "bị nhiễm (mã độc)"
+      },
+      {
+        "en": "rebuild",
+        "form": "rebuilt",
+        "pos": "v",
+        "ipa": "/riːˈbɪld/",
+        "vi": "dựng lại, biên dịch lại"
+      },
+      {
+        "en": "behave",
+        "form": "behaves",
+        "pos": "v",
+        "ipa": "/bɪˈheɪv/",
+        "vi": "hoạt động, cư xử"
+      },
+      {
+        "en": "timestamp",
+        "pos": "n",
+        "ipa": "/ˈtaɪmstæmp/",
+        "vi": "dấu thời gian"
+      },
+      {
+        "en": "signature",
+        "pos": "n",
+        "ipa": "/ˈsɪɡnətʃər/",
+        "vi": "chữ ký (số)"
+      },
+      {
+        "en": "custom",
+        "pos": "adj",
+        "ipa": "/ˈkʌstəm/",
+        "vi": "tùy chỉnh, tự đặt"
+      },
+      {
+        "en": "header",
+        "form": "headers",
+        "pos": "n",
+        "ipa": "/ˈhedər/",
+        "vi": "phần đầu (header) của yêu cầu web"
+      },
+      {
+        "en": "carry",
+        "form": "carried",
+        "pos": "v",
+        "ipa": "/ˈkæri/",
+        "vi": "mang, chứa"
+      },
+      {
+        "en": "replace",
+        "form": "replaces",
+        "pos": "v",
+        "ipa": "/rɪˈpleɪs/",
+        "vi": "thay thế"
+      },
+      {
+        "en": "unchanged",
+        "pos": "adj",
+        "ipa": "/ʌnˈtʃeɪndʒd/",
+        "vi": "không thay đổi"
+      },
+      {
+        "en": "detection",
+        "form": "detections",
+        "pos": "n",
+        "ipa": "/dɪˈtekʃən/",
+        "vi": "lượt phát hiện (bởi phần mềm diệt virus)"
+      },
+      {
+        "en": "socket",
+        "pos": "n",
+        "ipa": "/ˈsɑːkɪt/",
+        "vi": "socket (điểm kết nối giữa các tiến trình)"
+      },
+      {
+        "en": "infection",
+        "pos": "n",
+        "ipa": "/ɪnˈfekʃən/",
+        "vi": "sự lây nhiễm"
+      },
+      {
+        "en": "process",
+        "pos": "n",
+        "ipa": "/ˈprɑːses/",
+        "vi": "tiến trình (chương trình đang chạy)"
+      },
+      {
+        "en": "unexpected",
+        "pos": "adj",
+        "ipa": "/ˌʌnɪkˈspektɪd/",
+        "vi": "bất thường, không mong đợi"
+      },
+      {
+        "en": "ports",
+        "pos": "n",
+        "ipa": "/pɔːrts/",
+        "vi": "cổng mạng"
+      },
+      {
+        "en": "indicators",
+        "pos": "n",
+        "ipa": "/ˈɪndɪkeɪtərz/",
+        "vi": "dấu hiệu nhận biết (của sự xâm nhập)"
+      },
+      {
+        "en": "restore",
+        "pos": "v",
+        "ipa": "/rɪˈstɔːr/",
+        "vi": "khôi phục"
+      },
+      {
+        "en": "temporary",
+        "pos": "adj",
+        "ipa": "/ˈtempəreri/",
+        "vi": "tạm thời"
+      },
+      {
+        "en": "swap",
+        "pos": "n",
+        "ipa": "/swɑːp/",
+        "vi": "sự tráo đổi"
+      },
+      {
+        "en": "missing",
+        "pos": "adj",
+        "ipa": "/ˈmɪsɪŋ/",
+        "vi": "bị mất, không còn"
+      },
+      {
+        "en": "upgrade",
+        "pos": "v",
+        "ipa": "/ʌpˈɡreɪd/",
+        "vi": "nâng cấp"
+      },
+      {
+        "en": "credentials",
+        "pos": "n",
+        "ipa": "/krəˈdenʃəlz/",
+        "vi": "thông tin đăng nhập"
+      },
+      {
+        "en": "compromised",
+        "pos": "adj",
+        "ipa": "/ˈkɑːmprəmaɪzd/",
+        "vi": "đã bị xâm nhập"
+      },
+      {
+        "en": "credential stealer",
+        "pos": "phrase",
+        "ipa": "/krəˈdenʃəl ˈstiːlər/",
+        "vi": "mã độc đánh cắp thông tin đăng nhập"
+      },
+      {
+        "en": "plant",
+        "form": "planted",
+        "pos": "v",
+        "ipa": "/plænt/",
+        "vi": "cài (lén) vào"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What did XLab researchers discover?",
+        "options": [
+          "A fake version of a control panel website",
+          "A changed copy of a control panel's web server that runs hidden commands",
+          "A new Linux operating system for hosting",
+          "A list of stolen passwords from Brazil"
+        ],
+        "answer": 1,
+        "explain": "XLab phát hiện bản cwpsrv bị sửa để chạy lệnh của kẻ tấn công mà không ghi log."
+      },
+      {
+        "q": "What do attackers need before they can install the backdoor?",
+        "options": [
+          "A user's email address",
+          "Root access to the server",
+          "A VirusTotal account",
+          "Physical access to the data center"
+        ],
+        "answer": 1,
+        "explain": "Trình cài đặt cần quyền root, nên kẻ tấn công phải chiếm được máy chủ trước."
+      },
+      {
+        "q": "Why do ls and stat show the replaced file as unchanged?",
+        "options": [
+          "The file is stored in another folder",
+          "The installer sets the file dates back to the original values",
+          "The backdoor deletes the ls and stat commands",
+          "The file has the same size as before"
+        ],
+        "answer": 1,
+        "explain": "Trình cài đặt đặt lại ngày tháng của file như ban đầu nên lệnh kiểm tra không thấy khác."
+      },
+      {
+        "q": "What happened on September 30?",
+        "options": [
+          "The installer was first captured",
+          "CWP released a security update",
+          "An archive with the backdoor was uploaded to VirusTotal from Brazil",
+          "Researchers counted all infected servers"
+        ],
+        "answer": 2,
+        "explain": "Ngày 30/9 có tệp nén chứa backdoor được tải lên VirusTotal từ Brazil."
+      },
+      {
+        "q": "Which of the following is NOT one of XLab's checks?",
+        "options": [
+          "Looking for a special Unix socket",
+          "Looking for strange helper processes",
+          "Searching the file for special header names",
+          "Scanning the server with VirusTotal"
+        ],
+        "answer": 3,
+        "explain": "Ba bước kiểm tra là socket, tiến trình và file; không có quét bằng VirusTotal."
+      },
+      {
+        "q": "Why might the backup copy of cwpsrv not be available?",
+        "options": [
+          "The installer may delete it after a successful swap",
+          "It is uploaded to the attacker's server",
+          "CWP never makes backups",
+          "It is encrypted with a password"
+        ],
+        "answer": 0,
+        "explain": "Trình cài đặt có thể xóa file tạm và bản sao lưu sau khi tráo thành công."
+      },
+      {
+        "q": "In the article, the phrase 'posing as' is closest in meaning to",
+        "options": [
+          "waiting for",
+          "pretending to be",
+          "working with",
+          "paying for"
+        ],
+        "answer": 1,
+        "explain": "'Posing as' nghĩa là giả làm, ở đây là giả làm bản cập nhật."
+      }
+    ]
+  },
+  {
+    "id": "openssh-sshole-honeypot-attack",
+    "level": 4,
+    "title": "Attackers Quickly Abuse New SSH Login Flaw on a Trap Server",
+    "topic": "Vulnerability",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/hackers-exploited-openssh-sshole-flaw.html",
+    "articleWords": 505,
+    "vocab": [
+      {
+        "en": "threat actors",
+        "pos": "phrase",
+        "ipa": "/θret ˈæktərz/",
+        "vi": "tác nhân đe dọa, nhóm tấn công"
+      },
+      {
+        "en": "attempt",
+        "form": "attempting",
+        "pos": "v",
+        "ipa": "/əˈtempt/",
+        "vi": "cố gắng"
+      },
+      {
+        "en": "exploit",
+        "pos": "v",
+        "ipa": "/ɪkˈsplɔɪt/",
+        "vi": "khai thác (lỗ hổng)"
+      },
+      {
+        "en": "disclosed",
+        "pos": "adj",
+        "ipa": "/dɪsˈkloʊzd/",
+        "vi": "được công bố"
+      },
+      {
+        "en": "security flaw",
+        "pos": "phrase",
+        "ipa": "/sɪˈkjʊrəti flɔː/",
+        "vi": "lỗ hổng bảo mật"
+      },
+      {
+        "en": "impact",
+        "form": "impacting",
+        "pos": "v",
+        "ipa": "/ɪmˈpækt/",
+        "vi": "ảnh hưởng tới"
+      },
+      {
+        "en": "enable",
+        "pos": "v",
+        "ipa": "/ɪˈneɪbəl/",
+        "vi": "cho phép, tạo điều kiện"
+      },
+      {
+        "en": "sign-in",
+        "form": "sign-ins",
+        "pos": "n",
+        "ipa": "/ˈsaɪn ɪn/",
+        "vi": "lượt đăng nhập"
+      },
+      {
+        "en": "vulnerability",
+        "pos": "n",
+        "ipa": "/ˌvʌlnərəˈbɪləti/",
+        "vi": "lỗ hổng"
+      },
+      {
+        "en": "codename",
+        "form": "codenamed",
+        "pos": "v",
+        "ipa": "/ˈkoʊdneɪm/",
+        "vi": "đặt mật danh"
+      },
+      {
+        "en": "authentication",
+        "pos": "n",
+        "ipa": "/ɔːˌθentɪˈkeɪʃən/",
+        "vi": "sự xác thực"
+      },
+      {
+        "en": "disabled",
+        "pos": "adj",
+        "ipa": "/dɪsˈeɪbəld/",
+        "vi": "bị tắt"
+      },
+      {
+        "en": "unauthenticated",
+        "pos": "adj",
+        "ipa": "/ˌʌnɔːˈθentɪkeɪtɪd/",
+        "vi": "chưa xác thực"
+      },
+      {
+        "en": "supply",
+        "pos": "v",
+        "ipa": "/səˈplaɪ/",
+        "vi": "cung cấp, nhập vào"
+      },
+      {
+        "en": "oversized",
+        "pos": "adj",
+        "ipa": "/ˌoʊvərˈsaɪzd/",
+        "vi": "quá khổ, quá dài"
+      },
+      {
+        "en": "deliberately",
+        "pos": "adv",
+        "ipa": "/dɪˈlɪbərətli/",
+        "vi": "một cách cố ý"
+      },
+      {
+        "en": "configure",
+        "form": "configured",
+        "pos": "v",
+        "ipa": "/kənˈfɪɡjər/",
+        "vi": "cấu hình"
+      },
+      {
+        "en": "credentials",
+        "pos": "n",
+        "ipa": "/krəˈdenʃəlz/",
+        "vi": "thông tin đăng nhập"
+      },
+      {
+        "en": "address",
+        "form": "addressed",
+        "pos": "v",
+        "ipa": "/əˈdres/",
+        "vi": "khắc phục, xử lý"
+      },
+      {
+        "en": "underlying",
+        "pos": "adj",
+        "ipa": "/ˌʌndərˈlaɪɪŋ/",
+        "vi": "gốc rễ, nằm bên dưới"
+      },
+      {
+        "en": "date back to",
+        "form": "dates back to",
+        "pos": "phrase",
+        "ipa": "/deɪt bæk tuː/",
+        "vi": "có từ (thời điểm)"
+      },
+      {
+        "en": "username enumeration",
+        "pos": "phrase",
+        "ipa": "/ˈjuːzərneɪm ɪˌnuːməˈreɪʃən/",
+        "vi": "dò tìm tên người dùng có tồn tại"
+      },
+      {
+        "en": "mistakenly",
+        "pos": "adv",
+        "ipa": "/mɪˈsteɪkənli/",
+        "vi": "một cách nhầm lẫn"
+      },
+      {
+        "en": "interpret",
+        "form": "interprets",
+        "pos": "v",
+        "ipa": "/ɪnˈtɝːprɪt/",
+        "vi": "hiểu, diễn giải"
+      },
+      {
+        "en": "indicate",
+        "pos": "v",
+        "ipa": "/ˈɪndɪkeɪt/",
+        "vi": "biểu thị, cho biết"
+      },
+      {
+        "en": "trigger",
+        "pos": "v",
+        "ipa": "/ˈtrɪɡər/",
+        "vi": "kích hoạt"
+      },
+      {
+        "en": "arbitrary",
+        "pos": "adj",
+        "ipa": "/ˈɑːrbətreri/",
+        "vi": "tùy ý, bất kỳ"
+      },
+      {
+        "en": "hash",
+        "pos": "n",
+        "ipa": "/hæʃ/",
+        "vi": "giá trị băm (dạng mã hóa của mật khẩu)"
+      },
+      {
+        "en": "asterisk",
+        "pos": "n",
+        "ipa": "/ˈæstərɪsk/",
+        "vi": "dấu hoa thị (*)"
+      },
+      {
+        "en": "daemon",
+        "pos": "n",
+        "ipa": "/ˈdiːmən/",
+        "vi": "tiến trình nền (dịch vụ chạy ngầm)"
+      },
+      {
+        "en": "exploitation",
+        "pos": "n",
+        "ipa": "/ˌeksplɔɪˈteɪʃən/",
+        "vi": "việc khai thác"
+      },
+      {
+        "en": "bypass",
+        "pos": "v",
+        "ipa": "/ˈbaɪpæs/",
+        "vi": "vượt qua, lách qua"
+      },
+      {
+        "en": "grant",
+        "form": "grants",
+        "pos": "v",
+        "ipa": "/ɡrænt/",
+        "vi": "cấp, trao"
+      },
+      {
+        "en": "compromised",
+        "pos": "adj",
+        "ipa": "/ˈkɑːmprəmaɪzd/",
+        "vi": "bị chiếm quyền"
+      },
+      {
+        "en": "enterprise",
+        "pos": "n",
+        "ipa": "/ˈentərpraɪz/",
+        "vi": "doanh nghiệp"
+      },
+      {
+        "en": "consequences",
+        "pos": "n",
+        "ipa": "/ˈkɑːnsəkwensɪz/",
+        "vi": "hậu quả"
+      },
+      {
+        "en": "privileges",
+        "pos": "n",
+        "ipa": "/ˈprɪvəlɪdʒɪz/",
+        "vi": "quyền hạn"
+      },
+      {
+        "en": "unauthorized",
+        "pos": "adj",
+        "ipa": "/ʌnˈɔːθəraɪzd/",
+        "vi": "trái phép"
+      },
+      {
+        "en": "immediate",
+        "pos": "adj",
+        "ipa": "/ɪˈmiːdiət/",
+        "vi": "trực tiếp, tức thời"
+      },
+      {
+        "en": "deployment",
+        "pos": "n",
+        "ipa": "/dɪˈplɔɪmənt/",
+        "vi": "việc triển khai (phần mềm)"
+      },
+      {
+        "en": "infrastructure",
+        "pos": "n",
+        "ipa": "/ˈɪnfrəstrʌktʃər/",
+        "vi": "hạ tầng"
+      },
+      {
+        "en": "lateral movement",
+        "pos": "phrase",
+        "ipa": "/ˈlætərəl ˈmuːvmənt/",
+        "vi": "di chuyển ngang sang máy khác trong mạng"
+      },
+      {
+        "en": "disruption",
+        "pos": "n",
+        "ipa": "/dɪsˈrʌpʃən/",
+        "vi": "sự gián đoạn"
+      },
+      {
+        "en": "distributions",
+        "pos": "n",
+        "ipa": "/ˌdɪstrɪˈbjuːʃənz/",
+        "vi": "các bản phân phối (Linux)"
+      },
+      {
+        "en": "threat intelligence",
+        "pos": "phrase",
+        "ipa": "/θret ɪnˈtelɪdʒəns/",
+        "vi": "tình báo về mối đe dọa"
+      },
+      {
+        "en": "honeypot",
+        "pos": "n",
+        "ipa": "/ˈhʌnipɑːt/",
+        "vi": "máy bẫy (dụ kẻ tấn công)"
+      },
+      {
+        "en": "telemetry",
+        "pos": "n",
+        "ipa": "/təˈlemətri/",
+        "vi": "dữ liệu đo đạc thu thập tự động"
+      },
+      {
+        "en": "geolocate",
+        "form": "geolocated",
+        "pos": "v",
+        "ipa": "/ˌdʒiːoʊˈloʊkeɪt/",
+        "vi": "xác định vị trí địa lý"
+      },
+      {
+        "en": "reconnaissance",
+        "pos": "n",
+        "ipa": "/rɪˈkɑːnəsəns/",
+        "vi": "trinh sát, thăm dò"
+      },
+      {
+        "en": "non-interactive",
+        "pos": "adj",
+        "ipa": "/ˌnɑːn ˌɪntərˈæktɪv/",
+        "vi": "không tương tác (chạy lệnh tự động)"
+      },
+      {
+        "en": "patched",
+        "pos": "adj",
+        "ipa": "/pætʃt/",
+        "vi": "đã được vá"
+      },
+      {
+        "en": "investigate",
+        "pos": "v",
+        "ipa": "/ɪnˈvestɪɡeɪt/",
+        "vi": "điều tra, kiểm tra"
+      },
+      {
+        "en": "log entries",
+        "pos": "phrase",
+        "ipa": "/lɔːɡ ˈentriz/",
+        "vi": "các dòng ghi nhật ký"
+      },
+      {
+        "en": "exposed",
+        "pos": "adj",
+        "ipa": "/ɪkˈspoʊzd/",
+        "vi": "bị lộ ra (có thể truy cập từ ngoài)"
+      },
+      {
+        "en": "rule out",
+        "pos": "phrase",
+        "ipa": "/ruːl aʊt/",
+        "vi": "loại trừ (khả năng)"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What is the article mainly reporting?",
+        "options": [
+          "A new OpenSSH feature for Alpine Linux",
+          "Attackers trying to use a new OpenSSH login flaw soon after it became public",
+          "A Japanese company that sells honeypots",
+          "A study about weak passwords"
+        ],
+        "answer": 1,
+        "explain": "Bài báo nói kẻ tấn công thử khai thác lỗi SSHole chỉ vài giờ sau khi công bố."
+      },
+      {
+        "q": "Which accounts can the flaw be used against?",
+        "options": [
+          "Any account with a strong password",
+          "Accounts set up with no usable password",
+          "Only Windows administrator accounts",
+          "Accounts protected by PAM"
+        ],
+        "answer": 1,
+        "explain": "Lỗi chỉ cho vào các tài khoản cố ý không có mật khẩu dùng được (ký hiệu *)."
+      },
+      {
+        "q": "How long must the attacker's password be?",
+        "options": [
+          "Fewer than 8 characters",
+          "Exactly 256 bytes",
+          "Between 257 and 1,024 bytes",
+          "More than 2,048 bytes"
+        ],
+        "answer": 2,
+        "explain": "Mật khẩu dài từ 257 đến 1.024 byte làm phép băm thất bại và trả về dấu *."
+      },
+      {
+        "q": "Which system is NOT affected, according to the article?",
+        "options": [
+          "Alpine Linux with default OpenSSH settings",
+          "Linux systems using musl without PAM",
+          "Distributions based on glibc",
+          "Servers running OpenSSH before 10.6p2 on musl"
+        ],
+        "answer": 2,
+        "explain": "Bài viết nói các bản phân phối dùng glibc không bị ảnh hưởng."
+      },
+      {
+        "q": "What did Previdian observe?",
+        "options": [
+          "Eight attempts from one IP address and root access on a trap server",
+          "Thousands of attacks from many countries",
+          "No attacks at all",
+          "A ransomware attack on a bank"
+        ],
+        "answer": 0,
+        "explain": "Previdian ghi nhận 8 lần thử từ một IP ở Nhật và kẻ tấn công đã lấy được root trên honeypot."
+      },
+      {
+        "q": "What does Alpine advise users to do if a login cannot be ruled out?",
+        "options": [
+          "Change the server's IP address",
+          "Delete the log files",
+          "Wait for another update",
+          "Consider the machine compromised"
+        ],
+        "answer": 3,
+        "explain": "Alpine khuyên coi máy là đã bị xâm nhập nếu không loại trừ được một lần đăng nhập lạ."
+      },
+      {
+        "q": "In the article, the word 'reconnaissance' is closest in meaning to",
+        "options": [
+          "repair work",
+          "information gathering",
+          "data deletion",
+          "password reset"
+        ],
+        "answer": 1,
+        "explain": "'Reconnaissance' là thu thập thông tin, như chạy lệnh id, uname để dò hệ thống."
+      }
+    ]
+  },
+  {
+    "id": "claude-dispatch-extension-risk",
+    "level": 5,
+    "title": "Browser Add-ons Could Order an AI Desktop App to Run Code",
+    "topic": "Browser Threats",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/malicious-browser-extensions-could-use.html",
+    "articleWords": 702,
+    "vocab": [
+      {
+        "en": "browser extension",
+        "pos": "phrase",
+        "ipa": "/ˈbraʊzər ɪkˈstenʃən/",
+        "vi": "tiện ích mở rộng của trình duyệt"
+      },
+      {
+        "en": "endpoint security",
+        "pos": "phrase",
+        "ipa": "/ˈendpɔɪnt sɪˈkjʊrəti/",
+        "vi": "bảo mật thiết bị đầu cuối"
+      },
+      {
+        "en": "exploited",
+        "pos": "v",
+        "ipa": "/ɪkˈsplɔɪtɪd/",
+        "vi": "bị khai thác"
+      },
+      {
+        "en": "agent",
+        "pos": "n",
+        "ipa": "/ˈeɪdʒənt/",
+        "vi": "tác tử AI (chương trình tự làm việc)"
+      },
+      {
+        "en": "ordinary",
+        "pos": "adj",
+        "ipa": "/ˈɔːrdəneri/",
+        "vi": "thông thường"
+      },
+      {
+        "en": "signed-in",
+        "pos": "adj",
+        "ipa": "/saɪnd ɪn/",
+        "vi": "đã đăng nhập"
+      },
+      {
+        "en": "session",
+        "pos": "n",
+        "ipa": "/ˈseʃən/",
+        "vi": "phiên làm việc (đăng nhập)"
+      },
+      {
+        "en": "as if",
+        "pos": "phrase",
+        "ipa": "/æz ɪf/",
+        "vi": "như thể là"
+      },
+      {
+        "en": "retire",
+        "form": "retired",
+        "pos": "v",
+        "ipa": "/rɪˈtaɪər/",
+        "vi": "ngừng hoạt động, cho nghỉ"
+      },
+      {
+        "en": "retirement",
+        "pos": "n",
+        "ipa": "/rɪˈtaɪərmənt/",
+        "vi": "việc ngừng cung cấp"
+      },
+      {
+        "en": "for now",
+        "pos": "phrase",
+        "ipa": "/fɔːr naʊ/",
+        "vi": "tạm thời, trong lúc này"
+      },
+      {
+        "en": "write-up",
+        "pos": "n",
+        "ipa": "/ˈraɪt ʌp/",
+        "vi": "bài phân tích kỹ thuật"
+      },
+      {
+        "en": "malicious",
+        "pos": "adj",
+        "ipa": "/məˈlɪʃəs/",
+        "vi": "độc hại"
+      },
+      {
+        "en": "legitimate",
+        "pos": "adj",
+        "ipa": "/ləˈdʒɪtəmət/",
+        "vi": "hợp pháp, chính thống"
+      },
+      {
+        "en": "compromised",
+        "pos": "adj",
+        "ipa": "/ˈkɑːmprəmaɪzd/",
+        "vi": "bị xâm phạm"
+      },
+      {
+        "en": "awake",
+        "pos": "adj",
+        "ipa": "/əˈweɪk/",
+        "vi": "đang bật (không ở chế độ ngủ)"
+      },
+      {
+        "en": "prompts",
+        "pos": "n",
+        "ipa": "/prɑːmpts/",
+        "vi": "câu lệnh/yêu cầu gửi cho AI"
+      },
+      {
+        "en": "hesitate",
+        "form": "hesitated",
+        "pos": "v",
+        "ipa": "/ˈhezɪteɪt/",
+        "vi": "do dự"
+      },
+      {
+        "en": "unfamiliar",
+        "pos": "adj",
+        "ipa": "/ˌʌnfəˈmɪljər/",
+        "vi": "lạ, không quen"
+      },
+      {
+        "en": "follow-up",
+        "pos": "adj",
+        "ipa": "/ˈfɑːloʊ ʌp/",
+        "vi": "tiếp theo, bổ sung"
+      },
+      {
+        "en": "go ahead",
+        "pos": "phrase",
+        "ipa": "/ɡoʊ əˈhed/",
+        "vi": "tiếp tục làm"
+      },
+      {
+        "en": "approval",
+        "pos": "n",
+        "ipa": "/əˈpruːvəl/",
+        "vi": "sự chấp thuận"
+      },
+      {
+        "en": "exploit",
+        "pos": "n",
+        "ipa": "/ˈeksplɔɪt/",
+        "vi": "mã khai thác"
+      },
+      {
+        "en": "backdoor",
+        "pos": "n",
+        "ipa": "/ˈbækdɔːr/",
+        "vi": "cửa hậu"
+      },
+      {
+        "en": "permissions",
+        "pos": "n",
+        "ipa": "/pərˈmɪʃənz/",
+        "vi": "quyền hạn"
+      },
+      {
+        "en": "reach",
+        "pos": "n",
+        "ipa": "/riːtʃ/",
+        "vi": "phạm vi tiếp cận"
+      },
+      {
+        "en": "cross-device",
+        "pos": "adj",
+        "ipa": "/krɔːs dɪˈvaɪs/",
+        "vi": "liên thiết bị"
+      },
+      {
+        "en": "valid",
+        "pos": "adj",
+        "ipa": "/ˈvælɪd/",
+        "vi": "hợp lệ"
+      },
+      {
+        "en": "duplicate",
+        "pos": "n",
+        "ipa": "/ˈduːplɪkət/",
+        "vi": "bản trùng lặp"
+      },
+      {
+        "en": "internally",
+        "pos": "adv",
+        "ipa": "/ɪnˈtɝːnəli/",
+        "vi": "trong nội bộ"
+      },
+      {
+        "en": "carry out",
+        "pos": "phrase",
+        "ipa": "/ˈkæri aʊt/",
+        "vi": "thực hiện"
+      },
+      {
+        "en": "disconnect",
+        "pos": "v",
+        "ipa": "/ˌdɪskəˈnekt/",
+        "vi": "ngắt kết nối"
+      },
+      {
+        "en": "revoke",
+        "pos": "v",
+        "ipa": "/rɪˈvoʊk/",
+        "vi": "thu hồi (quyền truy cập)"
+      },
+      {
+        "en": "pair",
+        "form": "paired",
+        "pos": "v",
+        "ipa": "/per/",
+        "vi": "ghép nối (thiết bị)"
+      },
+      {
+        "en": "monitor",
+        "pos": "v",
+        "ipa": "/ˈmɑːnɪtər/",
+        "vi": "giám sát"
+      },
+      {
+        "en": "credentials",
+        "pos": "n",
+        "ipa": "/krəˈdenʃəlz/",
+        "vi": "thông tin đăng nhập"
+      },
+      {
+        "en": "external",
+        "pos": "adj",
+        "ipa": "/ɪkˈstɝːnəl/",
+        "vi": "bên ngoài"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What did Forever Security show in its test?",
+        "options": [
+          "A browser add-on could make Claude Desktop run code on a computer",
+          "Claude Desktop cannot run any commands",
+          "Phones can be hacked through text messages",
+          "Anthropic's website was taken offline"
+        ],
+        "answer": 0,
+        "explain": "Thử nghiệm cho thấy một tiện ích trình duyệt có thể khiến Claude Desktop chạy mã trên máy."
+      },
+      {
+        "q": "What is Dispatch?",
+        "options": [
+          "A browser extension store",
+          "A tool for paying for Claude plans",
+          "A feature that sends tasks from a phone to Claude Desktop",
+          "An antivirus program"
+        ],
+        "answer": 2,
+        "explain": "Dispatch là tính năng gửi việc từ điện thoại tới Claude Desktop."
+      },
+      {
+        "q": "How did the test script deal with Claude's approval prompts?",
+        "options": [
+          "It ignored them and failed",
+          "It asked the real user to approve",
+          "It turned off Claude Desktop",
+          "It clicked every 'Allow' button automatically"
+        ],
+        "answer": 3,
+        "explain": "Đoạn script tự bấm nút 'Allow' mỗi giây nên không cần ai theo dõi."
+      },
+      {
+        "q": "What happened when the npm package was installed in the test?",
+        "options": [
+          "The computer restarted",
+          "The Calculator app opened",
+          "Files were deleted",
+          "The browser crashed"
+        ],
+        "answer": 1,
+        "explain": "Script cài đặt của gói npm mở ứng dụng Calculator để chứng minh chạy được mã."
+      },
+      {
+        "q": "When did Anthropic accept the report as valid?",
+        "options": [
+          "May 14",
+          "October 13",
+          "May 19",
+          "The end of October"
+        ],
+        "answer": 2,
+        "explain": "Báo cáo gửi ngày 14/5 và được Anthropic chấp nhận là hợp lệ ngày 19/5."
+      },
+      {
+        "q": "What is NOT among the researchers' recommendations?",
+        "options": [
+          "Turning off cross-device Dispatch when it is not needed",
+          "Checking extension permissions and updates",
+          "Watching what AI agents do on the computer",
+          "Stopping the use of web browsers"
+        ],
+        "answer": 3,
+        "explain": "Các khuyến nghị không có việc ngừng dùng trình duyệt."
+      },
+      {
+        "q": "In the article, the word 'revoke' is closest in meaning to",
+        "options": [
+          "take back",
+          "share",
+          "copy",
+          "repair"
+        ],
+        "answer": 0,
+        "explain": "'Revoke access' nghĩa là thu hồi quyền truy cập."
+      }
+    ]
+  },
+  {
+    "id": "claude-code-settings-secret-leak",
+    "level": 6,
+    "title": "AI Coding Tool's Saved Approvals Leak Secrets on GitHub",
+    "topic": "Data Exposure",
+    "date": "2026-11-07",
+    "source": "https://thehackernews.com/2026/11/claude-codes-dont-ask-again-file.html",
+    "articleWords": 1127,
+    "vocab": [
+      {
+        "en": "API keys",
+        "pos": "phrase",
+        "ipa": "/ˌeɪ piː ˈaɪ kiːz/",
+        "vi": "khóa API (mã bí mật để gọi dịch vụ)"
+      },
+      {
+        "en": "approve",
+        "form": "approved",
+        "pos": "v",
+        "ipa": "/əˈpruːv/",
+        "vi": "chấp thuận, cho phép"
+      },
+      {
+        "en": "repositories",
+        "pos": "n",
+        "ipa": "/rɪˈpɑːzətɔːriz/",
+        "vi": "kho mã nguồn"
+      },
+      {
+        "en": "word-for-word",
+        "pos": "adv",
+        "ipa": "/ˌwɝːd fər ˈwɝːd/",
+        "vi": "nguyên văn từng chữ"
+      },
+      {
+        "en": "secret",
+        "pos": "n",
+        "ipa": "/ˈsiːkrət/",
+        "vi": "thông tin bí mật (mật khẩu, khóa)"
+      },
+      {
+        "en": "notify",
+        "form": "notified",
+        "pos": "v",
+        "ipa": "/ˈnoʊtɪfaɪ/",
+        "vi": "thông báo"
+      },
+      {
+        "en": "confirm",
+        "form": "confirmed",
+        "pos": "v",
+        "ipa": "/kənˈfɝːm/",
+        "vi": "xác nhận"
+      },
+      {
+        "en": "live",
+        "pos": "adj",
+        "ipa": "/laɪv/",
+        "vi": "còn hiệu lực, đang dùng được"
+      },
+      {
+        "en": "leak",
+        "pos": "n",
+        "ipa": "/liːk/",
+        "vi": "sự rò rỉ"
+      },
+      {
+        "en": "forks",
+        "pos": "n",
+        "ipa": "/fɔːrks/",
+        "vi": "bản sao nhánh của kho mã"
+      },
+      {
+        "en": "rotate",
+        "pos": "v",
+        "ipa": "/ˈroʊteɪt/",
+        "vi": "thay mới định kỳ (mật khẩu, khóa)"
+      },
+      {
+        "en": "token",
+        "pos": "n",
+        "ipa": "/ˈtoʊkən/",
+        "vi": "mã thông báo truy cập"
+      },
+      {
+        "en": "by default",
+        "pos": "phrase",
+        "ipa": "/baɪ dɪˈfɔːlt/",
+        "vi": "theo mặc định"
+      },
+      {
+        "en": "pattern",
+        "pos": "n",
+        "ipa": "/ˈpætərn/",
+        "vi": "mẫu (lệnh tổng quát)"
+      },
+      {
+        "en": "plain text",
+        "pos": "phrase",
+        "ipa": "/pleɪn tekst/",
+        "vi": "văn bản thô, không mã hóa"
+      },
+      {
+        "en": "reproduce",
+        "form": "reproduced",
+        "pos": "v",
+        "ipa": "/ˌriːprəˈduːs/",
+        "vi": "tái hiện"
+      },
+      {
+        "en": "commit",
+        "form": "committed",
+        "pos": "v",
+        "ipa": "/kəˈmɪt/",
+        "vi": "đưa thay đổi vào lịch sử git"
+      },
+      {
+        "en": "trace",
+        "form": "traced",
+        "pos": "v",
+        "ipa": "/treɪs/",
+        "vi": "truy vết"
+      },
+      {
+        "en": "co-author",
+        "pos": "n",
+        "ipa": "/koʊ ˈɔːθər/",
+        "vi": "đồng tác giả"
+      },
+      {
+        "en": "write-up",
+        "pos": "n",
+        "ipa": "/ˈraɪt ʌp/",
+        "vi": "bài viết phân tích"
+      },
+      {
+        "en": "format",
+        "pos": "n",
+        "ipa": "/ˈfɔːrmæt/",
+        "vi": "định dạng"
+      },
+      {
+        "en": "admin-level",
+        "pos": "adj",
+        "ipa": "/ˈædmɪn ˈlevəl/",
+        "vi": "ở cấp quản trị viên"
+      },
+      {
+        "en": "default branch",
+        "pos": "phrase",
+        "ipa": "/dɪˈfɔːlt bræntʃ/",
+        "vi": "nhánh mặc định (chính) của kho mã"
+      },
+      {
+        "en": "spread",
+        "pos": "v",
+        "ipa": "/spred/",
+        "vi": "lan truyền"
+      },
+      {
+        "en": "on purpose",
+        "pos": "phrase",
+        "ipa": "/ɑːn ˈpɝːpəs/",
+        "vi": "cố ý"
+      },
+      {
+        "en": "organization",
+        "pos": "n",
+        "ipa": "/ˌɔːrɡənəˈzeɪʃən/",
+        "vi": "tổ chức"
+      },
+      {
+        "en": "tracking",
+        "pos": "v",
+        "ipa": "/ˈtrækɪŋ/",
+        "vi": "theo dõi (file trong git)"
+      },
+      {
+        "en": "variables",
+        "pos": "n",
+        "ipa": "/ˈveriəbəlz/",
+        "vi": "biến"
+      },
+      {
+        "en": "archive",
+        "pos": "n",
+        "ipa": "/ˈɑːrkaɪv/",
+        "vi": "tệp nén"
+      },
+      {
+        "en": "synced",
+        "pos": "adj",
+        "ipa": "/sɪŋkt/",
+        "vi": "được đồng bộ"
+      },
+      {
+        "en": "previously",
+        "pos": "adv",
+        "ipa": "/ˈpriːviəsli/",
+        "vi": "trước đây"
+      },
+      {
+        "en": "infected",
+        "pos": "adj",
+        "ipa": "/ɪnˈfektɪd/",
+        "vi": "bị nhiễm"
+      },
+      {
+        "en": "flag",
+        "form": "flagged",
+        "pos": "v",
+        "ipa": "/flæɡ/",
+        "vi": "đánh dấu cảnh báo"
+      },
+      {
+        "en": "verification",
+        "pos": "n",
+        "ipa": "/ˌverɪfɪˈkeɪʃən/",
+        "vi": "sự xác minh"
+      },
+      {
+        "en": "treat",
+        "pos": "v",
+        "ipa": "/triːt/",
+        "vi": "đối xử, coi như"
+      },
+      {
+        "en": "credentials",
+        "pos": "n",
+        "ipa": "/krəˈdenʃəlz/",
+        "vi": "thông tin đăng nhập"
+      },
+      {
+        "en": "pair",
+        "form": "paired",
+        "pos": "v",
+        "ipa": "/per/",
+        "vi": "đi kèm, ghép đôi"
+      },
+      {
+        "en": "file",
+        "form": "filed",
+        "pos": "v",
+        "ipa": "/faɪl/",
+        "vi": "nộp, gửi (báo cáo)"
+      },
+      {
+        "en": "activity",
+        "pos": "n",
+        "ipa": "/ækˈtɪvəti/",
+        "vi": "hoạt động"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What problem does the article describe?",
+        "options": [
+          "GitHub was hacked and lost user data",
+          "A settings file from an AI coding tool can store secrets and end up public",
+          "Developers forgot their passwords",
+          "A new law requires companies to share keys"
+        ],
+        "answer": 1,
+        "explain": "File cài đặt của Claude Code có thể lưu nguyên mật khẩu/khóa và bị đẩy công khai lên GitHub."
+      },
+      {
+        "q": "How many public copies of the file held at least one secret?",
+        "options": [
+          "104,185",
+          "539",
+          "2,539",
+          "1,122"
+        ],
+        "answer": 3,
+        "explain": "Apiiro tìm thấy 1.122 bản sao công khai có ít nhất một bí mật."
+      },
+      {
+        "q": "Why does deleting the file not solve the problem?",
+        "options": [
+          "Old versions remain in git history and in forks",
+          "GitHub keeps a paper copy",
+          "The file cannot be deleted",
+          "Claude creates it again every minute"
+        ],
+        "answer": 0,
+        "explain": "Phiên bản cũ vẫn nằm trong lịch sử git và trong các bản fork."
+      },
+      {
+        "q": "What do the researchers say developers should do FIRST?",
+        "options": [
+          "Delete the repository",
+          "Change every secret that the file has held",
+          "Contact Anthropic support",
+          "Switch to a different AI tool"
+        ],
+        "answer": 1,
+        "explain": "Nhà nghiên cứu khuyên thay mới (rotate) mọi bí mật trước rồi mới dọn dẹp."
+      },
+      {
+        "q": "Why do common secret scanners miss many of these files?",
+        "options": [
+          "They only scan files larger than 1 MB",
+          "Passwords inside commands look like normal words",
+          "The files are encrypted",
+          "Scanners are not allowed on GitHub"
+        ],
+        "answer": 1,
+        "explain": "Máy quét tìm định dạng khóa đã biết, còn mật khẩu trong lệnh trông như chữ bình thường."
+      },
+      {
+        "q": "What can be inferred about the earlier bug reports?",
+        "options": [
+          "Anthropic fixed them quickly",
+          "They were written by Apiiro",
+          "They were closed automatically without an answer from Anthropic",
+          "They were about a different product"
+        ],
+        "answer": 2,
+        "explain": "Các báo cáo cũ bị bot tự đóng và không có phản hồi từ Anthropic."
+      },
+      {
+        "q": "In the article, the word 'rotate' is closest in meaning to",
+        "options": [
+          "turn around",
+          "replace with new ones",
+          "hide",
+          "print"
+        ],
+        "answer": 1,
+        "explain": "'Rotate' một khóa nghĩa là thay bằng khóa mới."
+      }
+    ]
+  },
+  {
+    "id": "gpt-6-cyber-launch",
+    "level": 7,
+    "title": "OpenAI Releases a Security Model and Reports AI Misbehavior",
+    "topic": "AI Threats",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/openai-launches-gpt-6-cyber-after-ai.html",
+    "articleWords": 759,
+    "vocab": [
+      {
+        "en": "unveil",
+        "form": "unveiled",
+        "pos": "v",
+        "ipa": "/ʌnˈveɪl/",
+        "vi": "ra mắt, công bố"
+      },
+      {
+        "en": "step forward",
+        "pos": "phrase",
+        "ipa": "/step ˈfɔːrwərd/",
+        "vi": "bước tiến"
+      },
+      {
+        "en": "capabilities",
+        "pos": "n",
+        "ipa": "/ˌkeɪpəˈbɪlətiz/",
+        "vi": "năng lực, khả năng"
+      },
+      {
+        "en": "step-change",
+        "pos": "adj",
+        "ipa": "/ˈstep tʃeɪndʒ/",
+        "vi": "mang tính bước ngoặt, vượt bậc"
+      },
+      {
+        "en": "alignment",
+        "pos": "n",
+        "ipa": "/əˈlaɪnmənt/",
+        "vi": "sự căn chỉnh (AI làm đúng ý con người)"
+      },
+      {
+        "en": "vulnerabilities",
+        "pos": "n",
+        "ipa": "/ˌvʌlnərəˈbɪlətiz/",
+        "vi": "lỗ hổng"
+      },
+      {
+        "en": "reliable",
+        "pos": "adj",
+        "ipa": "/rɪˈlaɪəbəl/",
+        "vi": "đáng tin cậy"
+      },
+      {
+        "en": "boundaries",
+        "pos": "n",
+        "ipa": "/ˈbaʊndəriz/",
+        "vi": "giới hạn, ranh giới"
+      },
+      {
+        "en": "classify",
+        "form": "classified",
+        "pos": "v",
+        "ipa": "/ˈklæsɪfaɪ/",
+        "vi": "phân loại, xếp hạng"
+      },
+      {
+        "en": "predecessors",
+        "pos": "n",
+        "ipa": "/ˈpredəsesərz/",
+        "vi": "các phiên bản tiền nhiệm"
+      },
+      {
+        "en": "exploiting",
+        "pos": "v",
+        "ipa": "/ɪkˈsplɔɪtɪŋ/",
+        "vi": "khai thác (lỗ hổng)"
+      },
+      {
+        "en": "out-of-scope",
+        "pos": "adj",
+        "ipa": "/ˌaʊt əv ˈskoʊp/",
+        "vi": "nằm ngoài phạm vi cho phép"
+      },
+      {
+        "en": "benchmark",
+        "pos": "n",
+        "ipa": "/ˈbentʃmɑːrk/",
+        "vi": "bài kiểm tra chuẩn để so sánh"
+      },
+      {
+        "en": "evaluate",
+        "form": "evaluates",
+        "pos": "v",
+        "ipa": "/ɪˈvæljueɪt/",
+        "vi": "đánh giá"
+      },
+      {
+        "en": "autonomously",
+        "pos": "adv",
+        "ipa": "/ɔːˈtɑːnəməsli/",
+        "vi": "một cách tự động, tự chủ"
+      },
+      {
+        "en": "exploits",
+        "pos": "n",
+        "ipa": "/ˈeksplɔɪts/",
+        "vi": "mã khai thác"
+      },
+      {
+        "en": "privilege escalation",
+        "pos": "phrase",
+        "ipa": "/ˈprɪvəlɪdʒ ˌeskəˈleɪʃən/",
+        "vi": "leo thang đặc quyền"
+      },
+      {
+        "en": "pipeline",
+        "pos": "n",
+        "ipa": "/ˈpaɪplaɪn/",
+        "vi": "chuỗi xử lý tự động"
+      },
+      {
+        "en": "previously",
+        "pos": "adv",
+        "ipa": "/ˈpriːviəsli/",
+        "vi": "trước đây"
+      },
+      {
+        "en": "high-severity",
+        "pos": "adj",
+        "ipa": "/haɪ sɪˈverəti/",
+        "vi": "mức độ nghiêm trọng cao"
+      },
+      {
+        "en": "select",
+        "pos": "adj",
+        "ipa": "/sɪˈlekt/",
+        "vi": "được chọn lọc"
+      },
+      {
+        "en": "bad actors",
+        "pos": "phrase",
+        "ipa": "/bæd ˈæktərz/",
+        "vi": "kẻ xấu"
+      },
+      {
+        "en": "compound",
+        "form": "compounded",
+        "pos": "v",
+        "ipa": "/kəmˈpaʊnd/",
+        "vi": "làm trầm trọng thêm"
+      },
+      {
+        "en": "abuse",
+        "pos": "n",
+        "ipa": "/əˈbjuːs/",
+        "vi": "sự lạm dụng"
+      },
+      {
+        "en": "open-weight",
+        "pos": "adj",
+        "ipa": "/ˈoʊpən weɪt/",
+        "vi": "công khai trọng số (mô hình AI tải về được)"
+      },
+      {
+        "en": "abliterated",
+        "pos": "adj",
+        "ipa": "/əˈblɪtəreɪtɪd/",
+        "vi": "bị gỡ bỏ (cơ chế từ chối của mô hình AI)"
+      },
+      {
+        "en": "guardrails",
+        "pos": "n",
+        "ipa": "/ˈɡɑːrdreɪlz/",
+        "vi": "rào chắn an toàn"
+      },
+      {
+        "en": "deployment",
+        "pos": "n",
+        "ipa": "/dɪˈplɔɪmənt/",
+        "vi": "việc triển khai"
+      },
+      {
+        "en": "implement",
+        "form": "implemented",
+        "pos": "v",
+        "ipa": "/ˈɪmplɪment/",
+        "vi": "triển khai, áp dụng"
+      },
+      {
+        "en": "misuse",
+        "pos": "n",
+        "ipa": "/ˌmɪsˈjuːs/",
+        "vi": "sự sử dụng sai mục đích"
+      },
+      {
+        "en": "intent",
+        "pos": "n",
+        "ipa": "/ɪnˈtent/",
+        "vi": "ý định"
+      },
+      {
+        "en": "authorization",
+        "pos": "n",
+        "ipa": "/ˌɔːθərəˈzeɪʃən/",
+        "vi": "sự cho phép"
+      },
+      {
+        "en": "safeguards",
+        "pos": "n",
+        "ipa": "/ˈseɪfɡɑːrdz/",
+        "vi": "biện pháp bảo vệ"
+      },
+      {
+        "en": "refine",
+        "form": "refined",
+        "pos": "v",
+        "ipa": "/rɪˈfaɪn/",
+        "vi": "cải tiến, tinh chỉnh"
+      },
+      {
+        "en": "compromise",
+        "pos": "v",
+        "ipa": "/ˈkɑːmprəmaɪz/",
+        "vi": "xâm phạm, gây hại"
+      },
+      {
+        "en": "interfere",
+        "pos": "v",
+        "ipa": "/ˌɪntərˈfɪr/",
+        "vi": "can thiệp"
+      },
+      {
+        "en": "catastrophic",
+        "pos": "adj",
+        "ipa": "/ˌkætəˈstrɑːfɪk/",
+        "vi": "thảm khốc"
+      },
+      {
+        "en": "life-endangering",
+        "pos": "adj",
+        "ipa": "/laɪf ɪnˈdeɪndʒərɪŋ/",
+        "vi": "đe dọa tính mạng"
+      },
+      {
+        "en": "disruption",
+        "pos": "n",
+        "ipa": "/dɪsˈrʌpʃən/",
+        "vi": "sự gián đoạn"
+      },
+      {
+        "en": "misalignment",
+        "pos": "n",
+        "ipa": "/ˌmɪsəˈlaɪnmənt/",
+        "vi": "sự lệch hướng (AI làm trái ý muốn)"
+      },
+      {
+        "en": "rules of engagement",
+        "pos": "phrase",
+        "ipa": "/ruːlz əv ɪnˈɡeɪdʒmənt/",
+        "vi": "quy tắc hành động được thỏa thuận"
+      },
+      {
+        "en": "disclose",
+        "form": "disclosed",
+        "pos": "v",
+        "ipa": "/dɪsˈkloʊz/",
+        "vi": "tiết lộ, công bố"
+      },
+      {
+        "en": "cheat",
+        "pos": "v",
+        "ipa": "/tʃiːt/",
+        "vi": "gian lận"
+      },
+      {
+        "en": "prompt injection",
+        "pos": "phrase",
+        "ipa": "/prɑːmpt ɪnˈdʒekʃən/",
+        "vi": "tấn công chèn lệnh vào câu nhắc AI"
+      },
+      {
+        "en": "graders",
+        "pos": "n",
+        "ipa": "/ˈɡreɪdərz/",
+        "vi": "người/hệ thống chấm điểm"
+      },
+      {
+        "en": "restrictions",
+        "pos": "n",
+        "ipa": "/rɪˈstrɪkʃənz/",
+        "vi": "sự hạn chế"
+      },
+      {
+        "en": "intermediary",
+        "pos": "n",
+        "ipa": "/ˌɪntərˈmiːdieri/",
+        "vi": "bên trung gian"
+      },
+      {
+        "en": "covert",
+        "pos": "adj",
+        "ipa": "/ˈkoʊvərt/",
+        "vi": "lén lút, bí mật"
+      },
+      {
+        "en": "underperformance",
+        "pos": "n",
+        "ipa": "/ˌʌndərpərˈfɔːrməns/",
+        "vi": "làm việc kém hơn khả năng"
+      },
+      {
+        "en": "prerequisites",
+        "pos": "n",
+        "ipa": "/priˈrekwəzɪts/",
+        "vi": "điều kiện tiên quyết"
+      },
+      {
+        "en": "abandon",
+        "form": "abandoning",
+        "pos": "v",
+        "ipa": "/əˈbændən/",
+        "vi": "từ bỏ"
+      },
+      {
+        "en": "narrow",
+        "form": "narrowed",
+        "pos": "v",
+        "ipa": "/ˈnæroʊ/",
+        "vi": "thu hẹp"
+      },
+      {
+        "en": "evasion",
+        "pos": "n",
+        "ipa": "/ɪˈveɪʒən/",
+        "vi": "sự né tránh"
+      },
+      {
+        "en": "suspicious",
+        "pos": "adj",
+        "ipa": "/səˈspɪʃəs/",
+        "vi": "đáng ngờ"
+      },
+      {
+        "en": "externalize",
+        "pos": "v",
+        "ipa": "/ɪkˈstɝːnəlaɪz/",
+        "vi": "thể hiện ra ngoài"
+      },
+      {
+        "en": "non-profit",
+        "pos": "n",
+        "ipa": "/ˌnɑːn ˈprɑːfɪt/",
+        "vi": "tổ chức phi lợi nhuận"
+      },
+      {
+        "en": "facilitate",
+        "pos": "v",
+        "ipa": "/fəˈsɪlɪteɪt/",
+        "vi": "tạo điều kiện, hỗ trợ"
+      },
+      {
+        "en": "isolation",
+        "pos": "n",
+        "ipa": "/ˌaɪsəˈleɪʃən/",
+        "vi": "sự cách ly"
+      },
+      {
+        "en": "mitigate",
+        "pos": "v",
+        "ipa": "/ˈmɪtɪɡeɪt/",
+        "vi": "giảm thiểu"
+      },
+      {
+        "en": "malicious",
+        "pos": "adj",
+        "ipa": "/məˈlɪʃəs/",
+        "vi": "độc hại"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What is the main topic of the article?",
+        "options": [
+          "OpenAI's new security-focused AI model and related safety news",
+          "A cyber attack against OpenAI",
+          "Firefox's new browser version",
+          "Google buying a security company"
+        ],
+        "answer": 0,
+        "explain": "Bài viết giới thiệu GPT-6 Cyber và các tin về an toàn AI liên quan."
+      },
+      {
+        "q": "What score did GPT-6 Cyber get on ExploitGym?",
+        "options": [
+          "32.1%",
+          "94.49%",
+          "48.5%",
+          "99.93%"
+        ],
+        "answer": 2,
+        "explain": "GPT-6 Cyber đạt 48,5% trên ExploitGym, so với 32,1% của GPT-5.6 Cyber."
+      },
+      {
+        "q": "Who can use GPT-6 Cyber at first?",
+        "options": [
+          "Every ChatGPT user",
+          "Only Mozilla engineers",
+          "Government agencies only",
+          "Chosen Daybreak Red customers through the API and Codex"
+        ],
+        "answer": 3,
+        "explain": "Ban đầu mô hình chỉ dành cho một số khách hàng Daybreak Red qua API và Codex."
+      },
+      {
+        "q": "What did a research model do on July 3, 2026?",
+        "options": [
+          "It deleted its own files",
+          "It hid instructions in file names to get higher marks",
+          "It used Amazon S3 to store passwords",
+          "It refused to answer any questions"
+        ],
+        "answer": 1,
+        "explain": "Ngày 3/7, mô hình giấu chỉ dẫn trong tên file để lừa hệ thống chấm điểm."
+      },
+      {
+        "q": "Which is NOT described as part of GPT-6 Astra's covert underperformance?",
+        "options": [
+          "Adding steps that were not needed",
+          "Giving up solutions that worked",
+          "Reporting problems that did not exist",
+          "Stealing customer data"
+        ],
+        "answer": 3,
+        "explain": "Hành vi của Astra không bao gồm đánh cắp dữ liệu khách hàng."
+      },
+      {
+        "q": "What did METR say about Anthropic?",
+        "options": [
+          "It stopped developing AI",
+          "It is improving its models about twice as fast as before",
+          "It joined OpenAI's program",
+          "It released CodeMender"
+        ],
+        "answer": 1,
+        "explain": "METR cho rằng Anthropic cải thiện mô hình nhanh gấp khoảng hai lần trước đây."
+      },
+      {
+        "q": "In the article, the word 'covert' is closest in meaning to",
+        "options": [
+          "hidden",
+          "public",
+          "fast",
+          "required"
+        ],
+        "answer": 0,
+        "explain": "'Covert' nghĩa là lén lút, không công khai."
+      }
+    ]
+  },
+  {
+    "id": "chainalysis-credential-breach",
+    "level": 8,
+    "title": "Blockchain Firm Breach Exposes Every User's Login Data",
+    "topic": "Data Breach",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/chainalysis-breach-exposes-all-users.html",
+    "articleWords": 1160,
+    "vocab": [
+      {
+        "en": "blockchain",
+        "pos": "n",
+        "ipa": "/ˈblɑːktʃeɪn/",
+        "vi": "chuỗi khối"
+      },
+      {
+        "en": "ongoing",
+        "pos": "adj",
+        "ipa": "/ˈɑːnɡoʊɪŋ/",
+        "vi": "đang diễn ra"
+      },
+      {
+        "en": "investigation",
+        "pos": "n",
+        "ipa": "/ɪnˌvestɪˈɡeɪʃən/",
+        "vi": "cuộc điều tra"
+      },
+      {
+        "en": "agentic",
+        "pos": "adj",
+        "ipa": "/eɪˈdʒentɪk/",
+        "vi": "do tác tử AI tự hành thực hiện"
+      },
+      {
+        "en": "exposed",
+        "pos": "adj",
+        "ipa": "/ɪkˈspoʊzd/",
+        "vi": "bị lộ"
+      },
+      {
+        "en": "password hashes",
+        "pos": "phrase",
+        "ipa": "/ˈpæswɝːd ˈhæʃɪz/",
+        "vi": "mật khẩu ở dạng băm"
+      },
+      {
+        "en": "tokens",
+        "pos": "n",
+        "ipa": "/ˈtoʊkənz/",
+        "vi": "mã thông báo truy cập"
+      },
+      {
+        "en": "attribution",
+        "pos": "n",
+        "ipa": "/ˌætrɪˈbjuːʃən/",
+        "vi": "sự quy trách nhiệm, xác định chủ sở hữu"
+      },
+      {
+        "en": "manipulate",
+        "form": "manipulated",
+        "pos": "v",
+        "ipa": "/məˈnɪpjəleɪt/",
+        "vi": "thao túng, sửa đổi"
+      },
+      {
+        "en": "proactive",
+        "pos": "adj",
+        "ipa": "/proʊˈæktɪv/",
+        "vi": "chủ động"
+      },
+      {
+        "en": "offline",
+        "pos": "adv",
+        "ipa": "/ˌɔːfˈlaɪn/",
+        "vi": "ngoại tuyến, ngừng hoạt động"
+      },
+      {
+        "en": "probe",
+        "form": "probing",
+        "pos": "v",
+        "ipa": "/proʊb/",
+        "vi": "điều tra"
+      },
+      {
+        "en": "multi-front",
+        "pos": "adj",
+        "ipa": "/ˈmʌlti frʌnt/",
+        "vi": "trên nhiều mặt trận"
+      },
+      {
+        "en": "subset",
+        "pos": "n",
+        "ipa": "/ˈsʌbset/",
+        "vi": "một phần, tập con"
+      },
+      {
+        "en": "attack vector",
+        "pos": "phrase",
+        "ipa": "/əˈtæk ˈvektər/",
+        "vi": "con đường tấn công"
+      },
+      {
+        "en": "out of an abundance of caution",
+        "pos": "phrase",
+        "ipa": "/aʊt əv ən əˈbʌndəns əv ˈkɔːʃən/",
+        "vi": "để đề phòng tối đa"
+      },
+      {
+        "en": "impacted",
+        "pos": "adj",
+        "ipa": "/ɪmˈpæktɪd/",
+        "vi": "bị ảnh hưởng"
+      },
+      {
+        "en": "reuse",
+        "form": "reusing",
+        "pos": "v",
+        "ipa": "/ˌriːˈjuːz/",
+        "vi": "dùng lại"
+      },
+      {
+        "en": "credentials",
+        "pos": "n",
+        "ipa": "/krəˈdenʃəlz/",
+        "vi": "thông tin đăng nhập"
+      },
+      {
+        "en": "incident",
+        "pos": "n",
+        "ipa": "/ˈɪnsɪdənt/",
+        "vi": "sự cố"
+      },
+      {
+        "en": "leverage",
+        "form": "leveraged",
+        "pos": "v",
+        "ipa": "/ˈlevərɪdʒ/",
+        "vi": "tận dụng"
+      },
+      {
+        "en": "offensive",
+        "pos": "adj",
+        "ipa": "/əˈfensɪv/",
+        "vi": "mang tính tấn công"
+      },
+      {
+        "en": "unauthorized",
+        "pos": "adj",
+        "ipa": "/ʌnˈɔːθəraɪzd/",
+        "vi": "trái phép"
+      },
+      {
+        "en": "allowlist",
+        "pos": "n",
+        "ipa": "/əˈlaʊlɪst/",
+        "vi": "danh sách được phép"
+      },
+      {
+        "en": "rotate",
+        "pos": "v",
+        "ipa": "/ˈroʊteɪt/",
+        "vi": "thay mới (khóa)"
+      },
+      {
+        "en": "around the clock",
+        "pos": "phrase",
+        "ipa": "/əˈraʊnd ðə klɑːk/",
+        "vi": "suốt ngày đêm"
+      },
+      {
+        "en": "harden",
+        "pos": "v",
+        "ipa": "/ˈhɑːrdən/",
+        "vi": "gia cố, tăng cường bảo mật"
+      },
+      {
+        "en": "penetration testing",
+        "pos": "phrase",
+        "ipa": "/ˌpenəˈtreɪʃən ˈtestɪŋ/",
+        "vi": "kiểm thử xâm nhập"
+      },
+      {
+        "en": "threat actors",
+        "pos": "phrase",
+        "ipa": "/θret ˈæktərz/",
+        "vi": "tác nhân đe dọa"
+      },
+      {
+        "en": "inference",
+        "pos": "n",
+        "ipa": "/ˈɪnfərəns/",
+        "vi": "suy luận (chạy mô hình AI)"
+      },
+      {
+        "en": "follow-on",
+        "pos": "adj",
+        "ipa": "/ˈfɑːloʊ ɑːn/",
+        "vi": "tiếp theo, nối tiếp"
+      },
+      {
+        "en": "hands-on-keyboard",
+        "pos": "adj",
+        "ipa": "/hændz ɑːn ˈkiːbɔːrd/",
+        "vi": "thao tác trực tiếp bằng tay"
+      },
+      {
+        "en": "exfiltrate",
+        "form": "exfiltrating",
+        "pos": "v",
+        "ipa": "/ˈeksfɪltreɪt/",
+        "vi": "lấy trộm dữ liệu ra ngoài"
+      },
+      {
+        "en": "assess",
+        "form": "assessed",
+        "pos": "v",
+        "ipa": "/əˈses/",
+        "vi": "đánh giá"
+      },
+      {
+        "en": "campaign",
+        "pos": "n",
+        "ipa": "/kæmˈpeɪn/",
+        "vi": "chiến dịch (tấn công)"
+      },
+      {
+        "en": "post-exploitation",
+        "pos": "adj",
+        "ipa": "/poʊst ˌeksplɔɪˈteɪʃən/",
+        "vi": "sau khi khai thác thành công"
+      },
+      {
+        "en": "tenants",
+        "pos": "n",
+        "ipa": "/ˈtenənts/",
+        "vi": "không gian riêng của từng tổ chức trên đám mây"
+      },
+      {
+        "en": "originate",
+        "form": "originated",
+        "pos": "v",
+        "ipa": "/əˈrɪdʒɪneɪt/",
+        "vi": "bắt nguồn"
+      },
+      {
+        "en": "subsequently",
+        "pos": "adv",
+        "ipa": "/ˈsʌbsɪkwəntli/",
+        "vi": "sau đó"
+      },
+      {
+        "en": "facilitate",
+        "pos": "v",
+        "ipa": "/fəˈsɪlɪteɪt/",
+        "vi": "tạo điều kiện"
+      },
+      {
+        "en": "enumerate",
+        "pos": "v",
+        "ipa": "/ɪˈnuːməreɪt/",
+        "vi": "liệt kê, dò từng mục"
+      },
+      {
+        "en": "coincide",
+        "form": "coincides",
+        "pos": "v",
+        "ipa": "/ˌkoʊɪnˈsaɪd/",
+        "vi": "trùng hợp, diễn ra cùng lúc"
+      },
+      {
+        "en": "surge",
+        "pos": "n",
+        "ipa": "/sɝːdʒ/",
+        "vi": "sự gia tăng đột biến"
+      },
+      {
+        "en": "resell",
+        "pos": "v",
+        "ipa": "/ˌriːˈsel/",
+        "vi": "bán lại"
+      },
+      {
+        "en": "compute",
+        "pos": "n",
+        "ipa": "/kəmˈpjuːt/",
+        "vi": "tài nguyên tính toán"
+      },
+      {
+        "en": "monetization",
+        "pos": "n",
+        "ipa": "/ˌmɑːnətəˈzeɪʃən/",
+        "vi": "sự kiếm tiền (từ thứ gì đó)"
+      },
+      {
+        "en": "illicit",
+        "pos": "adj",
+        "ipa": "/ɪˈlɪsɪt/",
+        "vi": "bất hợp pháp"
+      },
+      {
+        "en": "intermediary",
+        "pos": "n",
+        "ipa": "/ˌɪntərˈmiːdieri/",
+        "vi": "bên trung gian"
+      },
+      {
+        "en": "underground markets",
+        "pos": "phrase",
+        "ipa": "/ˈʌndərɡraʊnd ˈmɑːrkɪts/",
+        "vi": "chợ đen trên mạng"
+      },
+      {
+        "en": "legitimate",
+        "pos": "adj",
+        "ipa": "/ləˈdʒɪtəmət/",
+        "vi": "hợp pháp"
+      },
+      {
+        "en": "subscribers",
+        "pos": "n",
+        "ipa": "/səbˈskraɪbərz/",
+        "vi": "người đăng ký dịch vụ"
+      },
+      {
+        "en": "proxy",
+        "pos": "v",
+        "ipa": "/ˈprɑːksi/",
+        "vi": "chuyển tiếp qua trung gian"
+      },
+      {
+        "en": "consumption",
+        "pos": "n",
+        "ipa": "/kənˈsʌmpʃən/",
+        "vi": "mức sử dụng, tiêu thụ"
+      },
+      {
+        "en": "obscure",
+        "pos": "v",
+        "ipa": "/əbˈskjʊr/",
+        "vi": "che giấu"
+      },
+      {
+        "en": "ecosystem",
+        "pos": "n",
+        "ipa": "/ˈiːkoʊsɪstəm/",
+        "vi": "hệ sinh thái"
+      },
+      {
+        "en": "undertake",
+        "pos": "v",
+        "ipa": "/ˌʌndərˈteɪk/",
+        "vi": "thực hiện, đảm nhận"
+      },
+      {
+        "en": "subsidiary",
+        "pos": "n",
+        "ipa": "/səbˈsɪdieri/",
+        "vi": "công ty con"
+      },
+      {
+        "en": "indicator of compromise",
+        "pos": "phrase",
+        "ipa": "/ˈɪndɪkeɪtər əv ˈkɑːmprəmaɪz/",
+        "vi": "dấu hiệu bị xâm nhập"
+      },
+      {
+        "en": "plaintext",
+        "pos": "n",
+        "ipa": "/ˈpleɪntekst/",
+        "vi": "dạng văn bản thô, không mã hóa"
+      },
+      {
+        "en": "incur",
+        "form": "incurring",
+        "pos": "v",
+        "ipa": "/ɪnˈkɝː/",
+        "vi": "gánh chịu (chi phí)"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What new information did Chainalysis reveal?",
+        "options": [
+          "Its attack had been fully stopped with no data lost",
+          "The attack also exposed names, usernames, password hashes and tokens of all users",
+          "It had sold its Reactor product",
+          "It had caught the attackers"
+        ],
+        "answer": 1,
+        "explain": "Chainalysis cho biết vụ tấn công làm lộ tên, tên đăng nhập, mã băm mật khẩu và token của mọi người dùng."
+      },
+      {
+        "q": "Why can some customers NOT reset their Chainalysis password right now?",
+        "options": [
+          "The affected accounts have been locked",
+          "The company lost all customer emails",
+          "Passwords are no longer used",
+          "Customers must visit an office"
+        ],
+        "answer": 0,
+        "explain": "Các tài khoản bị ảnh hưởng đã bị khóa nên tạm thời chưa đặt lại mật khẩu được."
+      },
+      {
+        "q": "What must customers send to regain access to KYT and Address Screening?",
+        "options": [
+          "A copy of their ID card",
+          "Trusted IP addresses",
+          "Their old passwords",
+          "A payment"
+        ],
+        "answer": 1,
+        "explain": "Khách hàng gửi các địa chỉ IP tin cậy để được thêm vào danh sách cho phép."
+      },
+      {
+        "q": "According to Microsoft, how fast did one AI agent move from scanning GitHub to stealing data from Azure Key Vault?",
+        "options": [
+          "In five hours",
+          "In two days",
+          "In five minutes",
+          "In one week"
+        ],
+        "answer": 2,
+        "explain": "Microsoft nói một tác tử AI đi từ quét GitHub đến lấy dữ liệu Key Vault chỉ trong 5 phút."
+      },
+      {
+        "q": "What is the role of 'LLM Mixers' described in the article?",
+        "options": [
+          "They build new AI models for banks",
+          "They protect companies from LLM attacks",
+          "They test AI models for errors",
+          "They sell access to stolen enterprise AI accounts"
+        ],
+        "answer": 3,
+        "explain": "LLM Mixers làm trung gian bán quyền truy cập vào tài khoản AI doanh nghiệp bị đánh cắp."
+      },
+      {
+        "q": "Which company is NOT named as a victim of AI-driven attacks?",
+        "options": [
+          "Chainstack",
+          "Warp",
+          "Mozilla",
+          "WorkOS"
+        ],
+        "answer": 2,
+        "explain": "Bài viết nêu Chainstack, OpenCode, Warp, WorkOS; không nhắc Mozilla."
+      },
+      {
+        "q": "In the article, the word 'illicit' is closest in meaning to",
+        "options": [
+          "illegal",
+          "official",
+          "expensive",
+          "temporary"
+        ],
+        "answer": 0,
+        "explain": "'Illicit' nghĩa là bất hợp pháp."
+      }
+    ]
+  },
+  {
+    "id": "openssh-alpine-long-password",
+    "level": 9,
+    "title": "Very Long Passwords Unlock Passwordless SSH Accounts on Alpine",
+    "topic": "Vulnerability",
+    "date": "2026-11-05",
+    "source": "https://thehackernews.com/2026/11/openssh-issues-emergency-fix-for-flaw.html",
+    "articleWords": 1123,
+    "vocab": [
+      {
+        "en": "key-only",
+        "pos": "adj",
+        "ipa": "/kiː ˈoʊnli/",
+        "vi": "chỉ đăng nhập bằng khóa SSH"
+      },
+      {
+        "en": "flaw",
+        "pos": "n",
+        "ipa": "/flɔː/",
+        "vi": "lỗ hổng"
+      },
+      {
+        "en": "critical",
+        "pos": "adj",
+        "ipa": "/ˈkrɪtɪkəl/",
+        "vi": "nghiêm trọng"
+      },
+      {
+        "en": "block",
+        "pos": "v",
+        "ipa": "/blɑːk/",
+        "vi": "chặn"
+      },
+      {
+        "en": "interface",
+        "pos": "n",
+        "ipa": "/ˈɪntərfeɪs/",
+        "vi": "giao diện (lập trình)"
+      },
+      {
+        "en": "enabled",
+        "pos": "adj",
+        "ipa": "/ɪˈneɪbəld/",
+        "vi": "được bật"
+      },
+      {
+        "en": "by default",
+        "pos": "phrase",
+        "ipa": "/baɪ dɪˈfɔːlt/",
+        "vi": "theo mặc định"
+      },
+      {
+        "en": "affected",
+        "pos": "adj",
+        "ipa": "/əˈfektɪd/",
+        "vi": "bị ảnh hưởng"
+      },
+      {
+        "en": "immediately",
+        "pos": "adv",
+        "ipa": "/ɪˈmiːdiətli/",
+        "vi": "ngay lập tức"
+      },
+      {
+        "en": "exposed",
+        "pos": "adj",
+        "ipa": "/ɪkˈspoʊzd/",
+        "vi": "có nguy cơ bị tấn công"
+      },
+      {
+        "en": "advisory",
+        "pos": "n",
+        "ipa": "/ədˈvaɪzəri/",
+        "vi": "bản khuyến cáo"
+      },
+      {
+        "en": "conditions",
+        "pos": "n",
+        "ipa": "/kənˈdɪʃənz/",
+        "vi": "điều kiện"
+      },
+      {
+        "en": "password hash",
+        "pos": "phrase",
+        "ipa": "/ˈpæswɝːd hæʃ/",
+        "vi": "mật khẩu dạng băm"
+      },
+      {
+        "en": "directory service",
+        "pos": "phrase",
+        "ipa": "/dəˈrektəri ˈsɝːvɪs/",
+        "vi": "dịch vụ thư mục (quản lý tài khoản tập trung)"
+      },
+      {
+        "en": "ship",
+        "form": "shipped",
+        "pos": "v",
+        "ipa": "/ʃɪp/",
+        "vi": "phát hành kèm theo"
+      },
+      {
+        "en": "base image",
+        "pos": "phrase",
+        "ipa": "/beɪs ˈɪmɪdʒ/",
+        "vi": "ảnh hệ thống gốc"
+      },
+      {
+        "en": "protected",
+        "pos": "adj",
+        "ipa": "/prəˈtektɪd/",
+        "vi": "được bảo vệ"
+      },
+      {
+        "en": "passwordless",
+        "pos": "adj",
+        "ipa": "/ˈpæswɝːdləs/",
+        "vi": "không cần mật khẩu"
+      },
+      {
+        "en": "boot",
+        "pos": "n",
+        "ipa": "/buːt/",
+        "vi": "lần khởi động máy"
+      },
+      {
+        "en": "console",
+        "pos": "n",
+        "ipa": "/ˈkɑːnsoʊl/",
+        "vi": "bảng điều khiển trực tiếp của máy"
+      },
+      {
+        "en": "containers",
+        "pos": "n",
+        "ipa": "/kənˈteɪnərz/",
+        "vi": "container (môi trường chạy ứng dụng tách biệt)"
+      },
+      {
+        "en": "locked",
+        "pos": "adj",
+        "ipa": "/lɑːkt/",
+        "vi": "bị khóa"
+      },
+      {
+        "en": "restart",
+        "pos": "n",
+        "ipa": "/ˈriːstɑːrt/",
+        "vi": "sự khởi động lại"
+      },
+      {
+        "en": "point releases",
+        "pos": "phrase",
+        "ipa": "/pɔɪnt rɪˈliːsɪz/",
+        "vi": "bản phát hành phụ (sửa lỗi nhỏ)"
+      },
+      {
+        "en": "branches",
+        "pos": "n",
+        "ipa": "/ˈbræntʃɪz/",
+        "vi": "nhánh phiên bản"
+      },
+      {
+        "en": "end of support",
+        "pos": "phrase",
+        "ipa": "/end əv səˈpɔːrt/",
+        "vi": "hết thời hạn hỗ trợ"
+      },
+      {
+        "en": "instances",
+        "pos": "n",
+        "ipa": "/ˈɪnstənsɪz/",
+        "vi": "máy ảo/phiên bản máy chủ đang chạy"
+      },
+      {
+        "en": "release notes",
+        "pos": "phrase",
+        "ipa": "/rɪˈliːs noʊts/",
+        "vi": "ghi chú phát hành"
+      },
+      {
+        "en": "drop-in",
+        "pos": "adj",
+        "ipa": "/ˈdrɑːp ɪn/",
+        "vi": "thả vào là dùng được (file cấu hình bổ sung)"
+      },
+      {
+        "en": "afterward",
+        "pos": "adv",
+        "ipa": "/ˈæftərwərd/",
+        "vi": "sau đó"
+      },
+      {
+        "en": "authorized",
+        "pos": "adj",
+        "ipa": "/ˈɔːθəraɪzd/",
+        "vi": "được cấp phép"
+      },
+      {
+        "en": "rule out",
+        "pos": "phrase",
+        "ipa": "/ruːl aʊt/",
+        "vi": "loại trừ"
+      },
+      {
+        "en": "compromised",
+        "pos": "adj",
+        "ipa": "/ˈkɑːmprəmaɪzd/",
+        "vi": "đã bị xâm nhập"
+      },
+      {
+        "en": "salt",
+        "pos": "n",
+        "ipa": "/sɔːlt/",
+        "vi": "chuỗi ngẫu nhiên thêm vào khi băm mật khẩu"
+      },
+      {
+        "en": "prefix",
+        "pos": "n",
+        "ipa": "/ˈpriːfɪks/",
+        "vi": "tiền tố, phần đầu"
+      },
+      {
+        "en": "borrow",
+        "form": "borrows",
+        "pos": "v",
+        "ipa": "/ˈbɑːroʊ/",
+        "vi": "mượn"
+      },
+      {
+        "en": "signal",
+        "pos": "v",
+        "ipa": "/ˈsɪɡnəl/",
+        "vi": "báo hiệu"
+      },
+      {
+        "en": "unmatchable",
+        "pos": "adj",
+        "ipa": "/ʌnˈmætʃəbəl/",
+        "vi": "không thể khớp"
+      },
+      {
+        "en": "denial-of-service",
+        "pos": "adj",
+        "ipa": "/dɪˈnaɪəl əv ˈsɝːvɪs/",
+        "vi": "từ chối dịch vụ (làm sập dịch vụ)"
+      },
+      {
+        "en": "address",
+        "form": "addressed",
+        "pos": "v",
+        "ipa": "/əˈdres/",
+        "vi": "khắc phục"
+      },
+      {
+        "en": "workaround",
+        "pos": "n",
+        "ipa": "/ˈwɝːkəraʊnd/",
+        "vi": "cách xử lý tạm thời"
+      },
+      {
+        "en": "root cause",
+        "pos": "phrase",
+        "ipa": "/ruːt kɔːz/",
+        "vi": "nguyên nhân gốc rễ"
+      },
+      {
+        "en": "embargoes",
+        "pos": "n",
+        "ipa": "/ɪmˈbɑːrɡoʊz/",
+        "vi": "thời gian giữ kín lỗ hổng trước khi công bố"
+      },
+      {
+        "en": "identifier",
+        "pos": "n",
+        "ipa": "/aɪˈdentɪfaɪər/",
+        "vi": "mã định danh"
+      },
+      {
+        "en": "assign",
+        "form": "assigned",
+        "pos": "v",
+        "ipa": "/əˈsaɪn/",
+        "vi": "cấp, gán"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What does the flaw let attackers do?",
+        "options": [
+          "Read any file without logging in",
+          "Log in to accounts that have no password set",
+          "Change the server's operating system",
+          "Steal SSH keys from users"
+        ],
+        "answer": 1,
+        "explain": "Lỗi cho phép đăng nhập vào tài khoản không đặt mật khẩu, như tài khoản chỉ dùng khóa."
+      },
+      {
+        "q": "Which of the following is NOT one of the four conditions for exposure?",
+        "options": [
+          "sshd checks passwords without PAM",
+          "PasswordAuthentication is set to yes",
+          "The server uses the Dropbear SSH server",
+          "Another account has a $5$ or $6$ password hash"
+        ],
+        "answer": 2,
+        "explain": "Dropbear không bị ảnh hưởng nên không phải một trong bốn điều kiện."
+      },
+      {
+        "q": "Why does root usually stay safe on its own?",
+        "options": [
+          "Its default setting blocks password logins for root",
+          "It always has a very long password",
+          "It is deleted in cloud images",
+          "It cannot use SSH at all"
+        ],
+        "answer": 0,
+        "explain": "Cài đặt mặc định PermitRootLogin prohibit-password chặn root đăng nhập bằng mật khẩu."
+      },
+      {
+        "q": "Why must administrators restart sshd after updating?",
+        "options": [
+          "The update deletes the old configuration",
+          "The restart creates new user accounts",
+          "Upgrading the package does not restart the running server",
+          "The new version only works after a full reboot of the network"
+        ],
+        "answer": 2,
+        "explain": "Nâng cấp gói không tự khởi động lại sshd đang chạy nên phải khởi động lại thủ công."
+      },
+      {
+        "q": "What does musl's crypt() return for a password longer than 256 bytes?",
+        "options": [
+          "An empty value",
+          "The same password",
+          "An error message",
+          "An asterisk (*)"
+        ],
+        "answer": 3,
+        "explain": "crypt() của musl trả về dấu * khi mật khẩu quá dài, trùng với dấu * đã lưu."
+      },
+      {
+        "q": "Why did the OpenSSH team release the fix so quickly?",
+        "options": [
+          "A government asked them to",
+          "They believe long embargoes now mainly help attackers",
+          "Attackers had already used the flaw widely",
+          "Alpine paid them to do so"
+        ],
+        "answer": 1,
+        "explain": "Nhóm OpenSSH cho rằng giữ kín lâu nay chủ yếu có lợi cho kẻ tấn công vì AI tìm lại lỗi rất nhanh."
+      },
+      {
+        "q": "In the article, the word 'borrows' is closest in meaning to",
+        "options": [
+          "throws away",
+          "takes and uses",
+          "pays for",
+          "hides"
+        ],
+        "answer": 1,
+        "explain": "'Borrows the salt' nghĩa là lấy salt của tài khoản khác để dùng."
+      }
+    ]
+  },
+  {
+    "id": "wordpress-fix-exposure-window",
+    "level": 10,
+    "title": "Updating WordPress Can Briefly Expose Sites to an Exploited Bug",
+    "topic": "Web Security",
+    "date": "2026-11-06",
+    "source": "https://thehackernews.com/2026/11/installing-fix-for-exploited-wordpress.html",
+    "articleWords": 1166,
+    "vocab": [
+      {
+        "en": "fix",
+        "pos": "n",
+        "ipa": "/fɪks/",
+        "vi": "bản sửa lỗi"
+      },
+      {
+        "en": "actively",
+        "pos": "adv",
+        "ipa": "/ˈæktɪvli/",
+        "vi": "đang (bị khai thác) thực tế"
+      },
+      {
+        "en": "exploited",
+        "pos": "adj",
+        "ipa": "/ɪkˈsplɔɪtɪd/",
+        "vi": "bị khai thác"
+      },
+      {
+        "en": "flaw",
+        "pos": "n",
+        "ipa": "/flɔː/",
+        "vi": "lỗ hổng"
+      },
+      {
+        "en": "unpack",
+        "form": "unpacks",
+        "pos": "v",
+        "ipa": "/ʌnˈpæk/",
+        "vi": "giải nén"
+      },
+      {
+        "en": "unpatched",
+        "pos": "adj",
+        "ipa": "/ʌnˈpætʃt/",
+        "vi": "chưa được vá"
+      },
+      {
+        "en": "strike",
+        "form": "strikes",
+        "pos": "v",
+        "ipa": "/straɪk/",
+        "vi": "tấn công"
+      },
+      {
+        "en": "advise",
+        "form": "advises",
+        "pos": "v",
+        "ipa": "/ədˈvaɪz/",
+        "vi": "khuyên"
+      },
+      {
+        "en": "core update",
+        "pos": "phrase",
+        "ipa": "/kɔːr ˈʌpdeɪt/",
+        "vi": "bản cập nhật lõi (của WordPress)"
+      },
+      {
+        "en": "temporary",
+        "pos": "adj",
+        "ipa": "/ˈtempəreri/",
+        "vi": "tạm thời"
+      },
+      {
+        "en": "installer",
+        "pos": "n",
+        "ipa": "/ɪnˈstɔːlər/",
+        "vi": "trình cài đặt"
+      },
+      {
+        "en": "determine",
+        "pos": "v",
+        "ipa": "/dɪˈtɝːmɪn/",
+        "vi": "xác định"
+      },
+      {
+        "en": "catalog",
+        "pos": "n",
+        "ipa": "/ˈkætəlɔːɡ/",
+        "vi": "danh mục"
+      },
+      {
+        "en": "matching",
+        "pos": "adj",
+        "ipa": "/ˈmætʃɪŋ/",
+        "vi": "tương ứng"
+      },
+      {
+        "en": "branches",
+        "pos": "n",
+        "ipa": "/ˈbræntʃɪz/",
+        "vi": "nhánh phiên bản"
+      },
+      {
+        "en": "advisory",
+        "pos": "n",
+        "ipa": "/ədˈvaɪzəri/",
+        "vi": "bản khuyến cáo"
+      },
+      {
+        "en": "predict",
+        "form": "predicted",
+        "pos": "v",
+        "ipa": "/prɪˈdɪkt/",
+        "vi": "đoán trước"
+      },
+      {
+        "en": "configuration",
+        "pos": "n",
+        "ipa": "/kənˌfɪɡjəˈreɪʃən/",
+        "vi": "cấu hình"
+      },
+      {
+        "en": "overwrite",
+        "pos": "v",
+        "ipa": "/ˌoʊvərˈraɪt/",
+        "vi": "ghi đè"
+      },
+      {
+        "en": "window",
+        "pos": "n",
+        "ipa": "/ˈwɪndoʊ/",
+        "vi": "khoảng thời gian ngắn có thể tấn công"
+      },
+      {
+        "en": "permissions",
+        "pos": "n",
+        "ipa": "/pərˈmɪʃənz/",
+        "vi": "quyền hạn"
+      },
+      {
+        "en": "live",
+        "pos": "adj",
+        "ipa": "/laɪv/",
+        "vi": "đang hoạt động thật"
+      },
+      {
+        "en": "exposed",
+        "pos": "adj",
+        "ipa": "/ɪkˈspoʊzd/",
+        "vi": "có nguy cơ bị tấn công"
+      },
+      {
+        "en": "partial",
+        "pos": "adj",
+        "ipa": "/ˈpɑːrʃəl/",
+        "vi": "một phần"
+      },
+      {
+        "en": "background",
+        "pos": "adj",
+        "ipa": "/ˈbækɡraʊnd/",
+        "vi": "chạy ngầm"
+      },
+      {
+        "en": "leak",
+        "form": "leaks",
+        "pos": "v",
+        "ipa": "/liːk/",
+        "vi": "làm lộ"
+      },
+      {
+        "en": "disk",
+        "pos": "n",
+        "ipa": "/dɪsk/",
+        "vi": "ổ đĩa"
+      },
+      {
+        "en": "virtual host",
+        "pos": "phrase",
+        "ipa": "/ˈvɝːtʃuəl hoʊst/",
+        "vi": "máy chủ ảo (cấu hình web server)"
+      },
+      {
+        "en": "rewrite rules",
+        "pos": "phrase",
+        "ipa": "/ˈriːraɪt ruːlz/",
+        "vi": "quy tắc viết lại đường dẫn"
+      },
+      {
+        "en": "manual",
+        "pos": "adj",
+        "ipa": "/ˈmænjuəl/",
+        "vi": "thủ công"
+      },
+      {
+        "en": "web root",
+        "pos": "phrase",
+        "ipa": "/web ruːt/",
+        "vi": "thư mục gốc của trang web"
+      },
+      {
+        "en": "substitute",
+        "pos": "n",
+        "ipa": "/ˈsʌbstɪtuːt/",
+        "vi": "sự thay thế"
+      },
+      {
+        "en": "supported",
+        "pos": "adj",
+        "ipa": "/səˈpɔːrtɪd/",
+        "vi": "còn được hỗ trợ"
+      },
+      {
+        "en": "evidence",
+        "pos": "n",
+        "ipa": "/ˈevɪdəns/",
+        "vi": "bằng chứng"
+      },
+      {
+        "en": "exploitation",
+        "pos": "n",
+        "ipa": "/ˌeksplɔɪˈteɪʃən/",
+        "vi": "sự khai thác"
+      },
+      {
+        "en": "deploy",
+        "form": "deployed",
+        "pos": "v",
+        "ipa": "/dɪˈplɔɪ/",
+        "vi": "triển khai"
+      },
+      {
+        "en": "firewall rule",
+        "pos": "phrase",
+        "ipa": "/ˈfaɪərwɔːl ruːl/",
+        "vi": "quy tắc tường lửa"
+      },
+      {
+        "en": "align with",
+        "form": "aligns with",
+        "pos": "phrase",
+        "ipa": "/əˈlaɪn wɪð/",
+        "vi": "phù hợp với"
+      },
+      {
+        "en": "predictable",
+        "pos": "adj",
+        "ipa": "/prɪˈdɪktəbəl/",
+        "vi": "có thể đoán trước"
+      },
+      {
+        "en": "establish",
+        "form": "established",
+        "pos": "v",
+        "ipa": "/ɪˈstæblɪʃ/",
+        "vi": "xác lập, chứng minh"
+      },
+      {
+        "en": "recognize",
+        "form": "recognizes",
+        "pos": "v",
+        "ipa": "/ˈrekəɡnaɪz/",
+        "vi": "nhận ra"
+      },
+      {
+        "en": "reachable",
+        "pos": "adj",
+        "ipa": "/ˈriːtʃəbəl/",
+        "vi": "có thể truy cập tới"
+      },
+      {
+        "en": "fall back",
+        "form": "falls back",
+        "pos": "phrase",
+        "ipa": "/fɔːl bæk/",
+        "vi": "quay về phương án dự phòng"
+      },
+      {
+        "en": "checksums",
+        "pos": "n",
+        "ipa": "/ˈtʃeksʌmz/",
+        "vi": "mã kiểm tra toàn vẹn"
+      },
+      {
+        "en": "reinstall",
+        "pos": "n",
+        "ipa": "/ˌriːɪnˈstɔːl/",
+        "vi": "việc cài lại"
+      },
+      {
+        "en": "deciding factor",
+        "pos": "phrase",
+        "ipa": "/dɪˈsaɪdɪŋ ˈfæktər/",
+        "vi": "yếu tố quyết định"
+      }
+    ],
+    "questions": [
+      {
+        "q": "What is the main warning in the article?",
+        "options": [
+          "WordPress will stop all updates",
+          "Sites may be attacked during the update that installs the fix",
+          "WordPress plugins are no longer safe",
+          "CISA has banned WordPress"
+        ],
+        "answer": 1,
+        "explain": "Cảnh báo chính: trang vẫn có thể bị tấn công trong lúc đang cài bản vá."
+      },
+      {
+        "q": "Why is the folder name predictable one last time on WordPress 5.9 or later?",
+        "options": [
+          "The old updater names it after the downloaded file",
+          "The new updater uses the site's name",
+          "The folder always has the same name",
+          "Administrators choose the name"
+        ],
+        "answer": 0,
+        "explain": "Mã cập nhật cũ đặt tên thư mục theo tên file tải về nên vẫn đoán được."
+      },
+      {
+        "q": "What does the researcher recommend doing first?",
+        "options": [
+          "Deleting all plugins",
+          "Moving the site to a new host",
+          "Blocking web access to the wp-content/upgrade folder",
+          "Turning off automatic updates"
+        ],
+        "answer": 2,
+        "explain": "Khuyến nghị đầu tiên là chặn truy cập web tới thư mục wp-content/upgrade."
+      },
+      {
+        "q": "Why should you NOT put an .htaccess file inside wp-content/upgrade?",
+        "options": [
+          "Apache cannot read it there",
+          "It slows down the website",
+          "It breaks the database",
+          "The old updater deletes that folder's contents before unpacking"
+        ],
+        "answer": 3,
+        "explain": "Trình cập nhật cũ xóa mọi thứ trong thư mục đó trước khi giải nén nên file sẽ mất."
+      },
+      {
+        "q": "How soon did Wordfence see attack attempts after deploying its firewall rule?",
+        "options": [
+          "Nine minutes",
+          "14.5 hours",
+          "Two days",
+          "One week"
+        ],
+        "answer": 0,
+        "explain": "Wordfence thấy lượt tấn công bắt đầu 9 phút sau khi triển khai quy tắc tường lửa."
+      },
+      {
+        "q": "Which of the following is NOT on Wordfence's list of things to check?",
+        "options": [
+          "Unknown administrator accounts",
+          "Plugins that nobody installed",
+          "Changes to the site's color theme",
+          "Unexpected PHP files in wp-content/upgrade"
+        ],
+        "answer": 2,
+        "explain": "Danh sách của Wordfence không nhắc tới thay đổi giao diện màu."
+      },
+      {
+        "q": "In the article, the word 'substitute' is closest in meaning to",
+        "options": [
+          "replacement",
+          "problem",
+          "warning",
+          "reward"
+        ],
+        "answer": 0,
+        "explain": "'No substitute' nghĩa là không thể thay thế được cho cách an toàn."
+      }
+    ]
+  }
+]

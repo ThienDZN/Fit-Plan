@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION } from '../config';
 import { ACTIVITY_FACTORS } from '../core/bodyCheck';
 import type { ActivityLevel, Gender, Settings } from '../core/types';
+import { isNative, requestNotifyPermission } from '../native/device';
 import { STR } from '../strings';
 
 interface Props {
@@ -11,6 +12,8 @@ interface Props {
   onExport: () => void;
   onImport: (raw: unknown) => void;
   onClear: () => void;
+  /** Ghi file sao lưu ngay; trả về đường dẫn file. */
+  onBackupNow: () => Promise<string>;
 }
 
 export default function SettingsCard({
@@ -20,7 +23,28 @@ export default function SettingsCard({
   onExport,
   onImport,
   onClear,
+  onBackupNow,
 }: Props) {
+  const native = isNative();
+  const [deviceMsg, setDeviceMsg] = useState<string | null>(null);
+
+  const toggleRemind = async (on: boolean) => {
+    setDeviceMsg(null);
+    if (on && !(await requestNotifyPermission())) {
+      setDeviceMsg(STR.settings.remindDenied);
+      return;
+    }
+    onUpdate({ remind: on });
+  };
+
+  const backupNow = async () => {
+    try {
+      setDeviceMsg(STR.settings.backupDone(await onBackupNow()));
+    } catch {
+      setDeviceMsg(STR.settings.backupFail);
+    }
+  };
+
   const fileRef = useRef<HTMLInputElement>(null);
   const [height, setHeight] = useState<string>(
     settings.heightCm != null ? String(settings.heightCm) : '',
@@ -163,6 +187,42 @@ export default function SettingsCard({
             onChange={(e) => onUpdate({ alarm: e.target.value })}
           />
         </label>
+      </div>
+
+      <div className="device-opts">
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={!!settings.remind}
+            disabled={!native}
+            onChange={(e) => void toggleRemind(e.target.checked)}
+          />
+          <span>
+            <strong>{STR.settings.remind}</strong>
+            <em>{native ? STR.settings.remindHint : STR.settings.nativeOnly}</em>
+          </span>
+        </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={!!settings.autoBackup}
+            disabled={!native}
+            onChange={(e) => onUpdate({ autoBackup: e.target.checked })}
+          />
+          <span>
+            <strong>{STR.settings.autoBackup}</strong>
+            <em>
+              {native ? STR.settings.autoBackupHint : STR.settings.nativeOnly}
+              {settings.lastBackup ? ` ${STR.settings.lastBackup(settings.lastBackup)}` : ''}
+            </em>
+          </span>
+        </label>
+        {native && (
+          <button type="button" className="btn" onClick={() => void backupNow()}>
+            {STR.settings.backupNow}
+          </button>
+        )}
+        {deviceMsg && <p className="muted device-msg">{deviceMsg}</p>}
       </div>
 
       <div className="btn-row">

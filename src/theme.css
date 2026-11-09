@@ -41,61 +41,31 @@ html {
 body {
   margin: 0;
   min-height: var(--vh-full, 100vh);
-  background:
-    linear-gradient(rgba(124, 58, 237, 0.055) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(124, 58, 237, 0.055) 1px, transparent 1px),
-    radial-gradient(ellipse 55% 34% at 50% 4%, rgba(124, 58, 237, 0.42), transparent 62%),
-    radial-gradient(ellipse 42% 26% at 16% 14%, rgba(56, 232, 255, 0.16), transparent 60%),
-    radial-gradient(ellipse 40% 24% at 88% 20%, rgba(167, 139, 250, 0.20), transparent 60%),
-    radial-gradient(ellipse 60% 26% at 50% 58%, rgba(255, 138, 43, 0.13), transparent 66%),
-    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(76, 29, 149, 0.34), transparent 62%),
-    linear-gradient(180deg, #0a0518 0%, #140a2b 55%, #07040f 100%);
-  background-size:
-    44px 44px,
-    44px 44px,
-    auto,
-    auto,
-    auto,
-    auto,
-    auto,
-    auto;
-  background-attachment: fixed;
+  background: var(--c-bg-0);
   color: var(--c-text);
   font-family: var(--font-body);
   line-height: 1.45;
 }
 
+/* Nền lưới + tinh vân vẽ trên một lớp cố định riêng (GPU) thay cho
+   background-attachment: fixed — cuộn trên điện thoại mượt hơn nhiều.
+   Lớp sao nằm ở .star-parallax và trôi theo độ nghiêng máy. */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   z-index: 0;
-  background: url('/stars.svg') center / cover no-repeat;
-  opacity: 0.8;
-  mix-blend-mode: screen;
   pointer-events: none;
-  animation: stars-breathe 7s ease-in-out infinite alternate;
-}
-
-body::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  background: url('/stars.svg') center / cover no-repeat;
-  opacity: 0.4;
-  mix-blend-mode: screen;
-  pointer-events: none;
-  animation: stars-breathe 11s ease-in-out infinite alternate-reverse;
-}
-
-@keyframes stars-breathe {
-  from {
-    opacity: 0.45;
-  }
-  to {
-    opacity: 0.9;
-  }
+  transform: translateZ(0);
+  background:
+    linear-gradient(rgba(124, 58, 237, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
+    linear-gradient(90deg, rgba(124, 58, 237, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
+    radial-gradient(ellipse 55% 34% at 50% 4%, rgba(124, 58, 237, 0.42), transparent 62%),
+    radial-gradient(ellipse 42% 26% at 16% 14%, rgba(56, 232, 255, 0.16), transparent 60%),
+    radial-gradient(ellipse 40% 24% at 88% 20%, rgba(167, 139, 250, 0.2), transparent 60%),
+    radial-gradient(ellipse 60% 26% at 50% 58%, rgba(255, 138, 43, 0.13), transparent 66%),
+    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(76, 29, 149, 0.34), transparent 62%),
+    linear-gradient(180deg, #0a0518 0%, #140a2b 55%, #07040f 100%);
 }
 
 .font-display {

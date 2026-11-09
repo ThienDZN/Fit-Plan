@@ -1,5 +1,5 @@
 import { DEFAULTS } from '../config';
-import { addDays, monthKey, parseDateKey } from './dates';
+import { addDays, mondayOf, monthKey, parseDateKey } from './dates';
 import { checkedInMonth, recommendedKcal } from './bodyCheck';
 import { burn, nearestWeight, out, plan } from './formulas';
 import type { Day, Store } from './types';
@@ -155,4 +155,99 @@ export function shortDate(dateKey: string): string {
 
 export function weekRangeLabel(mondayKey: string): string {
   return `${shortDate(mondayKey)} – ${shortDate(addDays(mondayKey, 6))}`;
+}
+
+/** Ngày đã chốt buổi tập ('train'), đã chốt nghỉ ('rest') hay bỏ trống ('none'). */
+export type DayKind = 'train' | 'rest' | 'none';
+
+export function dayKind(day: Day | undefined): DayKind {
+  if (!day?.work) return 'none';
+  return day.ss.some((s) => s.a !== 0 && s.min > 0) ? 'train' : 'rest';
+}
+
+/** Mốc chuỗi kỷ luật (ngày) để mở huy hiệu mới. */
+export const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
+
+export interface Streak {
+  current: number;
+  best: number;
+  /** Mốc kế tiếp, null nếu đã qua mọi mốc. */
+  next: number | null;
+}
+
+/**
+ * Chuỗi ngày tập liên tiếp tính tới `todayKey`. Hôm nay chưa chốt thì
+ * chuỗi tính tới hôm qua, để sáng mở app không thấy chuỗi về 0.
+ */
+export function streakOf(store: Store, todayKey: string): Streak {
+  let cursor = dayKind(store.days[todayKey]) === 'none' ? addDays(todayKey, -1) : todayKey;
+  let current = 0;
+  while (dayKind(store.days[cursor]) === 'train') {
+    current++;
+    cursor = addDays(cursor, -1);
+  }
+
+  let best = 0;
+  let run = 0;
+  let prev: string | null = null;
+  for (const key of Object.keys(store.days).sort()) {
+    if (key > todayKey) break;
+    if (dayKind(store.days[key]) === 'train') {
+      run = prev != null && addDays(prev, 1) === key ? run + 1 : 1;
+      prev = key;
+      best = Math.max(best, run);
+    } else {
+      run = 0;
+      prev = null;
+    }
+  }
+  best = Math.max(best, current);
+  return { current, best, next: STREAK_MILESTONES.find((m) => m > current) ?? null };
+}
+
+export interface WeekTally {
+  trained: number;
+  rested: number;
+  missed: number;
+  burn: number;
+}
+
+export function weekTally(store: Store, mondayKey: string): WeekTally {
+  let trained = 0;
+  let rested = 0;
+  let missed = 0;
+  let total = 0;
+  for (let i = 0; i < 7; i++) {
+    const key = addDays(mondayKey, i);
+    const day = store.days[key];
+    const kind = dayKind(day);
+    if (kind === 'train') trained++;
+    else if (kind === 'rest') rested++;
+    else missed++;
+    if (day) total += burnForDay(store, key, day);
+  }
+  return { trained, rested, missed, burn: Math.round(total) };
+}
+
+export interface WeekRecap extends WeekTally {
+  monday: string;
+  /** Số buổi tập của tuần trước nữa, để so sánh. */
+  trainedBefore: number;
+  /** Chênh cân so với tuần trước nữa (kg), null nếu thiếu số cân. */
+  weightDelta: number | null;
+}
+
+/** Tóm tắt tuần trước (tuần liền trước tuần chứa `todayKey`). */
+export function lastWeekRecap(store: Store, todayKey: string): WeekRecap {
+  const monday = addDays(mondayOf(todayKey), -7);
+  const before = addDays(monday, -7);
+  const tally = weekTally(store, monday);
+  const w = store.weights[monday];
+  const wBefore = store.weights[before];
+  return {
+    monday,
+    ...tally,
+    trainedBefore: weekTally(store, before).trained,
+    weightDelta: w != null && wBefore != null ? Math.round((w - wBefore) * 10) / 10 : null,
+  };
 }
