@@ -6181,3 +6181,42 @@ select:focus {
     animation: none;
   }
 }
+
+/* Mục Não AI đang khoá bằng vân tay */
+.ai-locked {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 12px;
+  margin-top: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 247, 255, 0.35);
+  background: rgba(124, 247, 255, 0.06);
+}
+
+.ai-locked strong {
+  display: block;
+  color: #7cf7ff;
+}
+
+.ai-locked em {
+  display: block;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.ai-lock-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  color: #7cf7ff;
+  background: rgba(124, 247, 255, 0.12);
+}
+
+.ai-unlock {
+  grid-column: 1 / -1;
+}

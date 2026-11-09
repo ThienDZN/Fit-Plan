@@ -145,7 +145,16 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const lines = useMemo(linesFromStrings, []);
-  const key = loadAiKey();
+  const [key, setKey] = useState('');
+  useEffect(() => {
+    let alive = true;
+    loadAiKey()
+      .then((k) => alive && setKey(k))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
   const online = key !== '';
 
   useBackHandler(true, onClose);

@@ -1,4 +1,5 @@
 import { CapacitorHttp } from '@capacitor/core';
+import { BiometryType, NativeBiometric } from '@capgo/capacitor-native-biometric';
 import type { OracleContext } from '../core/oracle';
 import { isNative } from './device';
 
@@ -9,11 +10,13 @@ import { isNative } from './device';
  * không bị lọt vào file Xuất JSON / sao lưu tự động.
  */
 const KEY_STORAGE = 'fitplan.aiKey';
+/** Khoá lưu trong kho bảo mật Android (Keystore). */
+const SECURE_KEY = 'fitplan.aiKey';
 export const DEFAULT_AI_BASE = 'https://api.openai.com/v1';
 export const DEFAULT_AI_MODEL = 'gpt-4o-mini';
 const TIMEOUT_MS = 25_000;
 
-export function loadAiKey(): string {
+function readLocal(): string {
   try {
     return localStorage.getItem(KEY_STORAGE) ?? '';
   } catch {
@@ -21,12 +24,71 @@ export function loadAiKey(): string {
   }
 }
 
-export function saveAiKey(key: string): void {
+function removeLocal() {
   try {
-    if (key.trim()) localStorage.setItem(KEY_STORAGE, key.trim());
-    else localStorage.removeItem(KEY_STORAGE);
+    localStorage.removeItem(KEY_STORAGE);
   } catch {
-    // Không lưu được thì chat dùng não offline.
+    // bỏ qua
+  }
+}
+
+/**
+ * Đọc API key. Trên Android key nằm trong kho bảo mật (mã hoá bằng Keystore);
+ * bản cũ lưu ở localStorage thì chuyển sang kho bảo mật rồi xoá bản thường.
+ * Trên web chỉ có localStorage.
+ */
+export async function loadAiKey(): Promise<string> {
+  if (!isNative()) return readLocal();
+  const legacy = readLocal();
+  if (legacy) {
+    await NativeBiometric.setData({ key: SECURE_KEY, value: legacy });
+    removeLocal();
+    return legacy;
+  }
+  try {
+    return (await NativeBiometric.getData({ key: SECURE_KEY })).value ?? '';
+  } catch {
+    return '';
+  }
+}
+
+export async function saveAiKey(key: string): Promise<void> {
+  const k = key.trim();
+  if (!isNative()) {
+    try {
+      if (k) localStorage.setItem(KEY_STORAGE, k);
+      else removeLocal();
+    } catch {
+      // Không lưu được thì chat dùng não offline.
+    }
+    return;
+  }
+  if (k) await NativeBiometric.setData({ key: SECURE_KEY, value: k });
+  else await NativeBiometric.deleteData({ key: SECURE_KEY }).catch(() => {});
+}
+
+export type UnlockResult = 'ok' | 'cancelled' | 'web';
+
+/**
+ * Xác thực bằng vân tay trước khi cho xem/sửa cấu hình AI.
+ * Máy chưa cài vân tay thì cho dùng mã PIN/hình vẽ khoá màn hình thay thế.
+ */
+export async function unlockWithBiometric(title: string, subtitle: string): Promise<UnlockResult> {
+  if (!isNative()) return 'web';
+  const avail = await NativeBiometric.isAvailable().catch(() => null);
+  try {
+    await NativeBiometric.verifyIdentity({
+      title,
+      subtitle,
+      negativeButtonText: 'Huỷ',
+      maxAttempts: 5,
+      allowedBiometryTypes: avail?.isAvailable
+        ? [BiometryType.FINGERPRINT, BiometryType.FACE_AUTHENTICATION]
+        : [BiometryType.DEVICE_CREDENTIAL],
+    });
+    return 'ok';
+  } catch {
+    return 'cancelled';
   }
 }
 
