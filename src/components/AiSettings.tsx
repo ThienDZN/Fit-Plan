@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Settings } from '../core/types';
 import { DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, saveAiKey, unlockWithBiometric } from '../native/ai';
+import { isNative } from '../native/device';
 import { STR } from '../strings';
 
 interface Props {
@@ -52,11 +53,31 @@ export default function AiSettings({ settings, onUpdate }: Props) {
       setMsg(STR.settings.aiUnlockFail);
       return;
     }
-    if (r === 'web') setMsg(STR.settings.aiWebNoBiometric);
+    // Trình duyệt không có vân tay: không mở khoá, chỉ cho xoá key để nhập lại.
+    if (r === 'web') {
+      setMsg(STR.settings.aiWebNoBiometric);
+      return;
+    }
     setBase(settings.aiBaseUrl ?? '');
     setModel(settings.aiModel ?? '');
     setKey(savedKey);
     setUnlocked(true);
+  };
+
+  /** Xoá key + Base URL + model (không để lộ gì nên không cần xác thực). */
+  const reset = async () => {
+    if (!window.confirm(STR.settings.aiResetConfirm)) return;
+    try {
+      await saveAiKey('');
+      onUpdate({ aiBaseUrl: undefined, aiModel: undefined });
+      setBase('');
+      setModel('');
+      setKey('');
+      setSavedKey('');
+      setMsg(STR.settings.aiRemoved);
+    } catch {
+      setMsg(STR.settings.aiSaveFail);
+    }
   };
 
   const save = async () => {
@@ -88,8 +109,15 @@ export default function AiSettings({ settings, onUpdate }: Props) {
             <strong>{STR.settings.aiLocked}</strong>
             <em>{STR.settings.aiLockedHint}</em>
           </div>
-          <button type="button" className="btn btn-primary ai-unlock" onClick={() => void unlock()}>
-            {STR.settings.aiUnlock}
+          {isNative() ? (
+            <button type="button" className="btn btn-primary ai-unlock" onClick={() => void unlock()}>
+              {STR.settings.aiUnlock}
+            </button>
+          ) : (
+            <p className="muted ai-unlock">{STR.settings.aiWebNoBiometric}</p>
+          )}
+          <button type="button" className="btn btn-ghost ai-unlock" onClick={() => void reset()}>
+            {STR.settings.aiReset}
           </button>
         </div>
       ) : (
