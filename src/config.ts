@@ -1,7 +1,7 @@
 import type { IconKey } from './components/ActivityIcon';
 
 /** Phiên bản app, hiện ở cuối trang Cài đặt. */
-export const APP_VERSION = '3.1';
+export const APP_VERSION = '3.2';
 
 export const DEFAULTS = {
   base: 2130,
