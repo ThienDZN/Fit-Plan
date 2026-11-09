@@ -41,6 +41,10 @@ export interface Settings {
   autoBackup?: boolean;
   /** Ngày ghi bản sao lưu gần nhất, 'YYYY-MM-DD'. */
   lastBackup?: string;
+  /** Địa chỉ API tương thích OpenAI cho chat Nhãn Thần, ví dụ 'https://api.openai.com/v1'. */
+  aiBaseUrl?: string;
+  /** Tên model gửi kèm khi gọi API. */
+  aiModel?: string;
 }
 
 export type ToeicSkill = 'listening' | 'reading';

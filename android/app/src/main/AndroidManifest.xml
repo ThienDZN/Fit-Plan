@@ -39,14 +39,8 @@
 
     <!-- Permissions -->
 
-    <!--
-      App chạy hoàn toàn offline, không gọi mạng.
-      Capacitor thêm INTERNET mặc định; khai báo lại kèm tools:node="remove"
-      để APK không xin quyền này nữa.
-    -->
-    <uses-permission
-        android:name="android.permission.INTERNET"
-        tools:node="remove" />
+    <!-- Chat Nhãn Thần gọi API AI (tương thích OpenAI) khi người dùng nhập key. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
     <!-- Sao lưu vào Documents/FitPlan: chỉ Android 10 trở xuống mới cần quyền này. -->
     <uses-permission

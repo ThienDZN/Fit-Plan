@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { APP_VERSION } from '../config';
 import { ACTIVITY_FACTORS } from '../core/bodyCheck';
 import type { ActivityLevel, Gender, Settings } from '../core/types';
+import { DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, saveAiKey } from '../native/ai';
 import { isNative, requestNotifyPermission } from '../native/device';
 import { STR } from '../strings';
 
@@ -27,6 +28,8 @@ export default function SettingsCard({
 }: Props) {
   const native = isNative();
   const [deviceMsg, setDeviceMsg] = useState<string | null>(null);
+  const [aiKey, setAiKey] = useState(loadAiKey);
+  const [showKey, setShowKey] = useState(false);
 
   const toggleRemind = async (on: boolean) => {
     setDeviceMsg(null);
@@ -223,6 +226,50 @@ export default function SettingsCard({
           </button>
         )}
         {deviceMsg && <p className="muted device-msg">{deviceMsg}</p>}
+      </div>
+
+      <div className="ai-opts">
+        <h3 className="ai-title">{STR.settings.aiTitle}</h3>
+        <p className="muted">{STR.settings.aiHint}</p>
+        <label className="field">
+          <span>{STR.settings.aiBaseUrl}</span>
+          <input
+            type="url"
+            inputMode="url"
+            placeholder={DEFAULT_AI_BASE}
+            value={settings.aiBaseUrl ?? ''}
+            onChange={(e) => onUpdate({ aiBaseUrl: e.target.value.trim() || undefined })}
+          />
+        </label>
+        <label className="field">
+          <span>{STR.settings.aiModel}</span>
+          <input
+            type="text"
+            placeholder={DEFAULT_AI_MODEL}
+            value={settings.aiModel ?? ''}
+            onChange={(e) => onUpdate({ aiModel: e.target.value.trim() || undefined })}
+          />
+        </label>
+        <label className="field">
+          <span>{STR.settings.aiKey}</span>
+          <span className="ai-key-row">
+            <input
+              type={showKey ? 'text' : 'password'}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="sk-…"
+              value={aiKey}
+              onChange={(e) => {
+                setAiKey(e.target.value);
+                saveAiKey(e.target.value);
+              }}
+            />
+            <button type="button" className="btn btn-ghost" onClick={() => setShowKey((v) => !v)}>
+              {showKey ? STR.settings.aiHide : STR.settings.aiShow}
+            </button>
+          </span>
+        </label>
+        <p className="muted ai-note">{STR.settings.aiKeyNote}</p>
       </div>
 
       <div className="btn-row">

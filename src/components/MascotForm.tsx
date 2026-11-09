@@ -177,7 +177,7 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
           {!still && spin(40)}
           {Array.from({ length: 8 }, (_, t) => (
             <path
-              key={size}
+              key={t}
               d={`M${C} -30 L60 4 L${C} 12 L48 4 Z`}
               transform={`rotate(${t * 45 + 22.5} ${C} ${C})`}
             />
@@ -277,7 +277,7 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
         {!still && spin(24)}
         {Array.from({ length: 12 }, (_, t) => (
           <line
-            key={size}
+            key={t}
             x1={C}
             y1="12"
             x2={C}

@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { daysToEvolve, MASCOT_STAGES, type Evolution, type MascotSkill } from '../core/mascot';
-import type { DayKind, WeekRecap } from '../core/summary';
-import type { VocabWord } from '../core/types';
+import { daysToEvolve, MASCOT_STAGES, type MascotSkill } from '../core/mascot';
+import type { OracleContext } from '../core/oracle';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import MascotForm from './MascotForm';
@@ -11,18 +10,8 @@ import MascotForm from './MascotForm';
 export type MascotPlace = 'gymmer' | 'stats' | 'toeic';
 
 /** Mọi số liệu Nhãn Thần cần để nói. */
-export interface MascotContext {
+export interface MascotContext extends OracleContext {
   place: MascotPlace;
-  today: DayKind;
-  hour: number;
-  words: VocabWord[];
-  streak: number;
-  passed: number;
-  levels: number;
-  evo: Evolution;
-  /** Số từ test đúng 7 ngày qua. */
-  lastWeek: number;
-  recap: WeekRecap;
 }
 
 interface Line {
@@ -103,7 +92,8 @@ const SHOW_MS = 7_000;
 const SHOW_ANSWER_MS = 14_000;
 
 /** Nhãn Thần nổi ở góc màn hình; chạm để nghe nói, chạm bong bóng để xem đáp án. */
-export default function MascotFloat({ ctx }: { ctx: MascotContext }) {
+/** Chạm vào Nhãn Thần mở kênh chat; bong bóng thoại vẫn tự hiện theo nhịp. */
+export default function MascotFloat({ ctx, onOpen }: { ctx: MascotContext; onOpen: () => void }) {
   const [talking, setTalking] = useState(false);
   const [line, setLine] = useState<Line>({ text: '' });
   const [revealed, setRevealed] = useState(false);
@@ -165,7 +155,10 @@ export default function MascotFloat({ ctx }: { ctx: MascotContext }) {
       <button
         type="button"
         className="mascot-btn"
-        onClick={() => (talking ? setTalking(false) : speak())}
+        onClick={() => {
+          setTalking(false);
+          onOpen();
+        }}
         aria-label={STR.mascot.name}
       >
         <MascotForm stage={stage} size={64} still />

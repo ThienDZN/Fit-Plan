@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 
 import './styles.css';
 import Hero from './components/Hero';
 import MascotFloat, { EvolveOverlay, type MascotContext } from './components/Mascot';
+import OracleChat from './components/OracleChat';
 import MonthCalendar from './components/MonthCalendar';
 import MonthCard from './components/MonthCard';
 import { RANK_PALETTES } from './components/rankPalette';
@@ -158,7 +159,12 @@ export default function App() {
     levels: levelCount,
     lastWeek: masteredLastWeek(store.mastered, openedAt),
     recap,
+    kg: kgForDay(store, today),
+    goalKg: store.settings.goal,
+    totalKcal: Math.round(totalBurn(store)),
+    rankName: rankFor(totalBurn(store)).current.name,
   };
+  const [chatOpen, setChatOpen] = useState(false);
 
   const [evolvedTo, setEvolvedTo] = useState<number | null>(null);
   const evolve = () => {
@@ -186,7 +192,15 @@ export default function App() {
   return (
     <>
       <StarParallax />
-      <MascotFloat ctx={mascotCtx} />
+      {!chatOpen && <MascotFloat ctx={mascotCtx} onOpen={() => setChatOpen(true)} />}
+      {chatOpen && (
+        <OracleChat
+          ctx={mascotCtx}
+          aiBaseUrl={store.settings.aiBaseUrl}
+          aiModel={store.settings.aiModel}
+          onClose={() => setChatOpen(false)}
+        />
+      )}
       {evolvedTo != null && <EvolveOverlay stage={evolvedTo} onClose={() => setEvolvedTo(null)} />}
 
       <div className="app" style={rankStyle}>

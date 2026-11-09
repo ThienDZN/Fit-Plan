@@ -383,6 +383,15 @@ export const STR = {
     backupFail: 'Không ghi được file sao lưu.',
     lastBackup: (date: string) => `Lần gần nhất: ${date}`,
     nativeOnly: 'Chỉ có trên app Android.',
+    aiTitle: 'Não AI cho Nhãn Thần',
+    aiHint: 'Dùng API tương thích OpenAI (OpenAI, OpenRouter, dịch vụ bán key…). Bỏ trống key thì Nhãn Thần dùng não offline.',
+    aiBaseUrl: 'Base URL',
+    aiModel: 'Model',
+    aiKey: 'API key',
+    aiShow: 'Hiện',
+    aiHide: 'Ẩn',
+    aiKeyNote:
+      'Key chỉ lưu trên máy này, không nằm trong file Xuất JSON hay bản sao lưu. Khi chat, số liệu tập luyện và từ vựng của bạn được gửi tới dịch vụ AI.',
     export: 'Xuất JSON sao lưu',
     import: 'Nhập JSON',
     clear: 'Xóa toàn bộ dữ liệu',
@@ -704,6 +713,55 @@ export const STR = {
       'Từ được tính khi bạn pass một level The Hacker News (cả bài) hoặc trả lời đúng trong Ôn nhanh. Số dưới mỗi bậc là số từ cần đạt.',
     allWords: (n: number) => `${n} từ đã học`,
     masteredTag: 'Đã test đúng',
+  },
+
+  /** Màn chat với Nhãn Thần. */
+  oracle: {
+    title: 'Kênh thần nhãn',
+    subtitle: 'Tín hiệu từ ngoài thiên hà',
+    placeholder: 'Nói gì đó với tao…',
+    send: 'Gửi',
+    close: 'Đóng kênh',
+    ok: 'OK',
+    awaken: (name: string) => `${name} đã mở mắt.`,
+    greeting: 'Chào loài người thấp hèn.',
+    thinking: 'Nhãn Thần đang nhìn xuyên mày…',
+    online: 'Đang nối não AI',
+    offline: 'Não offline',
+    offlineHint: 'Chưa nhập API key nên tao dùng não offline. Vào Cài đặt để nối não AI.',
+    netError: 'Mất sóng thiên hà. Tao trả lời bằng não offline:',
+    chips: {
+      who: 'Mày là ai?',
+      help: 'Mày biết làm gì?',
+      quiz: 'Đố tao một từ',
+      streak: 'Chuỗi của tao?',
+      body: 'Tao bao nhiêu kg?',
+      tip: 'Cho tao mẹo TOEIC',
+      quote: 'Câu nói động lực',
+      forecast: 'Bao giờ mày tiến hóa?',
+      report: 'Báo cáo tuần trước',
+    },
+    greet: [
+      'Tao đây. Con mắt này chưa từng ngủ.',
+      'Mày gọi tao? Hy vọng không phải để xin nghỉ tập.',
+      'Tín hiệu đã nhận. Nói nhanh, tao còn phải đếm calo của mày.',
+    ],
+    who: 'Tao là Nhãn Thần — con mắt ngoài hành tinh theo dõi từng calo, từng từ vựng và từng cái cớ của mày. Mày càng học, tao càng tiến hóa.',
+    help: (abilities: string[]) => `Trí tuệ tao đang mở: ${abilities.join('; ')}.`,
+    locked: (stage: string) =>
+      `Trí tuệ đó còn bị phong ấn. Tiến hóa tao lên ${stage} rồi hỏi lại.`,
+    streak: (n: number) =>
+      n === 0
+        ? 'Chuỗi kỷ luật của mày: 0 ngày. Hôm nay tập đi rồi hãy hỏi.'
+        : `Chuỗi kỷ luật: ${n} ngày liên tiếp. ${n >= 7 ? 'Tao bắt đầu nể.' : 'Còn non, giữ tiếp.'}`,
+    body: (kg: number, goal: number, total: number, rank: string) =>
+      `Mày đang ${kg} kg, mục tiêu ${goal} kg — còn ${Math.max(0, Math.round((kg - goal) * 10) / 10)} kg nữa. Tổng đã đốt ${total.toLocaleString('vi-VN')} kcal, rank ${rank}.`,
+    quizAsk: (en: string) => `Tao đố mày: "${en}" nghĩa là gì? Gõ nghĩa tiếng Việt vào.`,
+    quizRight: (en: string, vi: string) => `Đúng. "${en}" = ${vi}. Không tệ, tao ghi nhận.`,
+    quizWrong: (en: string, vi: string) => `Sai rồi. "${en}" nghĩa là: ${vi}. Học lại đi mày.`,
+    forecastMaxed: 'Tao đã tối thượng. Không còn gì để tiến hóa.',
+    evolveReady: (name: string) => `Đủ nguyên liệu! Vào TOEIC → Từ vựng bấm Nâng cấp để tao thành ${name}.`,
+    evolveNeed: (need: number, name: string) => `Còn thiếu ${need} từ test đúng để tao thành ${name}.`,
   },
 
   quiz: {
