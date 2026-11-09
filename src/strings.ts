@@ -388,8 +388,6 @@ export const STR = {
     aiBaseUrl: 'Base URL',
     aiModel: 'Model',
     aiKey: 'API key',
-    aiShow: 'Hiện',
-    aiHide: 'Ẩn',
     aiLocked: 'Đã khoá',
     aiLockedHint: 'Base URL, model và API key đang được ẩn. Quét vân tay để xem hoặc sửa.',
     aiUnlock: 'Mở khoá bằng vân tay',

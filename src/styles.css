@@ -6093,16 +6093,6 @@ select:focus {
   color: var(--c-cyan);
 }
 
-.ai-key-row {
-  display: flex;
-  gap: 6px;
-}
-
-.ai-key-row input {
-  flex: 1;
-  min-width: 0;
-}
-
 .ai-note {
   font-size: 11.5px;
 }

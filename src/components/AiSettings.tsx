@@ -19,7 +19,6 @@ export default function AiSettings({ settings, onUpdate }: Props) {
   const [base, setBase] = useState(settings.aiBaseUrl ?? '');
   const [model, setModel] = useState(settings.aiModel ?? '');
   const [key, setKey] = useState('');
-  const [showKey, setShowKey] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -37,7 +36,6 @@ export default function AiSettings({ settings, onUpdate }: Props) {
     const onHide = () => {
       if (document.hidden) {
         setUnlocked(false);
-        setShowKey(false);
       }
     };
     document.addEventListener('visibilitychange', onHide);
@@ -67,7 +65,6 @@ export default function AiSettings({ settings, onUpdate }: Props) {
       onUpdate({ aiBaseUrl: base.trim() || undefined, aiModel: model.trim() || undefined });
       setSavedKey(key.trim());
       setKey('');
-      setShowKey(false);
       setUnlocked(false);
       setMsg(key.trim() ? STR.settings.aiSaved : STR.settings.aiRemoved);
     } catch {
@@ -119,19 +116,14 @@ export default function AiSettings({ settings, onUpdate }: Props) {
           </label>
           <label className="field">
             <span>{STR.settings.aiKey}</span>
-            <span className="ai-key-row">
-              <input
-                type={showKey ? 'text' : 'password'}
-                autoComplete="off"
-                spellCheck={false}
-                placeholder="sk-…"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-              />
-              <button type="button" className="btn btn-ghost" onClick={() => setShowKey((v) => !v)}>
-                {showKey ? STR.settings.aiHide : STR.settings.aiShow}
-              </button>
-            </span>
+            <input
+              type="password"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="sk-…"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            />
           </label>
           <div className="btn-row">
             <button type="button" className="btn btn-primary" onClick={() => void save()}>
