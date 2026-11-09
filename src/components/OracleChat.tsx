@@ -4,13 +4,12 @@ import { MASCOT_STAGES, type MascotSkill } from '../core/mascot';
 import {
   INTENT_SKILL,
   oracleReply,
-  type Intent,
   type OracleContext,
   type OracleLines,
   type PendingQuiz,
 } from '../core/oracle';
 import { useBackHandler } from '../hooks/useBackHandler';
-import { askAi, DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, systemPrompt, type ChatMessage } from '../native/ai';
+import { AiError, askAi, isTransient, DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, systemPrompt, type ChatMessage } from '../native/ai';
 import { STR } from '../strings';
 import MascotForm from './MascotForm';
 
@@ -27,6 +26,15 @@ function linesFromStrings(): OracleLines {
   const o = STR.oracle;
   return {
     greet: o.greet,
+    why: o.why,
+    thanks: o.thanks,
+    mood: o.mood,
+    time: o.time,
+    joke: o.joke,
+    insult: o.insult,
+    love: o.love,
+    bye: o.bye,
+    unknown: o.unknown,
     who: o.who,
     help: o.help,
     locked: o.locked,
@@ -50,7 +58,7 @@ function linesFromStrings(): OracleLines {
 }
 
 /** Gợi ý nhanh: luôn có who/help, còn lại chỉ hiện khi trí tuệ tương ứng đã mở. */
-const CHIP_ORDER: Exclude<Intent, 'greet' | 'roast' | 'evolve'>[] = [
+const CHIP_ORDER: (keyof typeof STR.oracle.chips)[] = [
   'who',
   'help',
   'quiz',
@@ -138,9 +146,23 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
   const [messages, setMessages] = useState<Msg[]>([]);
   // Thông báo "đã mở mắt" che màn chat tới khi bấm OK.
   const [notice, setNotice] = useState(true);
+  // Màn mở mắt chạy trước thông báo; bỏ qua nếu máy tắt chuyển động.
+  const [awakening, setAwakening] = useState(() => !reducedMotion());
+  useEffect(() => {
+    if (!awakening) return;
+    try {
+      navigator.vibrate?.([20, 240, 30, 380, 90]);
+    } catch {
+      // Máy không hỗ trợ rung.
+    }
+    const t = window.setTimeout(() => setAwakening(false), 2400);
+    return () => window.clearTimeout(t);
+  }, [awakening]);
   const [noticeTyped, setNoticeTyped] = useState(false);
   const [input, setInput] = useState('');
   const [thinking, setThinking] = useState(false);
+  /** Lần thử lại hiện tại khi dịch vụ AI chập chờn (0 = chưa thử lại). */
+  const [retry, setRetry] = useState(0);
   const [quiz, setQuiz] = useState<PendingQuiz | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -223,14 +245,19 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
       const reply = await askAi(
         { baseUrl: aiBaseUrl || DEFAULT_AI_BASE, model: aiModel || DEFAULT_AI_MODEL, key },
         chat,
+        setRetry,
       );
       setMessages([...history, { from: 'oracle', text: reply }]);
-    } catch {
+    } catch (e) {
+      // Lỗi cấu hình (key/model/URL/hết tiền) thì nói rõ để sửa; lỗi chập chờn thì trả lời offline.
+      const kind = e instanceof AiError ? e.kind : 'network';
       const r = oracleReply(t, ctx, lines, quiz);
       setQuiz(r.quiz ?? null);
-      setMessages([...history, { from: 'oracle', text: `${STR.oracle.netError}\n${r.text}` }]);
+      const head = isTransient(e) ? STR.oracle.netError : STR.oracle.aiError[kind];
+      setMessages([...history, { from: 'oracle', text: `${head}\n${r.text}` }]);
     } finally {
       setThinking(false);
+      setRetry(0);
       inputRef.current?.focus();
     }
   };
@@ -278,7 +305,11 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
             )}
           </p>
         ))}
-        {thinking && <p className="oracle-msg oracle thinking">{STR.oracle.thinking}</p>}
+        {thinking && (
+          <p className="oracle-msg oracle thinking">
+            {retry > 0 ? STR.oracle.retrying(retry) : STR.oracle.thinking}
+          </p>
+        )}
       </div>
 
       <div className="oracle-chips" data-noswipe>
@@ -309,7 +340,21 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
           {STR.oracle.send}
         </button>
       </form>
-      {notice && (
+      {awakening && (
+        <div className="oracle-awaken" aria-hidden="true" onClick={() => setAwakening(false)}>
+          <div className="awaken-rays" />
+          <div className="awaken-ring r1" />
+          <div className="awaken-ring r2" />
+          <div className="awaken-eye">
+            <MascotForm stage={ctx.evo.index} size={220} />
+          </div>
+          <span className="awaken-lid top" />
+          <span className="awaken-lid bottom" />
+          <span className="awaken-slit" />
+          <div className="awaken-flash" />
+        </div>
+      )}
+      {notice && !awakening && (
         <div className="oracle-notice" role="alertdialog" aria-modal="true">
           <div className="oracle-notice-box">
             <MascotForm stage={ctx.evo.index} size={96} />

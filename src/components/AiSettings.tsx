@@ -1,6 +1,18 @@
 import { useEffect, useState } from 'react';
 import type { Settings } from '../core/types';
-import { DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, saveAiKey, unlockWithBiometric } from '../native/ai';
+import {
+  AI_PRESETS,
+  AiError,
+  DEFAULT_AI_BASE,
+  DEFAULT_AI_MODEL,
+  listModels,
+  loadAiKey,
+  normalizeBase,
+  normalizeKey,
+  saveAiKey,
+  testAi,
+  unlockWithBiometric,
+} from '../native/ai';
 import { isNative } from '../native/device';
 import { STR } from '../strings';
 
@@ -21,6 +33,8 @@ export default function AiSettings({ settings, onUpdate }: Props) {
   const [model, setModel] = useState(settings.aiModel ?? '');
   const [key, setKey] = useState('');
   const [msg, setMsg] = useState<string | null>(null);
+  const [models, setModels] = useState<string[]>([]);
+  const [busy, setBusy] = useState<'models' | 'test' | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -80,14 +94,58 @@ export default function AiSettings({ settings, onUpdate }: Props) {
     }
   };
 
+  const describe = (e: unknown) =>
+    e instanceof AiError ? STR.settings.aiTestFail[e.kind] : STR.settings.aiTestFail.network;
+
+  /** Tải danh sách model key được dùng; dịch vụ không hỗ trợ thì vẫn gõ tay được. */
+  const loadModels = async () => {
+    if (!normalizeKey(key)) {
+      setMsg(STR.settings.aiNeedKey);
+      return;
+    }
+    setBusy('models');
+    setMsg(null);
+    try {
+      const list = await listModels(base || DEFAULT_AI_BASE, key);
+      setModels(list);
+      setMsg(list.length ? STR.settings.aiModelsFound(list.length) : STR.settings.aiModelsNone);
+      if (list.length && !list.includes(model.trim())) setModel(list[0]);
+    } catch (e) {
+      setMsg(describe(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const test = async () => {
+    if (!normalizeKey(key)) {
+      setMsg(STR.settings.aiNeedKey);
+      return;
+    }
+    setBusy('test');
+    setMsg(STR.settings.aiTesting);
+    try {
+      await testAi(
+        { baseUrl: base || DEFAULT_AI_BASE, model: model.trim() || DEFAULT_AI_MODEL, key },
+        (n) => setMsg(STR.oracle.retrying(n)),
+      );
+      setMsg(STR.settings.aiTestOk);
+    } catch (e) {
+      setMsg(describe(e));
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const save = async () => {
     try {
-      await saveAiKey(key);
-      onUpdate({ aiBaseUrl: base.trim() || undefined, aiModel: model.trim() || undefined });
-      setSavedKey(key.trim());
+      const clean = normalizeKey(key);
+      await saveAiKey(clean);
+      onUpdate({ aiBaseUrl: normalizeBase(base) || undefined, aiModel: model.trim() || undefined });
+      setSavedKey(clean);
       setKey('');
       setUnlocked(false);
-      setMsg(key.trim() ? STR.settings.aiSaved : STR.settings.aiRemoved);
+      setMsg(clean ? STR.settings.aiSaved : STR.settings.aiRemoved);
     } catch {
       setMsg(STR.settings.aiSaveFail);
     }
@@ -123,6 +181,18 @@ export default function AiSettings({ settings, onUpdate }: Props) {
       ) : (
         <>
           <p className="muted">{STR.settings.aiHint}</p>
+          <div className="ai-presets" role="group" aria-label={STR.settings.aiPreset}>
+            {AI_PRESETS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`btn btn-ghost${normalizeBase(base) === p.baseUrl ? ' active' : ''}`}
+                onClick={() => setBase(p.baseUrl)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
           <label className="field">
             <span>{STR.settings.aiBaseUrl}</span>
             <input
@@ -139,8 +209,14 @@ export default function AiSettings({ settings, onUpdate }: Props) {
               type="text"
               placeholder={DEFAULT_AI_MODEL}
               value={model}
+              list="ai-model-list"
               onChange={(e) => setModel(e.target.value)}
             />
+            <datalist id="ai-model-list">
+              {models.map((m) => (
+                <option key={m} value={m} />
+              ))}
+            </datalist>
           </label>
           <label className="field">
             <span>{STR.settings.aiKey}</span>
@@ -154,7 +230,13 @@ export default function AiSettings({ settings, onUpdate }: Props) {
             />
           </label>
           <div className="btn-row">
-            <button type="button" className="btn btn-primary" onClick={() => void save()}>
+            <button type="button" className="btn" disabled={busy != null} onClick={() => void loadModels()}>
+              {busy === 'models' ? STR.settings.aiLoading : STR.settings.aiLoadModels}
+            </button>
+            <button type="button" className="btn" disabled={busy != null} onClick={() => void test()}>
+              {busy === 'test' ? STR.settings.aiLoading : STR.settings.aiTest}
+            </button>
+            <button type="button" className="btn btn-primary" disabled={busy != null} onClick={() => void save()}>
               {key.trim() ? STR.settings.aiSaveLock : STR.settings.aiSaveNoKey}
             </button>
           </div>

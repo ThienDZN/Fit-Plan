@@ -5,6 +5,15 @@ import { STR } from '../strings';
 
 const lines: OracleLines = {
   greet: ['hi'],
+  why: ['why'],
+  thanks: ['thanks'],
+  mood: ['mood'],
+  time: () => 'time',
+  joke: ['joke'],
+  insult: ['insult'],
+  love: ['love'],
+  bye: ['bye'],
+  unknown: ['unknown'],
   who: 'who',
   help: (a) => `help:${a.length}`,
   locked: (s) => `locked:${s}`,
@@ -60,7 +69,19 @@ describe('oracle', () => {
     expect(detectIntent(c.quote)).toBe('quote');
     expect(detectIntent(c.forecast)).toBe('forecast');
     expect(detectIntent(c.report)).toBe('report');
-    expect(detectIntent('hôm nay trời đẹp')).toBe('roast');
+    expect(detectIntent('hôm nay trời đẹp')).toBe('unknown');
+  });
+
+  it('trả lời tự nhiên các câu thường gặp thay vì khịa lạc đề', () => {
+    expect(detectIntent('tại sao mày lại xuất hiện trong app của tao')).toBe('why');
+    expect(detectIntent('cảm ơn nha')).toBe('thanks');
+    expect(detectIntent('mày khỏe không')).toBe('mood');
+    expect(detectIntent('bây giờ mấy giờ rồi')).toBe('time');
+    expect(detectIntent('kể chuyện cười đi')).toBe('joke');
+    expect(detectIntent('mày ngu thế')).toBe('insult');
+    expect(detectIntent('tao yêu mày')).toBe('love');
+    expect(detectIntent('tạm biệt')).toBe('bye');
+    expect(oracleReply('nấu phở thế nào', ctx(0), lines, null).text).toBe('unknown');
   });
 
   it('trí tuệ chưa mở thì từ chối và chỉ dạng cần tiến hóa', () => {

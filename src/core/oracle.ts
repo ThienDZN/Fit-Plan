@@ -52,7 +52,16 @@ export type Intent =
   | 'forecast'
   | 'report'
   | 'evolve'
-  | 'roast';
+  | 'why'
+  | 'thanks'
+  | 'mood'
+  | 'time'
+  | 'joke'
+  | 'insult'
+  | 'love'
+  | 'bye'
+  | 'roast'
+  | 'unknown';
 
 type Rand = () => number;
 
@@ -70,6 +79,15 @@ export function fold(text: string): string {
 
 const KEYWORDS: [Intent, RegExp][] = [
   ['who', /\b(may|ban) la (ai|gi|con gi)\b|nhan than la|\bwho are you\b/],
+  ['why', /\b(tai sao|vi sao|sao (may|ban)|tu dau|den tu|xuat hien|o day lam gi|muc dich)\b/],
+  ['thanks', /\b(cam on|thank|thanks|cảm ơn|tks)\b/],
+  ['bye', /\b(tam biet|bye|di ngu|gap lai|pp)\b/],
+  ['mood', /\b(khoe khong|(may|ban) the nao|on khong|sao roi|vui khong|buon khong|met khong|how are you)\b/],
+  ['time', /\b(may gio|ngay may|hom nay la|thu may|bay gio)\b/],
+  ['joke', /\b(cuoi|dua|ke chuyen|joke|hai huoc|vui ve)\b/],
+  ['insult', /\b(ngu|dan|do ngoc|vo dung|dot|kem|lo)\b/],
+  ['love', /\b(yeu|thich may|thuong|crush|nho may)\b/],
+  ['roast', /\b(khia|chui|mang|roast)\b/],
   ['help', /\b(giup|lam duoc gi|biet gi|biet lam gi|help|huong dan|tri tue)\b/],
   ['forecast', /\b(du bao|bao gio|khi nao|bao lau|forecast)\b/],
   ['evolve', /\b(tien hoa|nang cap|nguyen lieu|evolve|dang tiep)\b/],
@@ -85,7 +103,7 @@ const KEYWORDS: [Intent, RegExp][] = [
 export function detectIntent(input: string): Intent {
   const t = fold(input);
   for (const [intent, re] of KEYWORDS) if (re.test(t)) return intent;
-  return 'roast';
+  return 'unknown';
 }
 
 /** Trí tuệ cần có để trả lời từng ý định ('roast' luôn có sẵn). */
@@ -120,6 +138,15 @@ export function checkQuiz(answer: string, quiz: PendingQuiz): boolean {
 
 export interface OracleLines {
   greet: readonly string[];
+  why: readonly string[];
+  thanks: readonly string[];
+  mood: readonly string[];
+  time: (now: Date) => string;
+  joke: readonly string[];
+  insult: readonly string[];
+  love: readonly string[];
+  bye: readonly string[];
+  unknown: readonly string[];
   who: string;
   help: (abilities: string[]) => string;
   locked: (stage: string) => string;
@@ -151,10 +178,11 @@ export function oracleReply(
   lines: OracleLines,
   quiz: PendingQuiz | null,
   rand: Rand = Math.random,
+  now: Date = new Date(),
 ): OracleReply {
   const intent = detectIntent(input);
 
-  if (quiz && (intent === 'roast' || intent === 'greet')) {
+  if (quiz && (intent === 'unknown' || intent === 'greet')) {
     return checkQuiz(input, quiz)
       ? { text: lines.quizRight(quiz.en, quiz.vi), quiz: null }
       : { text: lines.quizWrong(quiz.en, quiz.vi), quiz: null };
@@ -170,6 +198,24 @@ export function oracleReply(
       return { text: pick(lines.greet, rand), quiz: null };
     case 'who':
       return { text: lines.who, quiz: null };
+    case 'why':
+      return { text: pick(lines.why, rand), quiz: null };
+    case 'thanks':
+      return { text: pick(lines.thanks, rand), quiz: null };
+    case 'mood':
+      return { text: pick(lines.mood, rand), quiz: null };
+    case 'time':
+      return { text: lines.time(now), quiz: null };
+    case 'joke':
+      return { text: pick(lines.joke, rand), quiz: null };
+    case 'insult':
+      return { text: pick(lines.insult, rand), quiz: null };
+    case 'love':
+      return { text: pick(lines.love, rand), quiz: null };
+    case 'bye':
+      return { text: pick(lines.bye, rand), quiz: null };
+    case 'roast':
+      return { text: pick(lines.roast, rand), quiz: null };
     case 'help':
       return { text: lines.help(ctx.evo.skills.map((s) => lines.skillNames[s])), quiz: null };
     case 'streak':
@@ -206,6 +252,6 @@ export function oracleReply(
         quiz: null,
       };
     default:
-      return { text: pick(lines.roast, rand), quiz: null };
+      return { text: pick(lines.unknown, rand), quiz: null };
   }
 }

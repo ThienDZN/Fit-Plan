@@ -6210,3 +6210,229 @@ select:focus {
 .ai-unlock {
   grid-column: 1 / -1;
 }
+
+/* ==== Màn mở mắt trước khi vào kênh ====
+   0–0.6s: khe sáng chập chờn trong bóng tối
+   0.6–1.3s: mí trên/dưới tách ra, tròng mắt bừng sáng
+   1.3–1.7s: chớp trắng + sóng xung kích + rung màn
+   1.7–2.4s: mờ dần để hiện thông báo */
+.oracle-awaken {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  background: #000;
+  overflow: hidden;
+  animation:
+    awaken-shake 0.35s 1.3s linear 2,
+    awaken-out 0.7s 1.7s ease-in forwards;
+}
+
+.awaken-eye {
+  position: relative;
+  width: 220px;
+  height: 220px;
+  display: grid;
+  place-items: center;
+}
+
+.awaken-eye .mascot-form {
+  opacity: 0;
+  transform: scale(0.85);
+  filter: drop-shadow(0 0 0 transparent);
+  animation: awaken-iris 1.2s 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2) forwards;
+}
+
+/* Hai mí mắt đen phủ kín màn hình, mép cong như mí thật, tách ra từ giữa. */
+.awaken-lid {
+  position: absolute;
+  left: -30%;
+  width: 160%;
+  height: 52%;
+  background: #000;
+  z-index: 2;
+}
+
+.awaken-lid.top {
+  top: 0;
+  border-radius: 0 0 50% 50% / 0 0 40% 40%;
+  box-shadow: 0 4px 0 -1px rgba(124, 247, 255, 0.85), 0 10px 40px rgba(124, 247, 255, 0.45);
+  animation: awaken-lid-top 0.8s 0.6s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+.awaken-lid.bottom {
+  bottom: 0;
+  border-radius: 50% 50% 0 0 / 40% 40% 0 0;
+  box-shadow: 0 -4px 0 -1px rgba(255, 79, 216, 0.85), 0 -10px 40px rgba(255, 79, 216, 0.45);
+  animation: awaken-lid-bottom 0.8s 0.6s cubic-bezier(0.7, 0, 0.2, 1) forwards;
+}
+
+/* Khe sáng giữa hai mí, chập chờn trước khi mở. */
+.awaken-slit {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 3px;
+  z-index: 3;
+  transform: translateY(-50%) scaleX(0);
+  background: linear-gradient(90deg, transparent, #7cf7ff, #fff, #ff4fd8, transparent);
+  box-shadow: 0 0 18px #7cf7ff, 0 0 40px #9d4edd;
+  animation: awaken-slit 0.9s ease-out forwards;
+}
+
+.awaken-rays {
+  position: absolute;
+  inset: -50%;
+  opacity: 0;
+  background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(157, 78, 221, 0.22) 0deg 4deg, transparent 4deg 14deg);
+  animation:
+    awaken-rays-in 0.8s 0.9s ease-out forwards,
+    oracle-spin 18s linear infinite;
+}
+
+.awaken-ring {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 2px solid rgba(124, 247, 255, 0.85);
+  opacity: 0;
+  animation: awaken-ring 0.9s 1.25s ease-out forwards;
+}
+
+.awaken-ring.r2 {
+  border-color: rgba(255, 79, 216, 0.8);
+  animation-delay: 1.4s;
+}
+
+.awaken-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fff 0%, rgba(233, 213, 255, 0.85) 35%, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  animation: awaken-flash 0.55s 1.25s ease-out forwards;
+}
+
+@keyframes awaken-slit {
+  0% {
+    transform: translateY(-50%) scaleX(0);
+    opacity: 0;
+  }
+  30% {
+    transform: translateY(-50%) scaleX(0.4);
+    opacity: 1;
+  }
+  45% {
+    opacity: 0.3;
+  }
+  55% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateY(-50%) scaleX(1);
+    opacity: 0.6;
+  }
+  100% {
+    transform: translateY(-50%) scaleX(1.2);
+    opacity: 0;
+  }
+}
+
+@keyframes awaken-lid-top {
+  to {
+    transform: translateY(-105%);
+  }
+}
+
+@keyframes awaken-lid-bottom {
+  to {
+    transform: translateY(105%);
+  }
+}
+
+@keyframes awaken-iris {
+  0% {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1.12);
+    filter: drop-shadow(0 0 40px rgba(124, 247, 255, 0.95));
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 26px rgba(157, 78, 221, 0.9));
+  }
+}
+
+@keyframes awaken-rays-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes awaken-ring {
+  0% {
+    opacity: 1;
+    transform: scale(0.6);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+    border-width: 0.5px;
+  }
+}
+
+@keyframes awaken-flash {
+  0% {
+    opacity: 0;
+  }
+  25% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes awaken-shake {
+  25% {
+    transform: translate(-4px, 2px);
+  }
+  50% {
+    transform: translate(3px, -3px);
+  }
+  75% {
+    transform: translate(-2px, -2px);
+  }
+}
+
+@keyframes awaken-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+
+.ai-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.ai-presets .btn {
+  width: auto;
+  padding: 6px 12px;
+  font-size: 12.5px;
+}
+
+.ai-presets .btn.active {
+  border-color: #7cf7ff;
+  color: #7cf7ff;
+}
