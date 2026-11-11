@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { legacyStreakCrystals, rescuableDay, streakBonus, streakClaimable, streakOf } from '../core/summary';
 import {
+  SHOP_ITEMS,
   buy,
   rescueStreak,
   canBuy,
@@ -49,10 +50,19 @@ describe('tinh thạch không gian', () => {
     // 20 ngày đủ 6 nhiệm vụ: 20 × 13 = 260. Thưởng chuỗi phải bấm nhận, không tự cộng.
     const s = richStore(20);
     expect(crystalBalance(s)).toBe(260);
-    s.shop = buy(s.shop, 'voice-radar', '2026-11-10', 1);
-    expect(crystalBalance(s)).toBe(110);
+    s.shop = buy(s.shop, 'voice-radar', '2026-11-10', 1); // 100
+    expect(crystalBalance(s)).toBe(160);
     s.days['2026-10-01'] = { ...s.days['2026-10-01'], res: 'ok' };
-    expect(crystalBalance(s)).toBe(110);
+    expect(crystalBalance(s)).toBe(160);
+  });
+
+  it('giảm giá: mọi món ngoài mục Vật phẩm giá 100–200, vé giữ giá cũ', () => {
+    for (const item of SHOP_ITEMS.filter((i) => i.kind !== 'ticket')) {
+      expect(item.price, item.id).toBeGreaterThanOrEqual(100);
+      expect(item.price, item.id).toBeLessThanOrEqual(200);
+    }
+    expect(SHOP_ITEMS.find((i) => i.id === 'ticket-streak')?.price).toBe(450);
+    expect(SHOP_ITEMS.find((i) => i.id === 'ticket-body')?.price).toBe(120);
   });
 
   it('không đủ tiền / đã có thì không mua được', () => {

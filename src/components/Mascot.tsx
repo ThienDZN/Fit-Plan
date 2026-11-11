@@ -258,7 +258,7 @@ export default function MascotFloat({ ctx, onOpen }: { ctx: MascotContext; onOpe
     d.x = p.x;
     d.y = p.y;
     // Ghi thẳng transform khi kéo (không vẽ lại React mỗi khung hình).
-    if (boxRef.current) boxRef.current.style.transform = `translate3d(${p.x}px, ${p.y}px, 0)`;
+    if (boxRef.current) boxRef.current.style.transform = `translate3d(${Math.round(p.x)}px, ${Math.round(p.y)}px, 0)`;
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const d = drag.current;
@@ -329,7 +329,8 @@ export default function MascotFloat({ ctx, onOpen }: { ctx: MascotContext; onOpe
     <div
       ref={boxRef}
       className={`mascot-float free mood-${mood}${talking ? ' talking' : ''}${dragging ? ' dragging' : ''}${onLeft ? ' side-left' : ''}${onTop ? ' side-top' : ''}`}
-      style={{ transform: `translate3d(${pos.x}px, ${pos.y}px, 0)` }}
+      // Làm tròn pixel: layer will-change đặt ở toạ độ lẻ sẽ bị nhoè.
+      style={{ transform: `translate3d(${Math.round(pos.x)}px, ${Math.round(pos.y)}px, 0)` }}
     >
       {talking && (
         <p

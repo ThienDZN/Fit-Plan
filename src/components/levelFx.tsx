@@ -380,16 +380,45 @@ function Particles({ dir, color, square, animate }: { dir: 'up' | 'in'; color: s
   );
 }
 
+/** Thời lượng một vòng sóng và số vòng chạy so le. */
+const RIPPLE_DUR = 3;
+const RIPPLE_RINGS = 3;
+
+/**
+ * Sóng gợn ra (hoặc co rút vào tâm). Mỗi vòng hiện dần rồi tắt hẳn trước khi
+ * lặp lại, nên điểm nối vòng lặp không bị giật/nháy; các vòng bắt đầu bằng
+ * mốc âm để ngay khung đầu đã đủ vòng so le, không có lúc trống rồi bật ra.
+ */
 function Ripple({ color, inward, animate }: { color: string; inward?: boolean; animate: boolean }) {
   if (!animate) return null;
+  const dur = `${RIPPLE_DUR}s`;
   return (
-    <g>
-      {[0, 1.4].map((d) => (
-        <circle key={d} cx={C} cy={C} r="52" fill="none" stroke={color} strokeWidth="1.5" opacity="0">
-          <animate attributeName="r" values={inward ? '86;52' : '52;84'} dur="2.8s" begin={`${d}s`} repeatCount="indefinite" />
-          <animate attributeName="opacity" values={inward ? '0;0.7' : '0.6;0'} dur="2.8s" begin={`${d}s`} repeatCount="indefinite" />
-        </circle>
-      ))}
+    <g fill="none" stroke={color} strokeWidth="1.5">
+      {Array.from({ length: RIPPLE_RINGS }, (_, i) => {
+        const begin = `${(-i * RIPPLE_DUR) / RIPPLE_RINGS}s`;
+        return (
+          <circle key={i} cx={C} cy={C} r={inward ? 88 : 52} opacity="0">
+            <animate
+              attributeName="r"
+              values={inward ? '88;53' : '52;86'}
+              calcMode="spline"
+              keyTimes="0;1"
+              keySplines={inward ? '0.45 0 0.75 1' : '0.25 0.6 0.4 1'}
+              dur={dur}
+              begin={begin}
+              repeatCount="indefinite"
+            />
+            <animate
+              attributeName="opacity"
+              values={inward ? '0;0.75;0' : '0;0.65;0'}
+              keyTimes={inward ? '0;0.6;1' : '0;0.15;1'}
+              dur={dur}
+              begin={begin}
+              repeatCount="indefinite"
+            />
+          </circle>
+        );
+      })}
     </g>
   );
 }

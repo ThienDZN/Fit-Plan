@@ -11,6 +11,9 @@ import { onPreview, onReward, recentTap } from './fxBus';
  *  - Vệt plasma: dải sáng đổi màu bám theo ngón tay (canvas).
  *  - Mưa sao băng: sao băng có đầu sáng bay chéo qua nền.
  *  - Cực quang: dải sáng xanh tím uốn lượn ở nền trên.
+ *  - Sóng chạm: vòng sóng lan ra từ chỗ chạm.
+ *  - Bụi tinh vân: đốm sáng lơ lửng trôi lên.
+ *  - Quét radar: vạch sáng quét từ trên xuống định kỳ.
  * Nơi khác gọi `emitReward(n)` / `previewEffect(id)` trong fxBus.
  */
 
@@ -33,6 +36,7 @@ export function CrystalIcon({ size = 16 }: { size?: number }) {
 
 const BURST = 18;
 const METEORS = 5;
+const FIREFLIES = 16;
 /** Xem thử một hiệu ứng trong bao lâu. */
 const PREVIEW_MS = 6000;
 
@@ -135,6 +139,38 @@ function usePlasmaTrail(canvasRef: React.RefObject<HTMLCanvasElement | null>, on
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     };
   }, [canvasRef, on]);
+}
+
+/**
+ * Sóng chạm: mỗi lần chạm tạo một vòng sáng lan ra rồi tự xoá.
+ * Ghi thẳng DOM + Web Animations (transform/opacity), không vẽ lại React.
+ */
+function useTapRipple(layerRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
+  useEffect(() => {
+    const layer = layerRef.current;
+    if (!on || !layer || typeof Element === 'undefined' || !('animate' in Element.prototype) || reduceMotion()) return;
+    const onDown = (e: PointerEvent) => {
+      for (let k = 0; k < 2; k++) {
+        const ring = document.createElement('span');
+        ring.style.left = `${Math.round(e.clientX)}px`;
+        ring.style.top = `${Math.round(e.clientY)}px`;
+        layer.appendChild(ring);
+        const a = ring.animate(
+          [
+            { transform: 'translate(-50%, -50%) scale(0.15)', opacity: 0.95 },
+            { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 },
+          ],
+          { duration: 620 + k * 220, delay: k * 90, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'both' },
+        );
+        a.onfinish = () => ring.remove();
+      }
+    };
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    return () => {
+      window.removeEventListener('pointerdown', onDown);
+      layer.replaceChildren();
+    };
+  }, [layerRef, on]);
 }
 
 interface Flight {
@@ -241,8 +277,13 @@ export default function FxLayer({ effects }: { effects: string[] }) {
   const trailOn = has('fx-trail');
   const meteorOn = has('fx-meteor');
   const auroraOn = has('fx-aurora');
+  const rippleOn = has('fx-ripple');
+  const firefliesOn = has('fx-fireflies');
+  const scanOn = has('fx-scan');
+  const rippleRef = useRef<HTMLDivElement>(null);
 
   usePlasmaTrail(canvasRef, trailOn);
+  useTapRipple(rippleRef, rippleOn);
 
   useEffect(
     () =>
@@ -309,6 +350,28 @@ export default function FxLayer({ effects }: { effects: string[] }) {
           ))}
         </div>
       )}
+      {firefliesOn && (
+        <div className={`fx-fireflies${preview === 'fx-fireflies' ? front : ''}`} aria-hidden="true">
+          {Array.from({ length: FIREFLIES }, (_, i) => (
+            <span
+              key={i}
+              style={{
+                left: `${(i * 37) % 100}%`,
+                width: 4 + (i % 3) * 2,
+                height: 4 + (i % 3) * 2,
+                animationDuration: `${14 + (i % 5) * 3}s`,
+                animationDelay: `${-i * 1.9}s`,
+              }}
+            />
+          ))}
+        </div>
+      )}
+      {scanOn && (
+        <div className={`fx-scan${preview === 'fx-scan' ? `${front} fast` : ''}`} aria-hidden="true">
+          <span />
+        </div>
+      )}
+      {rippleOn && <div className="fx-ripple" ref={rippleRef} aria-hidden="true" />}
       {trailOn && <canvas className="fx-plasma" ref={canvasRef} aria-hidden="true" />}
       {preview && (
         <div className="fx-preview-hint" role="status">

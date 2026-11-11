@@ -34,7 +34,8 @@ export default function MascotViewer({ stage: reached, skin, title, subtitle, on
   // Phóng to theo màn hình: ~82% bề ngang, tối đa 320px.
   const [SIZE] = useState(() => Math.round(Math.min(320, window.innerWidth * 0.82)));
   const objRef = useRef<HTMLDivElement>(null);
-  const st = useRef({ ry: -25, rx: -8, vy: 0, vx: 0, down: false, px: 0, py: 0, lastT: 0, idleSince: 0 });
+  // Mở ra là nhìn thẳng mặt trước.
+  const st = useRef({ ry: 0, rx: -8, vy: 0, vx: 0, down: false, px: 0, py: 0, lastT: 0, idleSince: 0 });
 
   useEffect(() => {
     const prev = document.body.style.overflow;
@@ -45,9 +46,12 @@ export default function MascotViewer({ stage: reached, skin, title, subtitle, on
   }, []);
 
   // Vòng vẽ: quán tính khi vừa thả tay, tự xoay khi để yên.
-  /** Đứng yên: tắt tự xoay và quán tính, xoay về mặt trước; vẫn vuốt tay được. */
-  const [still, setStill] = useState(false);
-  const stillRef = useRef(false);
+  /**
+   * Đứng yên (mặc định): không tự xoay; vuốt tay vẫn xoay 360° và trôi theo
+   * quán tính rồi dừng. Bật "Tự xoay" thì để yên một lúc sẽ tự quay chậm.
+   */
+  const [still, setStill] = useState(true);
+  const stillRef = useRef(true);
   /** Góc đích khi vừa bật Đứng yên (mặt trước gần nhất); vuốt tay thì bỏ đích. */
   const holdTarget = useRef<number | null>(null);
   useEffect(() => {
@@ -67,24 +71,28 @@ export default function MascotViewer({ stage: reached, skin, title, subtitle, on
       const dt = Math.min(48, now - last);
       last = now;
       const s = st.current;
-      if (!s.down && stillRef.current) {
-        // Đứng yên: vừa bật thì quay về mặt trước; sau đó giữ nguyên góc người dùng vuốt tới.
-        if (holdTarget.current != null) {
-          s.ry += (holdTarget.current - s.ry) * 0.12 * (dt / 16);
-          s.rx += (-8 - s.rx) * 0.12 * (dt / 16);
-        }
+      if (!s.down && stillRef.current && holdTarget.current != null) {
+        // Vừa bật Đứng yên: quay êm về mặt trước gần nhất.
+        s.ry += (holdTarget.current - s.ry) * 0.12 * (dt / 16);
+        s.rx += (-8 - s.rx) * 0.12 * (dt / 16);
       } else if (!s.down) {
         s.ry += s.vy * dt;
         s.rx += s.vx * dt;
         s.vy *= Math.pow(0.94, dt / 16);
         s.vx *= Math.pow(0.9, dt / 16);
+        if (Math.abs(s.vy) < 0.001) s.vy = 0;
+        if (Math.abs(s.vx) < 0.001) s.vx = 0;
         // Nghiêng dọc từ từ trở về gần ngang để dễ nhìn.
         s.rx += (-8 - s.rx) * 0.04 * (dt / 16);
-        // Để yên một lúc thì tự xoay chậm.
-        if (Math.abs(s.vy) < 0.02 && now - s.idleSince > 1200) s.ry += 0.025 * dt;
+        // Chế độ Tự xoay: để yên một lúc thì tự xoay chậm.
+        if (!stillRef.current && Math.abs(s.vy) < 0.02 && now - s.idleSince > 1200) s.ry += 0.025 * dt;
       }
-      if (objRef.current) {
-        objRef.current.style.transform = `rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg)`;
+      const obj = objRef.current;
+      if (obj) {
+        obj.style.transform = `rotateX(${s.rx.toFixed(2)}deg) rotateY(${s.ry.toFixed(2)}deg)`;
+        // Lớp cạnh chỉ hiện khi nghiêng sang bên: nhìn thẳng thì mặt trước nét, không bóng chồng.
+        const side = Math.abs(Math.sin((s.ry * Math.PI) / 180));
+        obj.style.setProperty('--edge', (0.22 * side).toFixed(3));
       }
       raf = requestAnimationFrame(tick);
     };
@@ -163,13 +171,16 @@ export default function MascotViewer({ stage: reached, skin, title, subtitle, on
         </div>
         <button
           type="button"
-          className={`btn btn-sm mviewer-still${still ? ' on' : ''}`}
+          className={`mviewer-still${still ? ' on' : ''}`}
           onClick={() => {
             sfx('tap');
             setStill((v) => !v);
           }}
           aria-pressed={still}
         >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            {still ? <path d="M20 12a8 8 0 1 1-2.34-5.66M20 4v5h-5" /> : <path d="M9 6v12M15 6v12" />}
+          </svg>
           {still ? STR.viewer.rotate : STR.viewer.hold}
         </button>
         <button type="button" className="reading-close" onClick={onClose} aria-label={STR.viewer.close}>

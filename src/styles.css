@@ -6767,9 +6767,131 @@ select:focus {
   }
 }
 
+/* Sóng chạm: 2 vòng sáng lan ra từ chỗ chạm (JS gắn span + Web Animations). */
+.fx-ripple {
+  position: fixed;
+  inset: 0;
+  z-index: 119;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-ripple span {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  border: 2px solid rgba(158, 246, 255, 0.9);
+  box-shadow:
+    0 0 14px rgba(56, 232, 255, 0.55),
+    inset 0 0 12px rgba(255, 79, 216, 0.35);
+  will-change: transform, opacity;
+}
+
+.fx-ripple span:nth-child(even) {
+  border-color: rgba(255, 79, 216, 0.75);
+}
+
+/* Bụi tinh vân: đốm sáng mờ sẵn, chỉ trượt lên + nhấp nháy (transform/opacity). */
+.fx-fireflies {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-fireflies span {
+  position: absolute;
+  bottom: -12px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 25%, rgba(158, 246, 255, 0.8) 45%, transparent 72%);
+  box-shadow: 0 0 10px rgba(158, 246, 255, 0.7);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: fx-firefly 16s linear infinite;
+}
+
+.fx-fireflies span:nth-child(3n) {
+  background: radial-gradient(circle, #fff 0 25%, rgba(255, 79, 216, 0.8) 45%, transparent 72%);
+  box-shadow: 0 0 10px rgba(255, 79, 216, 0.6);
+}
+
+@keyframes fx-firefly {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  10% {
+    opacity: 0.9;
+  }
+  50% {
+    opacity: 0.4;
+    transform: translate(26px, -55vh);
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-18px, -110vh);
+  }
+}
+
+.fx-fireflies.fx-front span {
+  /* Thắng thời lượng inline của từng đốm để xem thử nhanh. */
+  animation-duration: 5s !important;
+}
+
+/* Quét radar: vạch sáng chạy từ trên xuống, nghỉ rồi quét lại. */
+.fx-scan {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-scan span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 70px;
+  background: linear-gradient(180deg, transparent, rgba(56, 232, 255, 0.12) 70%, rgba(158, 246, 255, 0.85) 98%, transparent);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation: fx-scan 9s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.fx-scan.fast span {
+  animation-duration: 2.6s;
+}
+
+@keyframes fx-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-80px);
+  }
+  4% {
+    opacity: 1;
+  }
+  32% {
+    opacity: 1;
+    transform: translateY(100vh);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: translateY(100vh);
+  }
+}
+
 /* Xem thử trong shop: lớp nền nổi lên trên shop. */
 .fx-meteors.fx-front,
-.fx-aurora.fx-front {
+.fx-aurora.fx-front,
+.fx-fireflies.fx-front,
+.fx-scan.fx-front {
   z-index: 110;
 }
 
@@ -7783,6 +7905,8 @@ select:focus {
   .rk-emblem,
   .rk-name span,
   .fx-meteors span,
+  .fx-fireflies span,
+  .fx-scan span,
   .fx-burst span,
   .music-player.playing .music-eq span {
     animation: none;
@@ -7964,7 +8088,7 @@ select:focus {
 /* Cạnh mỏng: vài lớp mờ sát nhau (thấy độ dẹt khi xoay ngang, không đặc như mặt đồng hồ). */
 .mviewer-layer.edge {
   backface-visibility: visible;
-  opacity: 0.22;
+  opacity: var(--edge, 0);
 }
 
 /* Mặt sau: soi gương mờ như nhìn xuyên qua tấm kính. */
@@ -8832,15 +8956,45 @@ select:focus {
 }
 
 .mviewer-still {
-  border: 1px solid rgba(158, 246, 255, 0.5);
-  background: rgba(4, 22, 31, 0.8);
-  color: #9ef6ff;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 246, 255, 0.28);
+  background: rgba(158, 246, 255, 0.06);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  color: #c9f9ff;
+  font-weight: 700;
+  letter-spacing: 0.01em;
   white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  transition:
+    background 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
-.mviewer-still.on {
-  background: #9ef6ff;
-  color: #04161f;
+.mviewer-still svg {
+  flex: none;
+  opacity: 0.9;
+}
+
+.mviewer-still:hover,
+.mviewer-still:focus-visible {
+  background: rgba(158, 246, 255, 0.12);
+  border-color: rgba(158, 246, 255, 0.5);
+}
+
+/* Đang tự xoay: viền sáng hơn chút, icon quay nhẹ. */
+.mviewer-still:not(.on) {
+  border-color: rgba(158, 246, 255, 0.55);
+  color: #9ef6ff;
+}
+
+.mviewer-still:not(.on) svg {
+  animation: fx-spin 2.4s linear infinite;
 }
 
 /* Màn nhập thông tin cơ thể bắt buộc (cài mới, chưa có thông tin) */

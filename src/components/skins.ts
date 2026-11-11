@@ -2,6 +2,9 @@
  * Skin Nhãn Thần: bảng màu thay cho màu gốc trong MascotForm, kèm một chi
  * tiết trang trí riêng (skin vẽ lại toàn thân nằm ở skinArt.tsx).
  */
+/** Hình lòng mắt (đồng tử); mặc định là quả tạ dọc. */
+export type PupilShape = 'dumbbell' | 'star4' | 'spiral' | 'flame' | 'flake' | 'bolt' | 'cross';
+
 export type SkinDeco = 'flame' | 'ice' | 'void' | 'cyber' | 'pixel' | 'holo' | 'galaxy' | 'robot' | 'thunder';
 
 export interface SkinPalette {
@@ -20,6 +23,8 @@ export interface SkinPalette {
   /** Nền thân tròn. */
   body: string;
   deco?: SkinDeco;
+  /** Hình lòng mắt riêng của skin; bỏ trống = quả tạ mặc định. */
+  pupil?: PupilShape;
 }
 
 export const SKIN_PALETTES: Record<string, SkinPalette> = {
@@ -32,6 +37,7 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#2a0400',
     body: '#1a0703',
     deco: 'flame',
+    pupil: 'flame',
   },
   'skin-frost': {
     core: ['#ffffff', '#7fe9ff', '#0a2a5c'],
@@ -42,6 +48,7 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#062046',
     body: '#06142b',
     deco: 'ice',
+    pupil: 'flake',
   },
   'skin-void': {
     core: ['#000000', '#2b0057', '#d08bff'],
@@ -52,6 +59,7 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#f3e8ff',
     body: '#030008',
     deco: 'void',
+    pupil: 'star4',
   },
   'skin-cyber': {
     core: ['#ffffff', '#ff2d55', '#2a0010'],
@@ -62,6 +70,7 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#12030a',
     body: '#050608',
     deco: 'cyber',
+    pupil: 'cross',
   },
   'skin-pixel': {
     core: ['#d9ffcf', '#4ade80', '#14532d'],
@@ -92,6 +101,7 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#0b0730',
     body: '#05041a',
     deco: 'galaxy',
+    pupil: 'spiral',
   },
   'skin-robot': {
     core: ['#e0f2fe', '#60a5fa', '#0c1a2b'],
@@ -112,5 +122,6 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     slit: '#0b1026',
     body: '#0b1026',
     deco: 'thunder',
+    pupil: 'bolt',
   },
 };

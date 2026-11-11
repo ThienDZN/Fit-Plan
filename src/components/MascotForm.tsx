@@ -1,6 +1,6 @@
 import { useContext, useId } from 'react';
 import { SkinContext } from './cosmetics';
-import { SKIN_PALETTES } from './skins';
+import { SKIN_PALETTES, type PupilShape } from './skins';
 import { activeFx, ART_SKINS, moreCount, orbitCount } from './levelConfig';
 import { SkinArt } from './skinArt';
 import { LevelFx } from './levelFx';
@@ -34,6 +34,82 @@ const spin = (sec: number, from = 0, reverse = false) => (
     repeatCount="indefinite"
   />
 );
+
+/** Sao n cánh quanh tâm C (r: bán kính ngoài, k: tỉ lệ bán kính trong). */
+function starPath(n: number, r: number, k: number, rot = -90): string {
+  const pts: string[] = [];
+  for (let i = 0; i < n * 2; i++) {
+    const a = ((rot + (i * 180) / n) * Math.PI) / 180;
+    const rr = i % 2 ? r * k : r;
+    pts.push(`${(C + Math.cos(a) * rr).toFixed(2)} ${(C + Math.sin(a) * rr).toFixed(2)}`);
+  }
+  return `M${pts.join(' L')} Z`;
+}
+
+/**
+ * Lòng mắt (đồng tử) theo skin. Mặc định là quả tạ dọc; skin có hình riêng
+ * (vd. Hư Không Nhãn: sao 4 cánh giống sao trên đại kiếm).
+ */
+function Pupil({ shape, color }: { shape: PupilShape; color: string }) {
+  switch (shape) {
+    case 'star4':
+      return (
+        <>
+          <path d={starPath(4, 13, 0.24)} fill={color} />
+          <circle cx={C} cy={C} r="1.8" fill="#ffffff" />
+        </>
+      );
+    case 'spiral':
+      // Thiên hà xoắn ốc: lõi tròn + hai nhánh cong đối xứng.
+      return (
+        <g fill="none" stroke={color} strokeLinecap="round">
+          {[0, 180].map((a) => (
+            <path
+              key={a}
+              d={`M${C + 3} ${C} C${C + 6} ${C - 7} ${C - 4} ${C - 12} ${C - 10} ${C - 6}`}
+              strokeWidth="2.6"
+              transform={`rotate(${a} ${C} ${C})`}
+            />
+          ))}
+          <circle cx={C} cy={C} r="3.6" fill={color} stroke="none" />
+        </g>
+      );
+    case 'flame':
+      return (
+        <path
+          d={`M${C} 40 C${C + 4} 46 ${C + 8} 50 ${C + 8} 57 A8 8 0 0 1 ${C - 8} 57 C${C - 8} 52 ${C - 5} 50 ${C - 3} 46 C${C - 2} 50 ${C} 51 ${C + 1} 50 C${C + 2} 47 ${C} 43 ${C} 40 Z`}
+          fill={color}
+        />
+      );
+    case 'flake':
+      return (
+        <g stroke={color} strokeWidth="2.6" strokeLinecap="round">
+          {[0, 60, 120].map((a) => (
+            <line key={a} x1={C} y1={C - 12} x2={C} y2={C + 12} transform={`rotate(${a} ${C} ${C})`} />
+          ))}
+          <circle cx={C} cy={C} r="3" fill={color} stroke="none" />
+        </g>
+      );
+    case 'bolt':
+      return <path d={`M${C + 4} 40 L${C - 7} ${C + 2} H${C - 1} L${C - 4} 68 L${C + 7} ${C - 3} H${C + 1} Z`} fill={color} />;
+    case 'cross':
+      return (
+        <g stroke={color} strokeWidth="2.2" fill="none" strokeLinecap="round">
+          <circle cx={C} cy={C} r="7" />
+          <path d={`M${C} 40v7M${C} 61v7M40 ${C}h7M61 ${C}h7`} />
+          <circle cx={C} cy={C} r="1.8" fill={color} stroke="none" />
+        </g>
+      );
+    default:
+      return (
+        <g fill={color}>
+          <rect x="52.4" y="44" width="3.2" height="20" rx="1" />
+          <rect x="46.5" y="41" width="15" height="5" rx="1.6" />
+          <rect x="46.5" y="62" width="15" height="5" rx="1.6" />
+        </g>
+      );
+  }
+}
 
 interface Props {
   /** Dạng tiến hóa 0..7. */
@@ -110,6 +186,7 @@ export default function MascotForm({
     width={size}
     height={size}
     aria-hidden="true"
+    shapeRendering="geometricPrecision"
     className={`mascot-form stage-${stage}${silhouette ? ' silhouette' : ''}${still ? ' still' : ''}${alive ? ' alive' : ''}${skinClass ? ` ${skinClass}` : ''}`}
   >
     <defs>
@@ -273,34 +350,7 @@ export default function MascotForm({
                 />
               ))}
             {robot && <Aperture animate={animate} />}
-            {!robot && (
-            <>
-            <rect
-              x="52.4"
-              y="44"
-              width="3.2"
-              height="20"
-              rx="1"
-              fill={sk?.slit ?? '#05020c'}
-            />
-            <rect
-              x="46.5"
-              y="41"
-              width="15"
-              height="5"
-              rx="1.6"
-              fill={sk?.slit ?? '#05020c'}
-            />
-            <rect
-              x="46.5"
-              y="62"
-              width="15"
-              height="5"
-              rx="1.6"
-              fill={sk?.slit ?? '#05020c'}
-            />
-            </>
-            )}
+            {!robot && <Pupil shape={sk?.pupil ?? 'dumbbell'} color={sk?.slit ?? '#05020c'} />}
           </g>
         </g>
         <path d={EYE} fill="none" stroke={paint('lid')} strokeWidth="5" strokeLinejoin={pixel ? 'miter' : 'round'} />
