@@ -1,8 +1,17 @@
-import { lazy, Suspense, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import './styles.css';
+import { configureSound, sfx } from './audio/sfx';
+import { SkinContext } from './components/cosmetics';
+import FxLayer, { CrystalIcon } from './components/FxLayer';
+import { emitReward } from './components/fxBus';
+import MusicPanel, { MusicMini } from './components/MusicPanel';
+import { crystalBalance } from './core/shop';
 import Hero from './components/Hero';
-import MascotFloat, { EvolveOverlay, type MascotContext } from './components/Mascot';
+import EvolveOverlay from './components/EvolveOverlay';
+import MascotFloat, { type MascotContext } from './components/Mascot';
 import OracleChat from './components/OracleChat';
+import ProfileSetup from './components/ProfileSetup';
+import { needsProfile } from './core/profile';
 import MonthCalendar from './components/MonthCalendar';
 import MonthCard from './components/MonthCard';
 import { RANK_PALETTES } from './components/rankPalette';
@@ -28,9 +37,10 @@ const loadDayScreen = () => import('./components/DayScreen');
 const DayScreen = lazy(loadDayScreen);
 const StatsCard = lazy(() => import('./components/StatsCard'));
 const ToeicScreen = lazy(() => import('./components/ToeicScreen'));
+const ShopScreen = lazy(() => import('./components/ShopScreen'));
 
 const initialNow = new Date();
-const TABS: readonly AppTab[] = ['gymmer', 'stats', 'toeic'];
+const TABS: readonly AppTab[] = ['gymmer', 'stats', 'toeic', 'music'];
 
 export default function App() {
   const {
@@ -45,12 +55,19 @@ export default function App() {
     saveReading,
     markMastered,
     evolveMascot,
+    buyItem,
+    equipItem,
+    spendBodyTicket,
+    applyStreakSave,
+    claimStreakBonus,
+    saveProfile,
     clearAll,
     importJson,
   } = useStore();
 
   const [tab, setTab] = useState<AppTab>('gymmer');
   const [showSettings, setShowSettings] = useState(false);
+  const [showShop, setShowShop] = useState(false);
   const [selectedDate, setSelectedDate] = useState<string>(() => todayKey(initialNow));
   const [viewYear, setViewYear] = useState(() => initialNow.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialNow.getMonth());
@@ -68,6 +85,11 @@ export default function App() {
     const t = window.setTimeout(() => void loadDayScreen(), 2500);
     return () => window.clearTimeout(t);
   }, []);
+
+  // Âm thanh: bật/tắt theo Cài đặt, giọng Nhãn Thần theo món đang dùng trong shop.
+  useEffect(() => {
+    configureSound({ enabled: store.settings.sound !== false, voice: store.shop.equipped.voice });
+  }, [store.settings.sound, store.shop.equipped.voice]);
 
   useEffect(() => {
     ensureDay(selectedDate);
@@ -139,7 +161,8 @@ export default function App() {
   const weekday = weekdayOf(today);
   const showRecap = weekday >= 1 && weekday <= 3 && recap.trained + recap.rested > 0;
 
-  const evo = evolution(store.mascotStage, Object.keys(store.mastered).length);
+  const masteredCount = Object.keys(store.mastered).length;
+  const evo = useMemo(() => evolution(store.mascotStage, masteredCount), [store.mascotStage, masteredCount]);
   const [levelCount, setLevelCount] = useState(10);
   useEffect(() => {
     loadReading()
@@ -167,10 +190,19 @@ export default function App() {
   const [chatOpen, setChatOpen] = useState(false);
 
   const [evolvedTo, setEvolvedTo] = useState<number | null>(null);
-  const evolve = () => {
+  const evolve = useCallback(() => {
     const stage = evolveMascot();
     if (stage != null) setEvolvedTo(stage);
-  };
+  }, [evolveMascot]);
+  const seedWords = useCallback((list: VocabWord[]) => list.forEach(addWord), [addWord]);
+  const wornSkin = store.shop.equipped.skin;
+  const pickSkin = useCallback(
+    (id: string | null) => {
+      if (id) equipItem(id, true);
+      else if (wornSkin) equipItem(wornSkin, false);
+    },
+    [equipItem, wornSkin],
+  );
 
   const kg = kgForDay(store, selectedDate);
 
@@ -189,10 +221,34 @@ export default function App() {
     setViewMonth(m);
   };
 
+  const balance = crystalBalance(store);
+  // Số dư tăng (chốt nhiệm vụ, đủ bước, thưởng chuỗi) -> báo "+N tinh thạch".
+  // Theo dõi số dư thay vì từng nơi tự báo, nên mọi nguồn thưởng đều hiện.
+  const earnedRef = useRef<number | null>(null);
+  const earned = balance + store.shop.purchases.reduce((s, p) => s + p.price, 0);
+  useEffect(() => {
+    const prev = earnedRef.current;
+    earnedRef.current = earned;
+    if (prev != null && earned > prev) {
+      const t = window.setTimeout(() => emitReward(earned - prev), 350);
+      return () => window.clearTimeout(t);
+    }
+  }, [earned]);
+
   return (
-    <>
+    <SkinContext.Provider value={store.shop.equipped.skin}>
       <StarParallax />
-      {!chatOpen && <MascotFloat ctx={mascotCtx} onOpen={() => setChatOpen(true)} />}
+      <FxLayer effects={store.shop.equipped.effects} />
+      <MusicMini />
+      {!chatOpen && (
+        <MascotFloat
+          ctx={mascotCtx}
+          onOpen={() => {
+            sfx('open');
+            setChatOpen(true);
+          }}
+        />
+      )}
       {chatOpen && (
         <OracleChat
           ctx={mascotCtx}
@@ -201,11 +257,24 @@ export default function App() {
           onClose={() => setChatOpen(false)}
         />
       )}
+      {needsProfile(store) && <ProfileSetup onSave={saveProfile} />}
       {evolvedTo != null && <EvolveOverlay stage={evolvedTo} onClose={() => setEvolvedTo(null)} />}
 
       <div className="app" style={rankStyle}>
         <header className="app-header">
           <TabBar tab={tab} onChange={setTab} />
+          <button
+            type="button"
+            className="crystal-chip"
+            onClick={() => {
+              sfx('open');
+              setShowShop(true);
+            }}
+            aria-label={`${STR.shop.open}: ${balance} ${STR.shop.currency}`}
+          >
+            <CrystalIcon size={18} />
+            <span>{Math.max(0, balance).toLocaleString('vi-VN')}</span>
+          </button>
           <button
             type="button"
             className="gear-btn"
@@ -236,7 +305,15 @@ export default function App() {
           panes={{
             gymmer: (
               <>
-                <Hero store={store} todayKey={today} kg={kg} onBodyCheck={setBodyCheck} />
+                <Hero
+                  store={store}
+                  todayKey={today}
+                  kg={kg}
+                  onBodyCheck={setBodyCheck}
+                  onSpendTicket={spendBodyTicket}
+                  onRescueStreak={applyStreakSave}
+                  onClaimStreak={() => claimStreakBonus(today)}
+                />
                 {showRecap && <RecapCard recap={recap} />}
                 <MonthCalendar
                   store={store}
@@ -268,11 +345,14 @@ export default function App() {
                   evo={evo}
                   onEvolve={evolve}
                   onDelete={deleteWord}
-                  onSeed={(list) => list.forEach(addWord)}
+                  onSeed={seedWords}
                   onSaveReading={saveReading}
+                  ownedSkins={store.shop.owned}
+                  onPickSkin={pickSkin}
                 />
               </Suspense>
             ),
+            music: <MusicPanel />,
           }}
         />
 
@@ -329,6 +409,18 @@ export default function App() {
           </div>
         )}
 
+        {showShop && (
+          <Suspense fallback={null}>
+            <ShopScreen
+              store={store}
+              todayKey={today}
+              onBuy={(id) => buyItem(id, today)}
+              onEquip={equipItem}
+              onClose={() => setShowShop(false)}
+            />
+          </Suspense>
+        )}
+
         {vocabToast && (
           <div className="vocab-toast" role="status">
             <span className="muted">{STR.toeic.randomWord}</span>
@@ -340,6 +432,6 @@ export default function App() {
           </div>
         )}
       </div>
-    </>
+    </SkinContext.Provider>
   );
 }

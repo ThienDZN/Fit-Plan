@@ -1,6 +1,6 @@
-import { DEFAULTS } from '../config';
 import { STR } from '../strings';
-import { diff, out, plan } from './formulas';
+import { diff, out, plan, stepGoalOf } from './formulas';
+import { checkTasks, type TaskId } from './tasks';
 import type { Day, Settings } from './types';
 
 export interface ReportResult {
@@ -22,23 +22,21 @@ export function evaluate(
   baseKcal?: number,
 ): ReportResult {
   const base = baseKcal ?? settings.base;
-  const p = plan(day, kg);
-  const t = base + p - settings.def;
   const o = out(day, kg, settings, base);
   const d = diff(day, kg, settings, base);
+  const tasks = checkTasks(day, kg, settings, base);
+  const failed = (id: TaskId) => tasks.some((t) => t.id === id && t.applies && !t.done);
   const reasons: string[] = [];
 
-  if (p > 0 && !day.work) reasons.push(STR.report.notTrained);
+  if (failed('train')) reasons.push(STR.report.notTrained);
+  // Ăn uống: chỉ cần ăn ít hơn tổng tiêu hao, thâm hụt bao nhiêu không quan trọng.
   if (day.eat === 0) reasons.push(STR.report.noEat);
-  if (day.eat > t + DEFAULTS.eatUp) {
-    reasons.push(STR.report.overEat(Math.round(day.eat - (t + DEFAULTS.eatUp))));
-  }
-  if (day.eat < t - DEFAULTS.eatDown) {
-    reasons.push(STR.report.underEat(Math.round(t - DEFAULTS.eatDown - day.eat)));
-  }
+  else if (failed('kcal')) reasons.push(STR.report.overEat(Math.round(day.eat - o)));
   if (day.sugar > settings.sug) reasons.push(STR.report.tooMuchSugar);
-  if (day.prot < settings.protMin) reasons.push(STR.report.lowProt);
+  if (failed('prot')) reasons.push(STR.report.lowProt);
   if (day.oil === 'high') reasons.push(STR.report.tooMuchOil);
+  const stepGoal = stepGoalOf(settings);
+  if (failed('steps')) reasons.push(STR.report.lowSteps(stepGoal - (day.steps ?? 0)));
 
   return { ok: reasons.length === 0, reasons, eat: day.eat, outKcal: o, diffKcal: d };
 }

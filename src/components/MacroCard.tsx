@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import { MACRO_ROWS, gramsPer100Kcal, kcalFromGrams, splitKcal } from '../core/macros';
 import { STR } from '../strings';
 
@@ -20,7 +20,7 @@ type SplitKey = (typeof SPLITS)[number]['key'];
  * Bảng đối chất dinh dưỡng: 1 g mỗi chất đốt ra bao nhiêu calo,
  * kèm quy đổi ngược và cách chia calo mục tiêu thành số gam.
  */
-export default function MacroCard({ targetKcal }: Props) {
+function MacroCard({ targetKcal }: Props) {
   const [grams, setGrams] = useState('100');
   const [splitKey, setSplitKey] = useState<SplitKey>('cut');
 
@@ -110,3 +110,6 @@ export default function MacroCard({ targetKcal }: Props) {
     </section>
   );
 }
+
+/** memo: chỉ vẽ lại khi props đổi. */
+export default memo(MacroCard);

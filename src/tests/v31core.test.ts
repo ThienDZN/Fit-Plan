@@ -46,18 +46,36 @@ describe('streak', () => {
     expect(streakOf(s, '2026-11-09')).toEqual({ current: 3, best: 3, next: 7 });
   });
 
-  it('ngày nghỉ làm đứt chuỗi nhưng giữ kỷ lục', () => {
+  it('chuỗi đếm số ngày liên tiếp trên lịch: ngày nghỉ đã chốt cũng tính', () => {
     const s = withDays({
       '2026-11-01': trained(),
       '2026-11-02': trained(),
-      '2026-11-03': trained(),
-      '2026-11-04': trained(),
+      '2026-11-03': rested(),
+      '2026-11-04': rested(),
       '2026-11-05': rested(),
       '2026-11-06': trained(),
     });
-    const r = streakOf(s, '2026-11-06');
+    expect(streakOf(s, '2026-11-06')).toEqual({ current: 6, best: 6, next: 7 });
+    expect(streakOf(s, '2026-11-04').current).toBe(4);
+  });
+
+  it('chỉ chốt nhiệm vụ ngày (chưa chốt buổi tập) cũng tính vào chuỗi', () => {
+    const s = withDays({
+      '2026-11-01': trained(),
+      '2026-11-02': { ...trained(), work: false, res: 'fail' },
+    });
+    expect(streakOf(s, '2026-11-02').current).toBe(2);
+  });
+
+  it('ngày bỏ trống vẫn làm đứt chuỗi', () => {
+    const s = withDays({
+      '2026-11-01': trained(),
+      '2026-11-02': trained(),
+      '2026-11-04': trained(),
+    });
+    const r = streakOf(s, '2026-11-04');
     expect(r.current).toBe(1);
-    expect(r.best).toBe(4);
+    expect(r.best).toBe(2);
   });
 
   it('tóm tắt tuần trước so với tuần trước nữa', () => {

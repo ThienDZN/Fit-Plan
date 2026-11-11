@@ -19,3 +19,7 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Plugin nhạc tập trong app: Capacitor gọi method qua reflection (@PluginMethod, @ActivityCallback).
+-keep class com.thien.fitplan.MusicPlugin { *; }
+-keep class com.thien.fitplan.MusicService { *; }

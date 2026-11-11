@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { sfx } from '../audio/sfx';
 import { evolution, type Evolution } from '../core/mascot';
 import { makeDrill, type ChoiceQuestion } from '../core/quiz';
 import {
@@ -17,6 +18,9 @@ import { useBackHandler } from '../hooks/useBackHandler';
 import { openExternal } from '../native/device';
 import { STR } from '../strings';
 import MascotForm from './MascotForm';
+import MascotViewer from './MascotViewer';
+import SkinPicker from './SkinPicker';
+import { SkinContext } from './cosmetics';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
@@ -311,19 +315,6 @@ function ReadingTest({
 
 /** Level đang mở phần học từ vựng, nhớ qua lần mở app sau. */
 const OPEN_KEY = 'fitplan.readingOpen';
-const canSpeak = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-function speak(text: string) {
-  try {
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-US';
-    u.rate = 0.9;
-    window.speechSynthesis.cancel();
-    window.speechSynthesis.speak(u);
-  } catch {
-    // Máy không có giọng đọc tiếng Anh.
-  }
-}
 
 /** Danh sách level The Hacker News + phần học từ vựng của level đang chọn. */
 function ReadingHub({
@@ -331,12 +322,15 @@ function ReadingHub({
   savedWords,
   onSave,
   onSaveWords,
+  onToggleWord,
   onPassed,
 }: {
   progress: Record<string, ReadingProgress>;
   savedWords: Set<string>;
   onSave: (topicId: string, score: number, total: number) => void;
   onSaveWords: (vocab: ReadingVocab[]) => void;
+  /** Bấm "Học": chuyển từ vào sổ từ vựng để ôn (biến khỏi danh sách bài). */
+  onToggleWord: (v: ReadingVocab) => void;
   onPassed: (vocab: ReadingVocab[]) => void;
 }) {
   const [topics, setTopics] = useState<ReadingTopic[] | null>(null);
@@ -448,8 +442,9 @@ function ReadingHub({
         <section className="reading-vocab" aria-label={STR.reading.learnHead(selected.vocab.length)}>
           <h3>{STR.reading.learnHead(selected.vocab.length)}</h3>
           <p className="muted">{STR.reading.learnHint}</p>
+          {unsaved.length === 0 && <p className="rv-done">{STR.reading.allLearned}</p>}
           <ul>
-            {selected.vocab.map((v) => (
+            {unsaved.map((v) => (
               <li key={v.en}>
                 <div className="rv-word">
                   <strong>{v.form && v.form !== v.en ? `${v.en} (${v.form})` : v.en}</strong>
@@ -457,29 +452,17 @@ function ReadingHub({
                   <i>{v.pos}</i>
                 </div>
                 <span className="rv-vi">{v.vi}</span>
-                {canSpeak && (
-                  <button
-                    type="button"
-                    className="rv-speak"
-                    onClick={() => speak(v.form ?? v.en)}
-                    aria-label={`${STR.reading.speak}: ${v.en}`}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      width="18"
-                      height="18"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.8"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      aria-hidden="true"
-                    >
-                      <path d="M11 5 6 9H3v6h3l5 4z" />
-                      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-                    </svg>
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="rv-learn"
+                  onClick={() => {
+                    sfx('confirm');
+                    onToggleWord(v);
+                  }}
+                  aria-label={`${STR.reading.learn}: ${v.en}`}
+                >
+                  {STR.reading.learn}
+                </button>
               </li>
             ))}
           </ul>
@@ -563,11 +546,56 @@ function ReadingHub({
 }
 
 /** Thẻ tiến hóa Nhãn Thần: dạng hiện tại, nguyên liệu và nút Nâng cấp. */
-function EvolveCard({ evo, mastered, onEvolve }: { evo: Evolution; mastered: number; onEvolve: () => void }) {
+interface SkinProps {
+  /** Skin đã sở hữu. */
+  ownedSkins: readonly string[];
+  /** Mặc skin `id`; null = dáng gốc. */
+  onPickSkin: (id: string | null) => void;
+}
+
+function EvolveCard({
+  evo,
+  mastered,
+  onEvolve,
+  ownedSkins,
+  onPickSkin,
+}: { evo: Evolution; mastered: number; onEvolve: () => void } & SkinProps) {
+  const skin = useContext(SkinContext);
+  const [viewing, setViewing] = useState(false);
+  const [picking, setPicking] = useState(false);
   return (
     <div className="evo-card">
+      {viewing && (
+        <MascotViewer
+          stage={evo.index}
+          skin={skin}
+          title={evo.stage.name}
+          subtitle={`${STR.viewer.current}: ${skin ? (STR.shop.items[skin]?.name ?? skin) : STR.viewer.defaultSkin}`}
+          onClose={() => setViewing(false)}
+        />
+      )}
+      {picking && (
+        <SkinPicker
+          stage={evo.index}
+          owned={ownedSkins}
+          equipped={skin}
+          onPick={onPickSkin}
+          onClose={() => setPicking(false)}
+        />
+      )}
       <div className="evo-hero">
-        <MascotForm stage={evo.index} size={132} />
+        <button
+          type="button"
+          className="evo-view"
+          onClick={() => {
+            sfx('open');
+            setViewing(true);
+          }}
+          aria-label={STR.viewer.tapToView}
+          title={STR.viewer.tapToView}
+        >
+          <MascotForm stage={evo.index} size={132} />
+        </button>
         <div className="evo-info">
           <span className="streak-label">{STR.evolve.title}</span>
           <strong>{evo.stage.name}</strong>
@@ -584,6 +612,17 @@ function EvolveCard({ evo, mastered, onEvolve }: { evo: Evolution; mastered: num
           </span>
         </div>
       </div>
+      <button
+        type="button"
+        className="btn btn-ghost evo-skin-btn"
+        onClick={() => {
+          sfx('open');
+          setPicking(true);
+        }}
+      >
+        {STR.skinPicker.open}
+        <small>{skin ? (STR.shop.items[skin]?.name ?? skin) : STR.viewer.defaultSkin}</small>
+      </button>
       {evo.next && (
         <button
           type="button"
@@ -737,16 +776,16 @@ function VocabBook({
   mastered,
   evo,
   onEvolve,
-  onDelete,
   onMastered,
+  ownedSkins,
+  onPickSkin,
 }: {
   words: VocabWord[];
   mastered: Record<string, number>;
   evo: Evolution;
   onEvolve: () => void;
-  onDelete: (id: string) => void;
   onMastered: (words: string[]) => void;
-}) {
+} & SkinProps) {
   const [sort, setSort] = useState<'date' | 'alpha'>('date');
   const [drilling, setDrilling] = useState(false);
   const masteredSet = useMemo(() => new Set(Object.keys(mastered)), [mastered]);
@@ -759,7 +798,13 @@ function VocabBook({
 
   return (
     <section className="card">
-      <EvolveCard evo={evo} mastered={masteredSet.size} onEvolve={onEvolve} />
+      <EvolveCard
+        evo={evo}
+        mastered={masteredSet.size}
+        onEvolve={onEvolve}
+        ownedSkins={ownedSkins}
+        onPickSkin={onPickSkin}
+      />
       <button
         type="button"
         className="btn btn-primary toeic-practice"
@@ -821,14 +866,6 @@ function VocabBook({
                   )}
                   <span className="word-vi">{w.vi}</span>
                 </div>
-                <button
-                  type="button"
-                  className="btn btn-icon"
-                  aria-label={`${STR.toeic.delete} ${w.en}`}
-                  onClick={() => onDelete(w.id)}
-                >
-                  ×
-                </button>
               </li>
             );
           })}
@@ -848,10 +885,12 @@ interface Props {
   onDelete: (id: string) => void;
   onSeed: (words: VocabWord[]) => void;
   onSaveReading: (topicId: string, score: number, total: number) => void;
+  ownedSkins: readonly string[];
+  onPickSkin: (id: string | null) => void;
 }
 
 /** Tab TOEIC: bài đọc The Hacker News theo level và sổ từ vựng. */
-export default function ToeicScreen({
+function ToeicScreen({
   words,
   reading,
   mastered,
@@ -861,6 +900,8 @@ export default function ToeicScreen({
   onDelete,
   onSeed,
   onSaveReading,
+  ownedSkins,
+  onPickSkin,
 }: Props) {
   const [section, setSection] = useState<'reading' | 'vocab'>('reading');
   const saved = useMemo(() => new Set(words.map((w) => w.en.toLowerCase())), [words]);
@@ -907,6 +948,11 @@ export default function ToeicScreen({
           savedWords={saved}
           onSave={onSaveReading}
           onSaveWords={saveWords}
+          onToggleWord={(v) => {
+            const hit = words.find((w) => w.en.toLowerCase() === v.en.toLowerCase());
+            if (hit) onDelete(hit.id);
+            else saveWords([v]);
+          }}
           onPassed={(vocab) => {
             // Pass cả bài: lưu từ vào sổ và tính luôn là đã test đúng.
             saveWords(vocab);
@@ -919,10 +965,14 @@ export default function ToeicScreen({
           mastered={mastered}
           evo={evo}
           onEvolve={onEvolve}
-          onDelete={onDelete}
           onMastered={onMastered}
+          ownedSkins={ownedSkins}
+          onPickSkin={onPickSkin}
         />
       )}
     </>
   );
 }
+
+/** memo: tab TOEIC không vẽ lại khi gõ số liệu ở tab Gym. */
+export default memo(ToeicScreen);

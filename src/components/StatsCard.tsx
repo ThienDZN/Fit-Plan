@@ -13,6 +13,7 @@ import {
   type StatsRange,
   type TrendKind,
 } from '../core/stats';
+import { taskImpact } from '../core/summary';
 import type { Store } from '../core/types';
 import { STR } from '../strings';
 import BodyShapeCard from './BodyShapeCard';
@@ -169,6 +170,12 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
   const plan = input ? energyPlan(input, DEFAULTS.def) : null;
   const planned = plan?.kgPerWeek ?? 0;
   const trend = useMemo(() => trendOf(store.weights, planned), [store.weights, planned]);
+
+  const impact = useMemo(
+    () => taskImpact(store, todayKey, range === 'week' ? 7 : 30),
+    [store, todayKey, range],
+  );
+  const fmtKg = (v: number) => `${v > 0 ? '+' : ''}${v} kg`;
 
   const goal = store.settings.goal;
   const toGo = weight.current != null ? Math.round((weight.current - goal) * 10) / 10 : null;
@@ -327,6 +334,58 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
           )}
         </>
       )}
+
+      {/* Nhiệm vụ hệ thống -> cân nặng: thâm hụt thực tế từ calo ăn, so với cân thật */}
+      <section className="starbox task-impact">
+        <div className="starbox-head">
+          <h3 className="starbox-title">{STR.stats.impactTitle}</h3>
+          <span className="starbox-scale">{STR.stats.impactRange(impact.days)}</span>
+        </div>
+        {impact.logged === 0 && impact.avgSteps === 0 ? (
+          <p className="muted task-impact-empty">{STR.stats.impactEmpty}</p>
+        ) : (
+          <>
+            <div className="task-impact-grid">
+              <span>
+                {STR.stats.impactPassed}
+                <strong>
+                  {impact.passed}/{impact.logged}
+                </strong>
+              </span>
+              <span>
+                {STR.stats.impactDeficit}
+                <strong className={impact.deficit >= 0 ? 'down' : 'up'}>
+                  {impact.deficit > 0 ? '−' : impact.deficit < 0 ? '+' : ''}
+                  {Math.abs(impact.deficit).toLocaleString('vi-VN')} kcal
+                </strong>
+              </span>
+              <span>
+                {STR.stats.impactExpected}
+                <strong className={impact.expectedKg <= 0 ? 'down' : 'up'}>{fmtKg(impact.expectedKg)}</strong>
+              </span>
+              <span>
+                {STR.stats.impactActual}
+                <strong className={impact.actualKg == null ? '' : impact.actualKg <= 0 ? 'down' : 'up'}>
+                  {impact.actualKg == null ? '—' : fmtKg(impact.actualKg)}
+                </strong>
+              </span>
+              <span>
+                {STR.stats.impactSteps}
+                <strong>{impact.avgSteps.toLocaleString('vi-VN')}</strong>
+              </span>
+              <span>
+                {STR.stats.impactStepDays(impact.stepGoal)}
+                <strong>
+                  {impact.stepDays}/{impact.days}
+                </strong>
+              </span>
+            </div>
+            <p className="muted task-impact-note">
+              {STR.stats.impactNote(impact.expectedKg, impact.actualKg)}
+            </p>
+          </>
+        )}
+      </section>
 
       <BodyShapeCard checks={store.bodyChecks} heightCm={store.settings.heightCm} />
 

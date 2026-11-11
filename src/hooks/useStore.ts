@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { evolution } from '../core/mascot';
 import { nextProgress } from '../core/reading';
+import { buy, canBuy, claimStreak, rescueStreak, spendTicket, toggleEquip, type BuyBlock } from '../core/shop';
 import type { BodyCheck, BodyGoal, Day, Measurement, Settings, Store, VocabWord } from '../core/types';
+import { applyProfile, type ProfileInput } from '../core/profile';
 import { createDay } from '../storage/seed';
 import { clearStore, emptyStore, loadStore, migrate, saveStore } from '../storage/storage';
 
@@ -26,6 +28,18 @@ export interface StoreApi {
   markMastered: (words: string[]) => void;
   /** Tiến hóa Nhãn Thần lên dạng kế tiếp nếu đủ nguyên liệu; trả về dạng mới hoặc null. */
   evolveMascot: () => number | null;
+  /** Mua một món trong shop; trả về lý do không mua được, hoặc null nếu đã mua. */
+  buyItem: (id: string, dateKey: string) => BuyBlock | null;
+  /** Bật/tắt món đã sở hữu. */
+  equipItem: (id: string, on: boolean) => void;
+  /** Dùng một vé cập nhật Tình trạng cơ thể. */
+  spendBodyTicket: () => void;
+  /** Dùng vé cứu chuỗi cho ngày vừa làm đứt chuỗi. */
+  applyStreakSave: (dateKey: string) => void;
+  /** Nhận thưởng chuỗi của ngày `dateKey` (mỗi ngày một lần). */
+  claimStreakBonus: (dateKey: string) => void;
+  /** Lưu thông tin cơ thể ban đầu (màn nhập bắt buộc khi chưa có thông tin). */
+  saveProfile: (p: ProfileInput) => void;
   clearAll: () => void;
   importJson: (raw: unknown) => void;
 }
@@ -125,6 +139,45 @@ export function useStore(): StoreApi {
     return next;
   }, [store.mascotStage, store.mastered]);
 
+  const buyItem = useCallback(
+    (id: string, dateKey: string): BuyBlock | null => {
+      const block = canBuy(store, id, dateKey);
+      if (block) return block;
+      setStore((s) => (canBuy(s, id, dateKey) ? s : { ...s, shop: buy(s.shop, id, dateKey, Date.now()) }));
+      return null;
+    },
+    [store],
+  );
+
+  const equipItem = useCallback((id: string, on: boolean) => {
+    setStore((s) => ({ ...s, shop: toggleEquip(s.shop, id, on) }));
+  }, []);
+
+  const spendBodyTicket = useCallback(() => {
+    setStore((s) => {
+      const shop = spendTicket(s.shop);
+      return shop ? { ...s, shop } : s;
+    });
+  }, []);
+
+  const applyStreakSave = useCallback((dateKey: string) => {
+    setStore((s) => {
+      const shop = rescueStreak(s.shop, dateKey);
+      return shop ? { ...s, shop } : s;
+    });
+  }, []);
+
+  const claimStreakBonus = useCallback((dateKey: string) => {
+    setStore((s) => {
+      const shop = claimStreak(s, dateKey);
+      return shop ? { ...s, shop } : s;
+    });
+  }, []);
+
+  const saveProfile = useCallback((p: ProfileInput) => {
+    setStore((s) => applyProfile(s, p));
+  }, []);
+
   const clearAll = useCallback(() => {
     clearStore();
     setStore(emptyStore());
@@ -149,6 +202,12 @@ export function useStore(): StoreApi {
     saveReading,
     markMastered,
     evolveMascot,
+    buyItem,
+    equipItem,
+    spendBodyTicket,
+    applyStreakSave,
+    claimStreakBonus,
+    saveProfile,
     clearAll,
     importJson,
   };

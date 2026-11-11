@@ -18,6 +18,8 @@ export interface Day {
   prot: number; // g
   res: Result; // null = chưa báo cáo
   reason: string; // lý do nghỉ
+  /** Số bước chân trong ngày (nhiệm vụ hệ thống). Dữ liệu cũ không có -> không chấm mục này. */
+  steps?: number;
   ss: Session[]; // ss[0] là buổi chính, còn lại là buổi thêm
 }
 
@@ -29,6 +31,8 @@ export interface Settings {
   goal: number;
   sug: number;
   protMin: number;
+  /** Mục tiêu bước chân mỗi ngày, mặc định DEFAULTS.stepGoal. */
+  stepGoal?: number;
   heightCm?: number;
   age?: number;
   gender?: Gender; // mặc định nam nếu chưa chọn
@@ -45,6 +49,38 @@ export interface Settings {
   aiBaseUrl?: string;
   /** Tên model gửi kèm khi gọi API. */
   aiModel?: string;
+  /** Âm thanh của app (mặc định bật). */
+  sound?: boolean;
+}
+
+/** Một lần mua trong shop. */
+export interface Purchase {
+  id: string;
+  price: number;
+  /** Ngày mua 'YYYY-MM-DD'. */
+  date: string;
+  ts: number;
+}
+
+/** Shop tinh thạch: đã mua gì, đang dùng gì, còn bao nhiêu vé. */
+export interface ShopState {
+  purchases: Purchase[];
+  /** Món dùng lâu dài đã sở hữu (âm thanh, hiệu ứng, skin). */
+  owned: string[];
+  equipped: { voice?: string; skin?: string; effects: string[] };
+  /** Vé cập nhật Tình trạng cơ thể chưa dùng. */
+  tickets: number;
+  /** Vé cứu chuỗi chưa dùng (giữ tối đa 1). */
+  streakTickets: number;
+  /** Các ngày đã dùng vé cứu chuỗi: không cộng chuỗi nhưng cũng không làm đứt. */
+  streakSaves: string[];
+  /** Thưởng chuỗi đã nhận theo ngày: 'YYYY-MM-DD' -> số tinh thạch. */
+  streakClaims: Record<string, number>;
+  /**
+   * Tinh thạch kiếm theo luật cũ (trước bản 4.0), chốt cứng lúc nâng cấp để
+   * số dư không đổi. Các ngày từ `until` trở đi tính theo luật mới.
+   */
+  legacy: { until: string; crystals: number };
 }
 
 export type ToeicSkill = 'listening' | 'reading';
@@ -133,6 +169,8 @@ export interface Store {
   mastered: Record<string, number>;
   /** Dạng tiến hóa hiện tại của Nhãn Thần (chỉ số trong MASCOT_STAGES). */
   mascotStage: number;
+  /** Shop tinh thạch không gian. */
+  shop: ShopState;
 }
 
 /** Một từ cần học trong bài đọc. `form` là dạng xuất hiện trong bài nếu khác từ gốc. */

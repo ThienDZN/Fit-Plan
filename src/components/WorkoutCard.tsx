@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ACTIVITIES, DURATION_MAX, DURATION_MIN, DURATION_STEP, INTENSITIES } from '../config';
+import { sfx } from '../audio/sfx';
 import { plan, sessionKcal } from '../core/formulas';
 import type { Day, Intensity, Session } from '../core/types';
 import { useBackHandler } from '../hooks/useBackHandler';
@@ -15,7 +16,14 @@ interface Props {
   prevWeight?: (activityId: number) => number | null;
   onChange: (day: Day) => void;
 }
-const ACTIVITY_OPTIONS = ACTIVITIES.map((a) => ({ value: a.id, label: a.name }));
+const ACTIVITY_OPTIONS = ACTIVITIES.filter((a) => !a.hidden).map((a) => ({ value: a.id, label: a.name }));
+
+/** Bài đã ẩn (vd. "Đi bộ 6000 bước" cũ) vẫn hiện nếu buổi này đang dùng, để dữ liệu cũ không bị đổi. */
+function activityOptions(current: number) {
+  if (ACTIVITY_OPTIONS.some((o) => o.value === current)) return ACTIVITY_OPTIONS;
+  const a = ACTIVITIES.find((x) => x.id === current);
+  return a ? [...ACTIVITY_OPTIONS, { value: a.id, label: a.name }] : ACTIVITY_OPTIONS;
+}
 
 const INTENSITY_OPTIONS = INTENSITIES.map((i) => ({ value: i.lv, label: i.name }));
 
@@ -91,7 +99,7 @@ function SessionRow({
         <ScrollWheel
           label="Bài tập"
           value={session.a}
-          options={ACTIVITY_OPTIONS}
+          options={activityOptions(session.a)}
           icon={(id) => <ActivityIcon icon={ACTIVITIES[id]?.icon ?? 'rest'} size={18} />}
           onChange={(v) => onChange({ a: v })}
         />
@@ -129,7 +137,7 @@ function SessionRow({
   );
 }
 
-/** Hộp thoại xác nhận ngày nghỉ — Nhãn Thần bắt nhận mình là kẻ thất bại. */
+/** Hộp thoại "Chấp nhận thất bại" cho ngày nghỉ — Nhãn Thần bắt nhận mình là kẻ thất bại. */
 function ShameDialog({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   const yesRef = useRef<HTMLButtonElement>(null);
   useBackHandler(true, onNo);
@@ -217,6 +225,7 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
     onChange({ ...day, work: true });
     setEditing(false);
     setFx('sweep');
+    sfx('confirm');
     vibrate(25);
   };
 
@@ -225,6 +234,7 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
     onChange({ ...day, work: true, reason: STR.rest.confessed });
     setEditing(false);
     setFx('glitch');
+    sfx('fail');
     vibrate([60, 40, 60, 40, 120]);
   };
 
@@ -319,7 +329,7 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
         <div className="task-locked">
           <span className="task-locked-text">
             <strong>
-              {STR.workout.locked} · {isRest ? STR.workout.restDay : STR.workout.ok}
+              {isRest ? STR.rest.locked : `${STR.workout.locked} · ${STR.workout.ok}`}
             </strong>
             <em>{STR.workout.lockedHint}</em>
           </span>
@@ -334,8 +344,12 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
               {STR.workout.cancel}
             </button>
           )}
-          <button type="button" className="btn btn-primary" onClick={confirm}>
-            {STR.workout.confirm}
+          <button
+            type="button"
+            className={`btn ${isRest ? 'btn-danger' : 'btn-primary'}`}
+            onClick={confirm}
+          >
+            {isRest ? STR.rest.confirm : STR.workout.confirm}
           </button>
         </div>
       )}

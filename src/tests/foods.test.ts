@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { ALL_FOODS, FOOD_GROUPS, macrosFor, normalize, searchFoods } from '../data/foods';
 
 describe('bảng thành phần thực phẩm', () => {
-  it('có đủ 8 nhóm và mỗi nhóm đều có món', () => {
-    expect(FOOD_GROUPS).toHaveLength(8);
+  it('có đủ 9 nhóm, mỗi nhóm đều có món và tổng hơn 200 món', () => {
+    expect(FOOD_GROUPS).toHaveLength(9);
+    expect(ALL_FOODS.length).toBeGreaterThan(200);
     for (const g of FOOD_GROUPS) {
       expect(g.foods.length).toBeGreaterThan(0);
     }
@@ -28,6 +29,9 @@ describe('bảng thành phần thực phẩm', () => {
       'Nho',
       'Dưa hấu',
       'Xoài',
+      'Phở bò',
+      'Bánh mì thịt',
+      'Bắp cải',
     ]) {
       expect(names).toContain(must);
     }

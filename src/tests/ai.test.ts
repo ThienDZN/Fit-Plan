@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { AiError, askAi, endpointOf, isTransient, normalizeBase, normalizeKey } from '../native/ai';
+import { AiError, askAi, endpointOf, isTransient, normalizeBase, normalizeKey, trimCut } from '../native/ai';
 
 describe('làm sạch key và URL', () => {
   it('bỏ khoảng trắng, xuống dòng, dấu nháy, "Bearer", "API key:"', () => {
@@ -22,6 +22,26 @@ describe('làm sạch key và URL', () => {
     expect(isTransient(new AiError('quota', 429, 'rate limit'))).toBe(true);
     expect(isTransient(new AiError('key', 401, ''))).toBe(false);
     expect(isTransient(new AiError('model', 403, 'model not subscribed'))).toBe(false);
+  });
+});
+
+describe('câu trả lời bị cắt vì chạm trần token', () => {
+  it('bỏ đoạn dở sau dấu kết câu cuối', () => {
+    expect(trimCut('Tao thấy rồi. Mày tập 3.5 buổi rồi đấy! Còn chuyện kia thì mày ph')).toBe(
+      'Tao thấy rồi. Mày tập 3.5 buổi rồi đấy!',
+    );
+  });
+
+  it('không có dấu kết câu thì thêm dấu ba chấm', () => {
+    expect(trimCut('Tao đang nghĩ về chuyện mày nói, ')).toBe('Tao đang nghĩ về chuyện mày nói…');
+  });
+
+  it('askAi dùng trimCut khi finish_reason là length', async () => {
+    const body = { choices: [{ message: { content: 'Câu một xong. Câu hai đang d' }, finish_reason: 'length' }] };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status: 200 })));
+    vi.stubGlobal('window', { setTimeout, clearTimeout });
+    await expect(askAi({ baseUrl: 'api.vilao.ai', model: 'm', key: 'k' }, [])).resolves.toBe('Câu một xong.');
+    vi.unstubAllGlobals();
   });
 });
 

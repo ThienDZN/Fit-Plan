@@ -1,7 +1,7 @@
 import { DEFAULTS } from '../config';
 import { addDays, mondayOf, monthKey, parseDateKey } from './dates';
 import { checkedInMonth, recommendedKcal } from './bodyCheck';
-import { burn, nearestWeight, out, plan } from './formulas';
+import { burn, nearestWeight, out, plan, stepGoalOf } from './formulas';
 import type { Day, Store } from './types';
 import { weightAdvice, type WeightAdvice } from './weight';
 
@@ -175,34 +175,102 @@ export interface Streak {
   next: number | null;
 }
 
+/** Ngày được tính vào chuỗi: đã chốt buổi tập/nghỉ hoặc đã chốt nhiệm vụ ngày. */
+export function streakDay(day: Day | undefined): boolean {
+  return dayKind(day) !== 'none' || day?.res != null;
+}
+
 /**
- * Chuỗi ngày tập liên tiếp tính tới `todayKey`. Hôm nay chưa chốt thì
- * chuỗi tính tới hôm qua, để sáng mở app không thấy chuỗi về 0.
+ * Chuỗi = số ngày liên tiếp trên lịch có chốt (streakDay), tính tới `todayKey`.
+ * Hôm nay chưa chốt thì chuỗi tính tới hôm qua, để sáng mở app không thấy về 0.
+ * Ngày bỏ trống làm đứt chuỗi; ngày đã dùng vé cứu thì giữ chuỗi nhưng không cộng.
  */
 export function streakOf(store: Store, todayKey: string): Streak {
-  let cursor = dayKind(store.days[todayKey]) === 'none' ? addDays(todayKey, -1) : todayKey;
+  const saved = new Set(store.shop?.streakSaves ?? []);
+  let cursor = streakDay(store.days[todayKey]) ? todayKey : addDays(todayKey, -1);
   let current = 0;
-  while (dayKind(store.days[cursor]) === 'train') {
-    current++;
+  for (;;) {
+    if (saved.has(cursor)) {
+      // Ngày đã dùng vé cứu chuỗi: đi tiếp qua nó.
+    } else if (streakDay(store.days[cursor])) {
+      current++;
+    } else {
+      break;
+    }
     cursor = addDays(cursor, -1);
   }
 
   let best = 0;
-  let run = 0;
-  let prev: string | null = null;
-  for (const key of Object.keys(store.days).sort()) {
-    if (key > todayKey) break;
-    if (dayKind(store.days[key]) === 'train') {
-      run = prev != null && addDays(prev, 1) === key ? run + 1 : 1;
-      prev = key;
-      best = Math.max(best, run);
-    } else {
-      run = 0;
-      prev = null;
+  const keys = Object.keys(store.days).filter((k) => k <= todayKey).sort();
+  if (keys.length > 0) {
+    let run = 0;
+    for (let key = keys[0]; key <= todayKey; key = addDays(key, 1)) {
+      if (saved.has(key)) continue;
+      if (streakDay(store.days[key])) {
+        run++;
+        best = Math.max(best, run);
+      } else {
+        run = 0;
+      }
     }
   }
   best = Math.max(best, current);
   return { current, best, next: STREAK_MILESTONES.find((m) => m > current) ?? null };
+}
+
+/** Thưởng chuỗi nhận mỗi ngày: chuỗi 10 → +1, …, chuỗi 50 trở lên → +5. */
+export function streakBonus(run: number): number {
+  return Math.min(5, Math.floor(run / 10));
+}
+
+/** Thưởng chuỗi hôm nay còn nhận được (0 nếu chưa đủ chuỗi hoặc đã nhận). */
+export function streakClaimable(store: Store, todayKey: string): number {
+  if (store.shop?.streakClaims?.[todayKey] != null) return 0;
+  return streakBonus(streakOf(store, todayKey).current);
+}
+
+/**
+ * Thưởng chuỗi theo luật cũ (trước bản 4.0): tự cộng mỗi ngày tập, nghỉ tối
+ * đa 2 ngày liền. Chỉ dùng để chốt số dư lúc nâng cấp, chỉ tính các ngày < `before`.
+ */
+export function legacyStreakCrystals(store: Store, before: string): number {
+  const keys = Object.keys(store.days).filter((k) => k < before).sort();
+  if (keys.length === 0) return 0;
+  const saved = new Set(store.shop?.streakSaves ?? []);
+  const last = keys[keys.length - 1];
+  let run = 0;
+  let restRun = 0;
+  let total = 0;
+  for (let key = keys[0]; key <= last; key = addDays(key, 1)) {
+    const kind = dayKind(store.days[key]);
+    if (saved.has(key)) continue;
+    if (kind === 'train') {
+      run++;
+      restRun = 0;
+      total += streakBonus(run);
+    } else if (kind === 'rest' && ++restRun <= 2) {
+      // giữ chuỗi
+    } else {
+      run = 0;
+      restRun = 0;
+    }
+  }
+  return total;
+}
+
+/**
+ * Ngày vừa làm đứt chuỗi mà còn cứu được bằng vé (trong 2 ngày gần đây và
+ * cứu xong chuỗi dài hơn). Không có thì null.
+ */
+export function rescuableDay(store: Store, todayKey: string): string | null {
+  const saved = new Set(store.shop?.streakSaves ?? []);
+  let cursor = streakDay(store.days[todayKey]) ? todayKey : addDays(todayKey, -1);
+  while (saved.has(cursor) || streakDay(store.days[cursor])) cursor = addDays(cursor, -1);
+  if (cursor < addDays(todayKey, -2)) return null;
+  const now = streakOf(store, todayKey).current;
+  const shop = store.shop ?? { streakSaves: [] };
+  const after = streakOf({ ...store, shop: { ...shop, streakSaves: [...saved, cursor] } } as Store, todayKey).current;
+  return after > now ? cursor : null;
 }
 
 export interface WeekTally {
@@ -249,5 +317,72 @@ export function lastWeekRecap(store: Store, todayKey: string): WeekRecap {
     ...tally,
     trainedBefore: weekTally(store, before).trained,
     weightDelta: w != null && wBefore != null ? Math.round((w - wBefore) * 10) / 10 : null,
+  };
+}
+
+/** Nhiệm vụ hệ thống trong N ngày gần nhất và tác động lên cân nặng. */
+export interface TaskImpact {
+  days: number;
+  /** Ngày đã chốt Nhiệm vụ hệ thống (có calo ăn). */
+  logged: number;
+  /** Ngày đạt nhiệm vụ. */
+  passed: number;
+  /** Tổng thâm hụt thực tế (tiêu hao − ăn vào) của các ngày đã chốt, kcal; âm = dư calo. */
+  deficit: number;
+  /** Cân nặng dự kiến thay đổi theo thâm hụt đó, kg (âm = giảm). */
+  expectedKg: number;
+  /** Cân thực tế thay đổi trong cùng khoảng (từ cân tuần), null nếu chưa đủ 2 lần cân. */
+  actualKg: number | null;
+  /** Bước chân trung bình của những ngày có nhập bước. */
+  avgSteps: number;
+  /** Số ngày đạt mục tiêu bước chân. */
+  stepDays: number;
+  stepGoal: number;
+}
+
+export function taskImpact(store: Store, todayKey: string, days: number): TaskImpact {
+  const startKey = addDays(todayKey, -(days - 1));
+  const stepGoal = stepGoalOf(store.settings);
+  let logged = 0;
+  let passed = 0;
+  let deficit = 0;
+  let stepSum = 0;
+  let stepCount = 0;
+  let stepDays = 0;
+  for (let i = 0; i < days; i++) {
+    const key = addDays(startKey, i);
+    const day = store.days[key];
+    if (!day) continue;
+    if (day.res != null && day.eat > 0) {
+      logged++;
+      if (day.res === 'ok') passed++;
+      deficit += out(day, kgForDay(store, key), store.settings, baseKcalFor(store, key)) - day.eat;
+    }
+    if (day.steps != null && day.steps > 0) {
+      stepSum += day.steps;
+      stepCount++;
+      if (day.steps >= stepGoal) stepDays++;
+    }
+  }
+
+  // Cân tuần nằm trong khoảng (tính cả tuần chứa ngày đầu).
+  const weekKeys = Object.keys(store.weights)
+    .filter((k) => k >= mondayOf(startKey) && k <= todayKey)
+    .sort();
+  const actualKg =
+    weekKeys.length >= 2
+      ? Math.round((store.weights[weekKeys[weekKeys.length - 1]] - store.weights[weekKeys[0]]) * 10) / 10
+      : null;
+
+  return {
+    days,
+    logged,
+    passed,
+    deficit: Math.round(deficit),
+    expectedKg: -Math.round((deficit / DEFAULTS.kcalPerKg) * 100) / 100,
+    actualKg,
+    avgSteps: stepCount ? Math.round(stepSum / stepCount) : 0,
+    stepDays,
+    stepGoal,
   };
 }

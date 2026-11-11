@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { MASCOT_STAGES, type MascotSkill } from '../core/mascot';
 import {
@@ -10,13 +10,18 @@ import {
 } from '../core/oracle';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { AiError, askAi, isTransient, DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, systemPrompt, type ChatMessage } from '../native/ai';
+import { awakenSound, voiceBlip } from '../audio/sfx';
 import { STR } from '../strings';
 import MascotForm from './MascotForm';
 
 interface Msg {
+  id: number;
   from: 'me' | 'oracle';
   text: string;
 }
+
+let nextMsgId = 1;
+const mkMsg = (from: Msg['from'], text: string): Msg => ({ id: nextMsgId++, from, text });
 
 /** Số tin gần nhất gửi kèm cho AI để giữ mạch hội thoại. */
 const AI_CONTEXT = 12;
@@ -72,64 +77,135 @@ const CHIP_ORDER: (keyof typeof STR.oracle.chips)[] = [
 
 const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+/** Tách câu thành từng token (từ hoặc khoảng trắng) để hiện dần theo từ. */
+function tokenize(text: string): string[] {
+  return text.match(/\s+|\S+/g) ?? [];
+}
+
 /** Nhịp gõ không đều cho bí ẩn: dừng lâu hơn sau dấu câu. */
-function delayAfter(ch: string): number {
-  if ('.!?…'.includes(ch)) return 260 + Math.random() * 160;
-  if (',;:—\n'.includes(ch)) return 140 + Math.random() * 80;
-  return 28 + Math.random() * 46;
+function delayAfter(word: string): number {
+  const last = word.slice(-1);
+  if ('.!?…'.includes(last)) return 240 + Math.random() * 140;
+  if (',;:—'.includes(last)) return 130 + Math.random() * 70;
+  return 45 + Math.min(word.length, 8) * 9 + Math.random() * 40;
+}
+
+/** Câu dài thì gõ nhanh hơn để cả câu hiện trong khoảng 4 giây. */
+function speedFor(words: number): number {
+  return words > 40 ? 40 / words : 1;
 }
 
 /**
- * Gõ từng chữ một; mỗi chữ hiện ra nhấp nhô (rơi xuống, nảy nhẹ, mờ dần
- * thành rõ). Gõ xong gọi `onDone`.
+ * Hiện câu trả lời theo từng từ; mỗi từ mới hiện ra nhấp nhô. Chỉ từ
+ * vừa hiện mới có animation, phần đã hiện là chữ thường, nên câu dài
+ * không làm chậm máy. Gõ xong gọi `onDone`.
  */
 function Typewriter({ text, onTick, onDone }: { text: string; onTick?: () => void; onDone?: () => void }) {
-  const chars = useMemo(() => Array.from(text), [text]);
-  const [n, setN] = useState(() => (reducedMotion() ? chars.length : 0));
+  const tokens = useMemo(() => tokenize(text), [text]);
+  const [n, setN] = useState(() => (reducedMotion() ? tokens.length : 0));
   const doneRef = useRef(onDone);
+  const tickRef = useRef(onTick);
   useEffect(() => {
     doneRef.current = onDone;
+    tickRef.current = onTick;
   });
 
   useEffect(() => {
-    if (n >= chars.length) {
+    if (n >= tokens.length) {
       doneRef.current?.();
       return;
     }
-    const t = window.setTimeout(() => setN((v) => v + 1), delayAfter(chars[n - 1] ?? ''));
+    const prev = tokens[n - 1] ?? '';
+    const wait = /^\s+$/.test(tokens[n]) ? 0 : delayAfter(prev) * speedFor(tokens.length);
+    const t = window.setTimeout(() => setN((v) => v + 1), wait);
     return () => window.clearTimeout(t);
-  }, [n, chars]);
+  }, [n, tokens]);
 
-  useEffect(() => onTick?.(), [n, onTick]);
+  useEffect(() => {
+    tickRef.current?.();
+    // Mỗi từ mới hiện ra kêu một tiếng theo giọng Nhãn Thần đang dùng.
+    if (n > 0 && n <= tokens.length && !/^\s+$/.test(tokens[n - 1])) voiceBlip();
+  }, [n, tokens]);
 
-  // Gom chữ theo từ (giữ nguyên khoảng trắng) để không ngắt dòng giữa một từ.
-  const shown = chars.slice(0, n);
-  const parts: { word: string; start: number }[] = [];
-  shown.forEach((c, i) => {
-    const last = parts[parts.length - 1];
-    const isSpace = /\s/.test(c);
-    if (last && !isSpace && !/\s/.test(last.word)) last.word += c;
-    else if (last && isSpace && /^\s+$/.test(last.word)) last.word += c;
-    else parts.push({ word: c, start: i });
-  });
+  // Từ cuối cùng vừa hiện được bọc span để chạy animation; phần trước là chữ thường.
+  let lastWord = n - 1;
+  while (lastWord >= 0 && /^\s+$/.test(tokens[lastWord])) lastWord--;
+  const before = tokens.slice(0, Math.max(0, lastWord)).join('');
+  const after = lastWord >= 0 ? tokens.slice(lastWord + 1, n).join('') : '';
 
   return (
     <span aria-label={text}>
-      {parts.map((p) =>
-        /^\s+$/.test(p.word) ? (
-          p.word
-        ) : (
-          <span key={p.start} className="oracle-word" aria-hidden="true">
-            {Array.from(p.word).map((c, j) => (
-              <span key={j} className="oracle-char">
-                {c}
-              </span>
-            ))}
+      <span aria-hidden="true">
+        {before}
+        {lastWord >= 0 && (
+          <span key={lastWord} className="oracle-word">
+            {tokens[lastWord]}
           </span>
-        ),
-      )}
-      {n < chars.length && <span className="oracle-caret" aria-hidden="true" />}
+        )}
+        {after}
+      </span>
+      {n < tokens.length && <span className="oracle-caret" aria-hidden="true" />}
     </span>
+  );
+}
+
+/**
+ * Một dòng tin. Tin đã gõ xong hiện chữ thường; memo để gõ phím hay
+ * thêm tin mới không vẽ lại các tin cũ.
+ */
+const MessageRow = memo(function MessageRow({
+  msg,
+  typing,
+  onTick,
+  onDone,
+}: {
+  msg: Msg;
+  typing: boolean;
+  onTick: () => void;
+  onDone: (id: number) => void;
+}) {
+  const done = useCallback(() => onDone(msg.id), [onDone, msg.id]);
+  return (
+    <p className={`oracle-msg ${msg.from}`}>
+      {typing ? <Typewriter text={msg.text} onTick={onTick} onDone={done} /> : msg.text}
+    </p>
+  );
+});
+
+/** Ô nhập tách riêng: gõ phím chỉ vẽ lại ô này, không vẽ lại cả màn chat. */
+function ChatInput({
+  disabled,
+  inputRef,
+  onSend,
+}: {
+  disabled: boolean;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  onSend: (text: string) => void;
+}) {
+  const [input, setInput] = useState('');
+  return (
+    <form
+      className="oracle-input"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (disabled || !input.trim()) return;
+        onSend(input);
+        setInput('');
+      }}
+    >
+      <input
+        ref={inputRef}
+        value={input}
+        onChange={(e) => setInput(e.target.value)}
+        placeholder={STR.oracle.placeholder}
+        maxLength={400}
+        enterKeyHint="send"
+        aria-label={STR.oracle.placeholder}
+      />
+      <button type="submit" className="btn btn-primary" disabled={disabled || !input.trim()}>
+        {STR.oracle.send}
+      </button>
+    </form>
   );
 }
 
@@ -150,6 +226,7 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
   const [awakening, setAwakening] = useState(() => !reducedMotion());
   useEffect(() => {
     if (!awakening) return;
+    awakenSound();
     try {
       navigator.vibrate?.([20, 240, 30, 380, 90]);
     } catch {
@@ -159,7 +236,8 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
     return () => window.clearTimeout(t);
   }, [awakening]);
   const [noticeTyped, setNoticeTyped] = useState(false);
-  const [input, setInput] = useState('');
+  /** Tin của Nhãn Thần đang gõ dở; null khi không còn tin nào đang gõ. */
+  const [typingId, setTypingId] = useState<number | null>(null);
   const [thinking, setThinking] = useState(false);
   /** Lần thử lại hiện tại khi dịch vụ AI chập chờn (0 = chưa thử lại). */
   const [retry, setRetry] = useState(0);
@@ -198,14 +276,34 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
     };
   }, []);
 
-  const scrollDown = useMemo(
-    () => () => {
+  // Cuộn xuống cuối, gộp nhiều lần gọi trong cùng một khung hình. Người dùng
+  // đang kéo lên đọc tin cũ (cách đáy > 120 px) thì không giật xuống.
+  const scrollFrame = useRef(0);
+  const stickRef = useRef(true);
+  const scrollDown = useCallback(() => {
+    if (scrollFrame.current) return;
+    scrollFrame.current = requestAnimationFrame(() => {
+      scrollFrame.current = 0;
       const el = listRef.current;
-      if (el) el.scrollTop = el.scrollHeight;
-    },
-    [],
-  );
+      if (el && stickRef.current) el.scrollTop = el.scrollHeight;
+    });
+  }, []);
+  useEffect(() => () => cancelAnimationFrame(scrollFrame.current), []);
+  const onLogScroll = useCallback(() => {
+    const el = listRef.current;
+    if (el) stickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 120;
+  }, []);
   useEffect(scrollDown, [messages, thinking, scrollDown]);
+  const onTypedDone = useCallback((id: number) => {
+    setTypingId((cur) => (cur === id ? null : cur));
+  }, []);
+
+  /** Thêm tin của Nhãn Thần và cho nó gõ; tin đang gõ dở trước đó hiện đủ luôn. */
+  const oracleSays = (history: Msg[], text: string) => {
+    const m = mkMsg('oracle', text);
+    setMessages([...history, m]);
+    setTypingId(m.id);
+  };
 
   const unlocked = ctx.evo.skills.map((s) => STR.evolve.skills[s]);
   const lockedSkills = MASCOT_STAGES.map((s) => s.skill).filter(
@@ -215,14 +313,16 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
   const send = async (text: string) => {
     const t = text.trim();
     if (!t || thinking) return;
-    setInput('');
-    const history: Msg[] = [...messages, { from: 'me', text: t }];
+    stickRef.current = true;
+    // Tin đang gõ dở thì hiện đủ ngay, không bị cắt giữa chừng.
+    setTypingId(null);
+    const history: Msg[] = [...messages, mkMsg('me', t)];
     setMessages(history);
 
     if (!online) {
       const r = oracleReply(t, ctx, lines, quiz);
       setQuiz(r.quiz ?? null);
-      setMessages([...history, { from: 'oracle', text: r.text }]);
+      oracleSays(history, r.text);
       return;
     }
 
@@ -247,14 +347,14 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
         chat,
         setRetry,
       );
-      setMessages([...history, { from: 'oracle', text: reply }]);
+      oracleSays(history, reply);
     } catch (e) {
       // Lỗi cấu hình (key/model/URL/hết tiền) thì nói rõ để sửa; lỗi chập chờn thì trả lời offline.
       const kind = e instanceof AiError ? e.kind : 'network';
       const r = oracleReply(t, ctx, lines, quiz);
       setQuiz(r.quiz ?? null);
       const head = isTransient(e) ? STR.oracle.netError : STR.oracle.aiError[kind];
-      setMessages([...history, { from: 'oracle', text: `${head}\n${r.text}` }]);
+      oracleSays(history, `${head}\n${r.text}`);
     } finally {
       setThinking(false);
       setRetry(0);
@@ -269,7 +369,7 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
 
   const dismissNotice = () => {
     setNotice(false);
-    setMessages([{ from: 'oracle', text: STR.oracle.greeting }]);
+    oracleSays([], STR.oracle.greeting);
   };
 
   return createPortal(
@@ -295,15 +395,15 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
         </div>
       </div>
 
-      <div className="oracle-log" ref={listRef} aria-live="polite">
-        {messages.map((m, i) => (
-          <p key={i} className={`oracle-msg ${m.from}`}>
-            {m.from === 'oracle' ? (
-              <Typewriter text={m.text} onTick={scrollDown} />
-            ) : (
-              m.text
-            )}
-          </p>
+      <div className="oracle-log" ref={listRef} onScroll={onLogScroll} aria-live="polite">
+        {messages.map((m) => (
+          <MessageRow
+            key={m.id}
+            msg={m}
+            typing={m.id === typingId}
+            onTick={scrollDown}
+            onDone={onTypedDone}
+          />
         ))}
         {thinking && (
           <p className="oracle-msg oracle thinking">
@@ -320,26 +420,7 @@ export default function OracleChat({ ctx, aiBaseUrl, aiModel, onClose }: Props) 
         ))}
       </div>
 
-      <form
-        className="oracle-input"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void send(input);
-        }}
-      >
-        <input
-          ref={inputRef}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={STR.oracle.placeholder}
-          maxLength={400}
-          enterKeyHint="send"
-          aria-label={STR.oracle.placeholder}
-        />
-        <button type="submit" className="btn btn-primary" disabled={thinking || !input.trim()}>
-          {STR.oracle.send}
-        </button>
-      </form>
+      <ChatInput disabled={thinking} inputRef={inputRef} onSend={(t) => void send(t)} />
       {awakening && (
         <div className="oracle-awaken" aria-hidden="true" onClick={() => setAwakening(false)}>
           <div className="awaken-rays" />

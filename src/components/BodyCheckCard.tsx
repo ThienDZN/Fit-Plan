@@ -25,6 +25,8 @@ interface Props {
   /** Cân nặng đang dùng để tính (kg). */
   kg: number;
   onSave: (monthKey: string, check: BodyCheck) => void;
+  /** Ngoài 3 ngày cuối tháng thì phải dùng vé (mua trong shop) mới cập nhật được. */
+  onSpendTicket?: () => void;
 }
 
 /** Giá trị rỗng cho một bản ghi mới. */
@@ -57,7 +59,7 @@ function fmtDate(key: string): string {
  * Bấm vào thẻ mở màn hình chi tiết: chỉ số cơ thể, năng lượng & thâm hụt.
  * Nút cập nhật nằm cuối màn hình, chỉ bấm được trong 3 ngày cuối tháng.
  */
-export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
+export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTicket }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -76,13 +78,16 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
   const d = parseDateKey(todayKey);
   const monthKey = monthKeyOf(todayKey);
   const saved = checkedInMonth(store.bodyChecks, todayKey);
-  const canUpdate = inCheckWindow(todayKey);
+  const inWindow = inCheckWindow(todayKey);
+  const tickets = store.shop?.tickets ?? 0;
+  // Ngoài cửa sổ cập nhật vẫn mở được nếu còn vé cập nhật cơ thể.
+  const canUpdate = inWindow || tickets > 0;
   const daysLeft = daysUntilWindow(todayKey);
   const range = windowLabel(d.getFullYear(), d.getMonth());
 
   const recommended = recommendedKcal(saved);
   // Nhắc đỏ khi đã tới cửa sổ cập nhật mà tháng này chưa ghi.
-  const needsAttention = canUpdate && saved == null;
+  const needsAttention = inWindow && saved == null;
 
   // Năng lượng & thâm hụt, dùng chung công thức với thẻ ngoài trang chính.
   const input = tdeeInputFrom(store.settings, kg);
@@ -147,6 +152,7 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
       setNotice(STR.bodyCheck.needWeight);
       return;
     }
+    if (!inWindow) onSpendTicket?.();
     onSave(monthKey, {
       kg: kgNum,
       smm: num(draft.smm),
@@ -207,7 +213,7 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
         </>
       ) : (
         <p className="bodycheck-info muted">
-          {canUpdate
+          {inWindow
             ? `${STR.bodyCheck.dueNow} ${range}`
             : `${STR.bodyCheck.notYet} ${daysLeft} ${STR.bodyCheck.daysLeft}`}
         </p>
@@ -444,6 +450,9 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
               >
                 {saved ? STR.bodyCheck.update : STR.bodyCheck.add}
               </button>
+              {!inWindow && tickets > 0 && (
+                <p className="muted bodyscreen-locked">{STR.bodyCheck.ticketUse(tickets)}</p>
+              )}
               {!canUpdate && (
                 <p className="muted bodyscreen-locked">
                   {STR.bodyCheck.notYet} {STR.bodyCheck.windowIs} {range}

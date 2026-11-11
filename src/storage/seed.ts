@@ -29,6 +29,7 @@ export function createDay(dateKey: string): Day {
     prot: 0,
     res: null,
     reason: '',
+    steps: 0,
     ss: defaultSessions(dateKey),
   };
 }

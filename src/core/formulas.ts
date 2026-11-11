@@ -15,8 +15,19 @@ export function plan(day: Day, kg: number): number {
   return Math.round(day.ss.reduce((sum, s) => sum + sessionKcal(s, kg), 0));
 }
 
+/** kcal đốt từ bước chân (ròng, ngoài calo nền). */
+export function stepsKcal(steps: number | undefined, kg: number): number {
+  if (!steps || !(steps > 0)) return 0;
+  return Math.round(steps * kg * DEFAULTS.kcalPerStepKg);
+}
+
+/** Calo đốt thêm trong ngày: buổi tập đã xác nhận + bước chân. */
 export function burn(day: Day, kg: number): number {
-  return day.work ? plan(day, kg) : 0;
+  return (day.work ? plan(day, kg) : 0) + stepsKcal(day.steps, kg);
+}
+
+export function stepGoalOf(settings: Settings): number {
+  return settings.stepGoal && settings.stepGoal > 0 ? settings.stepGoal : DEFAULTS.stepGoal;
 }
 
 export function target(day: Day, kg: number, settings: Settings, baseKcal?: number): number {

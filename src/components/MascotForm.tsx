@@ -1,9 +1,27 @@
-import { useId, type ReactNode } from 'react';
+import { useContext, useId } from 'react';
+import { SkinContext } from './cosmetics';
+import { SKIN_PALETTES } from './skins';
+import { activeFx, ART_SKINS, moreCount, orbitCount } from './levelConfig';
+import { SkinArt } from './skinArt';
+import { LevelFx } from './levelFx';
+import {
+  Aperture,
+  CyberHack,
+  EmberCorona,
+  Embers,
+  FrostFx,
+  GalaxyCore,
+  LavaVeins,
+  OrbitLayer,
+} from './mascotDeco';
 
 /** Tâm hình vẽ (toạ độ trong viewBox). */
 const C = 54;
+
 /** Viền mắt hình hạt hạnh nhân. */
 const ALMOND = 'M20 54 Q54 24 88 54 Q54 84 20 54 Z';
+/** Viền mắt bậc thang cho skin Khối Pixel. */
+const PIXEL_EYE = 'M20 50 H28 V44 H36 V38 H72 V44 H80 V50 H88 V58 H80 V64 H72 V70 H36 V64 H28 V58 H20 Z';
 
 /** Xoay vô hạn quanh tâm, dùng cho vòng hào quang và vệ tinh. */
 const spin = (sec: number, from = 0, reverse = false) => (
@@ -17,64 +35,6 @@ const spin = (sec: number, from = 0, reverse = false) => (
   />
 );
 
-/** Một con mắt nhỏ gắn trên vành quỹ đạo. */
-function smallEye(x: number, y: number, key: string, stroke: string, fill: string, scale = 1) {
-  const w = 10 * scale;
-  const h = 7 * scale;
-  return (
-    <g key={key}>
-      <path
-        d={`M${x - w} ${y} Q${x} ${y - h} ${x + w} ${y} Q${x} ${y + h} ${x - w} ${y} Z`}
-        fill="#05020c"
-        stroke={stroke}
-        strokeWidth={2 * scale}
-      />
-      <circle cx={x} cy={y} r={3.2 * scale} fill={fill} />
-    </g>
-  );
-}
-
-interface Ring {
-  tilt: number;
-  rx: number;
-  ry: number;
-  eyes?: number;
-}
-
-/**
- * Nửa vành quỹ đạo (sau hoặc trước thân) — vẽ hai nửa tách nhau để vành
- * trông như vòng quanh con mắt chính.
- */
-function ringHalf(
-  ring: Ring & { stroke: string; width: number; part: 'back' | 'front'; lid: string; core: string; k: string },
-): ReactNode {
-  const { tilt, rx, ry, stroke, width, part, eyes = 0, lid, core, k } = ring;
-  const d =
-    part === 'back'
-      ? `M${C - rx} ${C} A${rx} ${ry} 0 0 1 ${C + rx} ${C}`
-      : `M${C - rx} ${C} A${rx} ${ry} 0 0 0 ${C + rx} ${C}`;
-  const eyeNodes: ReactNode[] = [];
-  if (part === 'front' && eyes > 0) {
-    for (let i = 0; i < eyes; i++) {
-      const a = eyes === 1 ? Math.PI * 0.1 : Math.PI * (0.1 + (0.8 * i) / (eyes - 1));
-      eyeNodes.push(smallEye(C + Math.cos(a) * rx, C + Math.sin(a) * ry, `${k}-e${i}`, lid, core, 1.3));
-    }
-  }
-  return (
-    <g key={`${k}-${part}`} transform={`rotate(${tilt} ${C} ${C})`}>
-      <path
-        d={d}
-        fill="none"
-        stroke={stroke}
-        strokeWidth={width}
-        strokeLinecap="round"
-        opacity={part === 'back' ? 0.55 : 1}
-      />
-      {eyeNodes}
-    </g>
-  );
-}
-
 interface Props {
   /** Dạng tiến hóa 0..7. */
   stage: number;
@@ -83,6 +43,15 @@ interface Props {
   silhouette?: boolean;
   /** Tắt chuyển động (icon nhỏ, ảnh "trước khi tiến hóa"). */
   still?: boolean;
+  /**
+   * Dùng cùng `still`: tắt các vòng xoay (nhẹ máy) nhưng mắt vẫn sống —
+   * chớp mắt và con ngươi nhìn theo biến CSS --look-x / --look-y.
+   */
+  alive?: boolean;
+  /** Bỏ nền thân tối: nhìn xuyên thấu (dùng cho xem 360° và hiệu ứng tiến hóa). */
+  hollow?: boolean;
+  /** Không vẽ vật thể bay/hạt (lớp phụ khi xem 360°, tránh bóng ma đứng yên). */
+  bare?: boolean;
 }
 
 /**
@@ -90,32 +59,50 @@ interface Props {
  * 1 hào quang + vành, 2 giáp kim loại + ăng-ten, 3 tinh thể xanh,
  * 4 vành thứ hai + vệ tinh, 5 mắt trên vành, 6 vành dọc + gai, 7 vàng tối thượng.
  */
-export default function MascotForm({ stage: rawStage, size = 52, silhouette = false, still = false }: Props) {
+export default function MascotForm({
+  stage: rawStage,
+  size = 52,
+  silhouette = false,
+  still = false,
+  alive = false,
+  hollow = false,
+  bare = false,
+}: Props) {
   const stage = Math.max(0, Math.min(7, rawStage));
+  const skinClass = useContext(SkinContext);
   const id = useId();
   const uid = (name: string) => `${id}-mf-${name}`;
   const paint = (name: string) => `url(#${uid(name)})`;
   const alien = stage >= 3;
   const supreme = stage >= 7;
-  const lidColors = alien ? ['#84f04a', '#eaffb0', '#22c37a'] : ['#7cf7ff', '#ffffff', '#ff4fd8'];
-  const ringStroke = paint(supreme ? 'gold' : 'ring');
+  const sk = skinClass ? SKIN_PALETTES[skinClass] : undefined;
+  const lidColors = sk?.lid ?? (alien ? ['#84f04a', '#eaffb0', '#22c37a'] : ['#7cf7ff', '#ffffff', '#ff4fd8']);
+  const accent = sk?.accent ?? (alien ? '#84f04a' : '#7cf7ff');
+  const coreStops = sk?.core ?? [stage >= 4 ? '#ffe6fa' : '#ff9ce6', '#9d4edd', '#12062e'];
+  const ringStops = sk?.ring ?? ['#7cf7ff', '#c4b5fd', '#ff4fd8'];
+  const auraColor = sk?.aura ?? (supreme ? '#ffc93c' : '#7cf7ff');
+  const deco = sk?.deco;
+  const pixel = deco === 'pixel';
+  const EYE = pixel ? PIXEL_EYE : ALMOND;
+  const robot = deco === 'robot';
+  /** Hiệu ứng skin chuyển động: khi Nhãn Thần "sống" (không phải ảnh tĩnh). */
+  const animate = (!still || alive) && !silhouette;
+  /** Hiệu ứng nâng cấp theo lộ trình riêng của skin ở cấp hiện tại. */
+  const levelFx = activeFx(skinClass, stage);
+  const orbits = orbitCount(skinClass, stage);
+  /** Skin được vẽ lại toàn bộ thân (không dùng thân tròn + vạch mặc định). */
+  const art = !!deco && ART_SKINS.has(deco);
+  const artProps = {
+    deco: deco ?? '',
+    stage,
+    more: moreCount(skinClass, stage),
+    animate,
+    bare,
+    hollow,
+    small: size < 90,
+    uid,
+  };
 
-  const ringsList: Ring[] = [];
-  if (stage >= 1) ringsList.push({ tilt: -22, rx: 72, ry: 20, eyes: stage >= 5 ? 2 : 0 });
-  if (stage >= 4) ringsList.push({ tilt: 28, rx: 70, ry: 18, eyes: +(stage >= 5) });
-  if (stage >= 6) ringsList.push({ tilt: 90, rx: 68, ry: 16, eyes: 2 });
-  const rings = (part: 'back' | 'front') =>
-    ringsList.map((r, i) =>
-      ringHalf({
-        ...r,
-        stroke: ringStroke,
-        width: 3.4 - i * 0.4,
-        part,
-        lid: paint('lid'),
-        core: paint('core'),
-        k: `r${i}`,
-      }),
-    );
 
   return (
   <svg
@@ -123,13 +110,13 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
     width={size}
     height={size}
     aria-hidden="true"
-    className={`mascot-form stage-${stage}${silhouette ? ' silhouette' : ''}${still ? ' still' : ''}`}
+    className={`mascot-form stage-${stage}${silhouette ? ' silhouette' : ''}${still ? ' still' : ''}${alive ? ' alive' : ''}${skinClass ? ` ${skinClass}` : ''}`}
   >
     <defs>
       <radialGradient id={uid('core')} cx="50%" cy="50%" r="50%">
-        <stop offset="0" stopColor={stage >= 4 ? '#ffe6fa' : '#ff9ce6'} />
-        <stop offset="0.5" stopColor="#9d4edd" />
-        <stop offset="1" stopColor="#12062e" />
+        <stop offset="0" stopColor={coreStops[0]} />
+        <stop offset="0.5" stopColor={coreStops[1]} />
+        <stop offset="1" stopColor={coreStops[2]} />
       </radialGradient>
       <linearGradient id={uid('lid')} x1="0" y1="0" x2="1" y2="0">
         <stop offset="0" stopColor={lidColors[0]} />
@@ -137,9 +124,9 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
         <stop offset="1" stopColor={lidColors[2]} />
       </linearGradient>
       <linearGradient id={uid('ring')} x1="0" y1="0" x2="1" y2="0">
-        <stop offset="0" stopColor="#7cf7ff" />
-        <stop offset="0.5" stopColor="#c4b5fd" />
-        <stop offset="1" stopColor="#ff4fd8" />
+        <stop offset="0" stopColor={ringStops[0]} />
+        <stop offset="0.5" stopColor={ringStops[1]} />
+        <stop offset="1" stopColor={ringStops[2]} />
       </linearGradient>
       <linearGradient id={uid('gold')} x1="0" y1="0" x2="1" y2="1">
         <stop offset="0" stopColor="#fff1b8" />
@@ -147,170 +134,154 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
         <stop offset="1" stopColor="#c27a12" />
       </linearGradient>
       <linearGradient id={uid('metal')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#eef0ff" />
-        <stop offset="1" stopColor="#4a4592" />
+        <stop offset="0" stopColor={sk ? sk.ring[1] : '#eef0ff'} />
+        <stop offset="1" stopColor={sk ? sk.core[2] : '#4a4592'} />
       </linearGradient>
       <linearGradient id={uid('crystal')} x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0" stopColor="#eaffb0" />
-        <stop offset="1" stopColor="#1f8a4c" />
+        <stop offset="0" stopColor={sk ? sk.lid[1] : '#eaffb0'} />
+        <stop offset="1" stopColor={sk ? sk.lid[0] : '#1f8a4c'} />
       </linearGradient>
       <radialGradient id={uid('aura')} cx="50%" cy="50%" r="50%">
-        <stop
-          offset="0"
-          stopColor={supreme ? '#ffc93c' : '#7cf7ff'}
-          stopOpacity="0.45"
-        />
-        <stop
-          offset="1"
-          stopColor={supreme ? '#ffc93c' : '#7cf7ff'}
-          stopOpacity="0"
-        />
+        <stop offset="0" stopColor={auraColor} stopOpacity={sk ? 0.6 : 0.45} />
+        <stop offset="1" stopColor={auraColor} stopOpacity="0" />
       </radialGradient>
+      <linearGradient id={uid('flame')} x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor="#fff3b0" />
+        <stop offset="0.45" stopColor="#ff7a1a" />
+        <stop offset="1" stopColor="#ff2d00" stopOpacity="0" />
+      </linearGradient>
+      <linearGradient id={uid('ice')} x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0" stopColor="#5aa8ff" />
+        <stop offset="0.6" stopColor="#c9f6ff" />
+        <stop offset="1" stopColor="#ffffff" />
+      </linearGradient>
+      <linearGradient id={uid('disk')} x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0" stopColor="#22e5ff" stopOpacity="0" />
+        <stop offset="0.3" stopColor="#ff4fd8" />
+        <stop offset="0.5" stopColor="#fff" />
+        <stop offset="0.7" stopColor="#8b5cf6" />
+        <stop offset="1" stopColor="#22e5ff" stopOpacity="0" />
+      </linearGradient>
       <clipPath id={uid('al')}>
-        <path d={ALMOND} />
+        <path d={EYE} />
       </clipPath>
     </defs>
     <g className="mf-body">
-      {stage >= 1 && <circle cx={C} cy={C} r={60 + stage * 3} fill={paint('aura')} />}
-      {stage >= 6 && (
-        <g fill={paint(supreme ? 'gold' : 'ring')} opacity="0.85">
-          {!still && spin(40)}
-          {Array.from({ length: 8 }, (_, t) => (
-            <path
-              key={t}
-              d={`M${C} -30 L60 4 L${C} 12 L48 4 Z`}
-              transform={`rotate(${t * 45 + 22.5} ${C} ${C})`}
-            />
-          ))}
-        </g>
+      {(stage >= 1 || sk) && (
+        <circle cx={C} cy={C} r={60 + stage * 3} fill={paint('aura')}>
+          {animate && stage >= 1 && (
+            <animate attributeName="opacity" values="0.7;1;0.7" dur="3.2s" repeatCount="indefinite" />
+          )}
+        </circle>
       )}
-      {stage >= 7 && (
-        <g>
-          {!still && spin(30, 0, true)}
-          <circle
-            cx={C}
-            cy={C}
-            r="80"
-            fill="none"
-            stroke={paint('gold')}
-            strokeWidth="2.5"
-            strokeDasharray="3 7"
-          />
-        </g>
+      {deco === 'flame' && <EmberCorona animate={animate} uid={uid} />}
+      {deco && <SkinArt {...artProps} part="back" />}
+      {/* Hiệu ứng nâng cấp phía sau (cánh, kiếm, tia…) vẽ sau nhật hoa/gai để không bị chìm. */}
+      <LevelFx specs={levelFx} part="back" animate={animate} bare={bare} />
+      {sk?.deco === 'void' && (
+        <ellipse
+          className="mf-disk"
+          cx={C}
+          cy={C}
+          rx="82"
+          ry="15"
+          fill="none"
+          stroke={paint('disk')}
+          strokeWidth="5"
+          transform={`rotate(-16 ${C} ${C})`}
+        />
       )}
-      {stage >= 3 &&
-        [45, 135, 225, 315].map((e) => (
+      {sk?.deco === 'ice' &&
+        Array.from({ length: 8 }, (_, t) => (
           <path
-            key={e}
-            d={`M${C} -14 L61 2 L${C} 10 L47 2 Z`}
-            fill={paint('crystal')}
-            stroke="#0f4d32"
-            strokeWidth="1.2"
-            transform={`rotate(${e} ${C} ${C})`}
+            key={t}
+            d={t % 2 ? `M${C} -10 L59 4 L${C} 8 L49 4 Z` : `M${C} -24 L60 2 L${C} 8 L48 2 Z`}
+            fill={paint('ice')}
+            stroke="#e6fbff"
+            strokeWidth="0.8"
+            opacity="0.95"
+            transform={`rotate(${t * 45} ${C} ${C})`}
           />
         ))}
-      {stage >= 2 &&
-        [-1, 1].map((e) => (
-          <g key={e}>
-            <rect
-              x={e < 0 ? -6 : 98}
-              y="42"
-              width="16"
-              height="24"
-              rx="4"
-              fill={paint('metal')}
-              stroke="#2a2466"
-              strokeWidth="1.4"
-            />
-            <rect
-              className="mf-blink"
-              x={e < 0 ? -2 : 102}
-              y="48"
-              width="8"
-              height="12"
-              rx="2"
-              fill={alien ? '#84f04a' : '#7cf7ff'}
-            />
-          </g>
-        ))}
-      {rings('back')}
-      <circle
-        cx={C}
-        cy={C}
-        r="52"
-        fill="#0b0620"
-        stroke={alien ? '#84f04a' : '#7cf7ff'}
-        strokeOpacity="0.45"
-        strokeWidth="2"
-      />
-      {stage >= 2 && (
-        <g>
-          <circle
-            cx={C}
-            cy={C}
-            r="52"
-            fill="none"
-            stroke={paint(supreme ? 'gold' : 'metal')}
-            strokeWidth="7"
-            strokeDasharray="22 6"
-          />
-          {[45, 135, 225, 315].map((e) => (
-            <circle
-              key={e}
-              cx={C}
-              cy="4"
-              r="3"
-              fill="#c4b5fd"
-              stroke="#2a2466"
-              strokeWidth="1"
-              transform={`rotate(${e} ${C} ${C})`}
-            />
-          ))}
-        </g>
+      {deco === 'galaxy' && (
+        <OrbitLayer kind={deco} part="back" animate={animate} bare={bare} uid={uid} count={orbits} />
       )}
+      {art ? (
+        <SkinArt {...artProps} part="body" />
+      ) : pixel ? (
+        <rect x="4" y="4" width="100" height="100" rx="3" fill={hollow ? 'none' : sk?.body} stroke={accent} strokeOpacity="0.6" strokeWidth="3" />
+      ) : robot ? (
+        <rect x="2" y="6" width="104" height="96" rx="22" fill={hollow ? 'none' : sk?.body} stroke="#94a3b8" strokeWidth="3" />
+      ) : (
+        <circle
+          cx={C}
+          cy={C}
+          r="52"
+          fill={hollow ? 'none' : (sk?.body ?? '#0b0620')}
+          stroke={accent}
+          strokeOpacity="0.45"
+          strokeWidth="2"
+        />
+      )}
+      {deco && !hollow && <SkinArt {...artProps} part="bodyfx" />}
+      {deco === 'flame' && <LavaVeins animate={animate} />}
+      {deco === 'galaxy' && <GalaxyCore animate={animate} uid={uid} />}
+      {!art && (
       <g
-        stroke={alien ? '#84f04a' : '#7cf7ff'}
+        stroke={accent}
         strokeOpacity="0.6"
         strokeWidth="3"
         strokeLinecap="round"
       >
         {!still && spin(24)}
-        {Array.from({ length: 12 }, (_, t) => (
-          <line
-            key={t}
-            x1={C}
-            y1="12"
-            x2={C}
-            y2="20"
-            transform={`rotate(${t * 30} ${C} ${C})`}
-          />
-        ))}
+        {Array.from({ length: 12 }, (_, t) =>
+          pixel ? (
+            <rect key={t} x={C - 2} y="12" width="4" height="6" fill={accent} stroke="none" transform={`rotate(${t * 90} ${C} ${C}) translate(${(t % 3) * 22 - 22} 0)`} />
+          ) : (
+            <line
+              key={t}
+              x1={C}
+              y1="12"
+              x2={C}
+              y2="20"
+              transform={`rotate(${t * 30} ${C} ${C})`}
+            />
+          ),
+        )}
       </g>
+      )}
       <g className="mf-lids">
-        <path d={ALMOND} fill="#05020c" />
+        <path d={EYE} fill={hollow ? 'rgba(5,2,12,0.5)' : '#05020c'} />
         <g clipPath={paint('al')}>
           <g className="mf-iris">
-            <circle cx={C} cy={C} r="17" fill={paint('core')} />
+            {pixel ? (
+              <rect x={C - 16} y={C - 16} width="32" height="32" fill={paint('core')} />
+            ) : (
+              <circle cx={C} cy={C} r="17" fill={paint('core')} />
+            )}
             {stage >= 4 &&
               [0, 90, 180, 270].map((e) => (
                 <path
                   key={e}
                   d="M54 54 C57 48 64 47 67 51"
                   fill="none"
-                  stroke="#7cf7ff"
+                  stroke={accent}
                   strokeOpacity="0.8"
                   strokeWidth="1.6"
                   strokeLinecap="round"
                   transform={`rotate(${e} ${C} ${C})`}
                 />
               ))}
+            {robot && <Aperture animate={animate} />}
+            {!robot && (
+            <>
             <rect
               x="52.4"
               y="44"
               width="3.2"
               height="20"
               rx="1"
-              fill="#05020c"
+              fill={sk?.slit ?? '#05020c'}
             />
             <rect
               x="46.5"
@@ -318,7 +289,7 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
               width="15"
               height="5"
               rx="1.6"
-              fill="#05020c"
+              fill={sk?.slit ?? '#05020c'}
             />
             <rect
               x="46.5"
@@ -326,76 +297,42 @@ export default function MascotForm({ stage: rawStage, size = 52, silhouette = fa
               width="15"
               height="5"
               rx="1.6"
-              fill="#05020c"
+              fill={sk?.slit ?? '#05020c'}
             />
+            </>
+            )}
           </g>
         </g>
-        <path d={ALMOND} fill="none" stroke={paint('lid')} strokeWidth="5" />
+        <path d={EYE} fill="none" stroke={paint('lid')} strokeWidth="5" strokeLinejoin={pixel ? 'miter' : 'round'} />
       </g>
-      {rings('front')}
-      {stage >= 1 && (
-        <g
-          className="mf-sparks"
-          fill="none"
-          stroke="#fff6a3"
-          strokeWidth="2"
-          strokeLinejoin="round"
-        >
-          <path d="M2 18 L8 24 L4 26 L10 32" />
-          <path d="M106 80 L100 86 L104 88 L98 94" />
-        </g>
-      )}
-      {stage >= 4 && (
+      {deco === 'cyber' && <CyberHack animate={animate} bare={bare || size < 90} uid={uid} />}
+      {deco === 'cyber' && (
         <g>
-          {!still && spin(10)}
-          <circle
-            cx={128}
-            cy={C}
-            r="6"
-            fill="#ffd6f6"
-            stroke="#b04dff"
-            strokeWidth="1.4"
-          />
+          <rect x="12" y="41" width="84" height="26" rx="5" fill="#ff2d55" fillOpacity="0.12" stroke="#ff2d55" strokeWidth="2" />
+          <rect className="mf-scan" x="14" y="43" width="6" height="22" fill="#ffd0dc" opacity="0.7" />
         </g>
       )}
-      {stage >= 2 && (
-        <g>
-          <line
-            x1={C}
-            y1="2"
-            x2={C}
-            y2="-16"
-            stroke={alien ? '#84f04a' : '#c4b5fd'}
-            strokeWidth="3"
-            strokeLinecap="round"
-          />
-          <circle
-            className="mf-blink"
-            cx={C}
-            cy="-19"
-            r="4.5"
-            fill={alien ? '#eaffb0' : '#ff7a1a'}
-          />
-        </g>
+      {pixel &&
+        [
+          [-14, 6],
+          [116, 10],
+          [-10, 96],
+          [112, 100],
+          [50, -26],
+        ].map(([x, y], i) => (
+          <g key={i} className="mf-voxel" style={{ animationDelay: `${i * -0.6}s` }}>
+            <rect x={x} y={y} width="12" height="12" fill={i % 2 ? '#a3e635' : '#38bdf8'} />
+            <rect x={x} y={y} width="12" height="4" fill="#ffffff" opacity="0.35" />
+            <rect x={x + 8} y={y} width="4" height="12" fill="#000" opacity="0.25" />
+          </g>
+        ))}
+      {deco && <SkinArt {...artProps} part="front" />}
+      <LevelFx specs={levelFx} part="front" animate={animate} bare={bare} />
+      {deco === 'galaxy' && (
+        <OrbitLayer kind={deco} part="front" animate={animate} bare={bare} uid={uid} count={orbits} />
       )}
-      {stage >= 7 && (
-        <g className="mf-particles" fill="#fff6a3">
-          {[
-            [-16, 6],
-            [124, 12],
-            [-12, 100],
-            [120, 104],
-            [14, -26],
-            [94, -24],
-          ].map(([e, t], n) => (
-            <path
-              key={n}
-              d={`M${e} ${t - 5} L${e + 1.4} ${t - 1.4} L${e + 5} ${t} L${e + 1.4} ${t + 1.4} L${e} ${t + 5} L${e - 1.4} ${t + 1.4} L${e - 5} ${t} L${e - 1.4} ${t - 1.4} Z`}
-              style={{ animationDelay: `${n * 0.35}s` }}
-            />
-          ))}
-        </g>
-      )}
+      {deco === 'ice' && <FrostFx animate={animate} bare={bare} uid={uid} />}
+      {deco === 'flame' && <Embers animate={animate} bare={bare} />}
     </g>
   </svg>
   );

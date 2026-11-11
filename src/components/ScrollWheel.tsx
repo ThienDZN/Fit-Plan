@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, type ReactNode } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 
 export interface WheelOption {
   value: number;
@@ -18,36 +18,62 @@ interface Props {
 /*
  * Bánh lăn dọc kiểu chọn ngày giờ trên điện thoại:
  * kéo lên/xuống để chọn, ô giữa là giá trị đang chọn, nhả tay thì bám về giữa.
+ *
+ * Cảm ứng dùng cuộn gốc của trình duyệt + CSS scroll-snap (mượt nhất, có
+ * quán tính sẵn). Chỉ chuột mới kéo bằng JS. Giá trị chỉ được phát ra khi
+ * đã ngừng lăn, nên trong lúc kéo không vẽ lại cả màn hình và không bị
+ * kéo giật ngược về ô cũ.
  */
 const ITEM_HEIGHT = 44;
 const VISIBLE = 3; // số ô nhìn thấy, ô giữa là ô được chọn
+/** Ngừng lăn bao lâu thì coi như đã dừng (dự phòng khi máy không có sự kiện scrollend). */
+const SETTLE_MS = 120;
 
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export default function ScrollWheel({
+function ScrollWheel({
   label,
   value,
   options,
   disabled = false,
   icon,
-  onChange,
+  onChange: onChangeProp,
 }: Props) {
+  // Luôn gọi bản onChange mới nhất mà không cần vẽ lại khi cha tạo hàm mới.
+  const onChangeRef = useRef(onChangeProp);
+  useEffect(() => {
+    onChangeRef.current = onChangeProp;
+  });
+  const onChange = useCallback((v: number) => onChangeRef.current(v), []);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const timerRef = useRef<number | null>(null);
+  const settleRef = useRef<number | null>(null);
   const lastRef = useRef(value);
-  const dragging = useRef(false);
+  /** Ngón tay hoặc chuột đang giữ trên bánh lăn. */
+  const holding = useRef(false);
+  /** Đang lăn (kể cả quán tính sau khi nhả tay). */
+  const scrolling = useRef(false);
   const programmatic = useRef(false);
-  const pointer = useRef({ y: 0, scroll: 0, lastY: 0, lastT: 0, velocity: 0, raf: 0, moved: false });
+  const mouse = useRef({ active: false, y: 0, scroll: 0, lastY: 0, lastT: 0, velocity: 0, raf: 0, moved: false });
+  const [mouseDrag, setMouseDrag] = useState(false);
 
   const indexOf = options.findIndex((o) => o.value === value);
+  /** Ô đang nằm ở giữa trong lúc lăn (null = không lăn), để tô sáng ngay mà chưa phát giá trị. */
+  const [live, setLive] = useState<number | null>(null);
+  const liveRef = useRef(indexOf);
+  const highlighted = live ?? indexOf;
 
-  /** Đưa ô đang chọn ra giữa (không dùng smooth khi vừa kéo để tránh giật). */
+  const clampIndex = useCallback(
+    (i: number) => Math.max(0, Math.min(options.length - 1, i)),
+    [options.length],
+  );
+
+  /** Đưa ô `index` ra giữa. */
   const snapTo = useCallback(
     (index: number, smooth = true) => {
       const el = scrollRef.current;
       if (!el) return;
-      const top = Math.max(0, Math.min(options.length - 1, index)) * ITEM_HEIGHT;
+      const top = clampIndex(index) * ITEM_HEIGHT;
       if (Math.abs(el.scrollTop - top) < 1) return;
       programmatic.current = true;
       el.scrollTo({ top, behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
@@ -55,135 +81,169 @@ export default function ScrollWheel({
         programmatic.current = false;
       }, 320);
     },
-    [options.length],
+    [clampIndex],
   );
 
+  // Giá trị đổi từ bên ngoài: đưa ô ra giữa, trừ khi người dùng đang lăn.
   useEffect(() => {
-    if (timerRef.current != null) window.clearTimeout(timerRef.current);
     lastRef.current = value;
-    if (!dragging.current) snapTo(indexOf);
+    liveRef.current = indexOf;
+    if (!holding.current && !scrolling.current) snapTo(indexOf, false);
   }, [value, indexOf, snapTo]);
 
-  /** Phát ra giá trị mới sau khi người dùng ngừng lăn một nhịp. */
-  const commit = useCallback(
-    (next: number) => {
-      if (next === lastRef.current) return;
-      lastRef.current = next;
-      if (timerRef.current != null) window.clearTimeout(timerRef.current);
-      timerRef.current = window.setTimeout(() => onChange(next), 140);
+  useEffect(
+    () => () => {
+      if (settleRef.current != null) window.clearTimeout(settleRef.current);
+      window.cancelAnimationFrame(mouse.current.raf);
     },
-    [onChange],
+    [],
   );
 
+  /** Đã dừng lăn: phát giá trị ở ô giữa (một lần duy nhất). */
+  const settle = useCallback(() => {
+    if (settleRef.current != null) window.clearTimeout(settleRef.current);
+    settleRef.current = null;
+    if (holding.current) return; // còn giữ tay: đợi nhả
+    scrolling.current = false;
+    const el = scrollRef.current;
+    if (!el) return;
+    const idx = clampIndex(Math.round(el.scrollTop / ITEM_HEIGHT));
+    const next = options[idx]?.value;
+    if (next === undefined) return;
+    // Trình duyệt không có scroll-snap (hiếm) thì tự bám về giữa.
+    snapTo(idx);
+    if (next !== lastRef.current) {
+      lastRef.current = next;
+      onChange(next);
+    }
+    setLive(null);
+  }, [clampIndex, options, snapTo, onChange]);
+
   const handleScroll = useCallback(() => {
-    // Bỏ qua sự kiện scroll do chính snapTo() gây ra, nếu không nó sẽ
-    // ghi đè giá trị vừa bấm bằng ô cũ.
     if (programmatic.current) return;
     const el = scrollRef.current;
     if (!el) return;
-    const index = Math.round(el.scrollTop / ITEM_HEIGHT);
-    const clamped = Math.max(0, Math.min(options.length - 1, index));
-    const next = options[clamped]?.value;
-    if (next !== undefined) commit(next);
-  }, [options, commit]);
+    scrolling.current = true;
+    const idx = clampIndex(Math.round(el.scrollTop / ITEM_HEIGHT));
+    if (idx !== liveRef.current) {
+      liveRef.current = idx;
+      setLive(idx);
+    }
+    if (settleRef.current != null) window.clearTimeout(settleRef.current);
+    settleRef.current = window.setTimeout(settle, SETTLE_MS);
+  }, [clampIndex, settle]);
 
-  /** Quán tính sau khi nhả tay, rồi bám đúng ô gần nhất. */
+  // Cảm ứng: chỉ ghi nhận đang giữ tay; việc cuộn để trình duyệt lo.
+  const onTouchStart = useCallback(() => {
+    holding.current = true;
+  }, []);
+  const onTouchEnd = useCallback(() => {
+    holding.current = false;
+    if (settleRef.current != null) window.clearTimeout(settleRef.current);
+    settleRef.current = window.setTimeout(settle, SETTLE_MS);
+  }, [settle]);
+
+  /** Chuột: quán tính sau khi nhả rồi bám ô gần nhất. */
   const momentum = useCallback(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const p = pointer.current;
+    const m = mouse.current;
     const step = () => {
       const node = scrollRef.current;
       if (!node) return;
-      p.velocity *= 0.94;
-      node.scrollTop -= p.velocity * 16;
-
+      m.velocity *= 0.92;
+      node.scrollTop -= m.velocity * 16;
       const maxScroll = node.scrollHeight - node.clientHeight;
-      if (Math.abs(p.velocity) < 0.05 || node.scrollTop <= 0 || node.scrollTop >= maxScroll) {
-        dragging.current = false;
-        const idx = Math.max(0, Math.min(options.length - 1, Math.round(node.scrollTop / ITEM_HEIGHT)));
-        snapTo(idx);
-        handleScroll();
+      if (Math.abs(m.velocity) < 0.05 || node.scrollTop <= 0 || node.scrollTop >= maxScroll) {
+        setMouseDrag(false);
+        holding.current = false;
+        settle();
         return;
       }
-      p.raf = window.requestAnimationFrame(step);
+      m.raf = window.requestAnimationFrame(step);
     };
-    p.raf = window.requestAnimationFrame(step);
-  }, [options.length, snapTo, handleScroll]);
+    m.raf = window.requestAnimationFrame(step);
+  }, [settle]);
 
-  const onPointerDown = useCallback((e: React.PointerEvent) => {
-    const el = scrollRef.current;
-    if (!el || disabled) return;
-    window.cancelAnimationFrame(pointer.current.raf);
-    dragging.current = true;
-    pointer.current = {
-      y: e.clientY,
-      scroll: el.scrollTop,
-      lastY: e.clientY,
-      lastT: performance.now(),
-      velocity: 0,
-      raf: 0,
-      // Bấm nhẹ (không kéo) phải để sự kiện click của ô đi tiếp.
-      moved: false,
-    };
-    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-  }, [disabled]);
+  const onPointerDown = useCallback(
+    (e: React.PointerEvent) => {
+      if (e.pointerType !== 'mouse' || disabled) return;
+      const el = scrollRef.current;
+      if (!el) return;
+      window.cancelAnimationFrame(mouse.current.raf);
+      holding.current = true;
+      mouse.current = {
+        active: true,
+        y: e.clientY,
+        scroll: el.scrollTop,
+        lastY: e.clientY,
+        lastT: performance.now(),
+        velocity: 0,
+        raf: 0,
+        // Bấm nhẹ (không kéo) phải để sự kiện click của ô đi tiếp.
+        moved: false,
+      };
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    },
+    [disabled],
+  );
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const el = scrollRef.current;
-    if (!el || !dragging.current) return;
-    const now = performance.now();
-    const dt = now - pointer.current.lastT;
-    const dy = e.clientY - pointer.current.lastY;
-    if (Math.abs(e.clientY - pointer.current.y) > 3) pointer.current.moved = true;
-    el.scrollTop = pointer.current.scroll - (e.clientY - pointer.current.y);
-    if (dt > 0) {
-      pointer.current.velocity = pointer.current.velocity * 0.75 + (dy / dt) * 0.25;
+    const m = mouse.current;
+    if (!el || !m.active) return;
+    if (!m.moved && Math.abs(e.clientY - m.y) > 3) {
+      m.moved = true;
+      setMouseDrag(true); // tắt scroll-snap để kéo không bị bám từng nấc
     }
-    pointer.current.lastY = e.clientY;
-    pointer.current.lastT = now;
-    handleScroll();
-  }, [handleScroll]);
+    if (!m.moved) return;
+    const now = performance.now();
+    const dt = now - m.lastT;
+    const dy = e.clientY - m.lastY;
+    el.scrollTop = m.scroll - (e.clientY - m.y);
+    if (dt > 0) m.velocity = m.velocity * 0.75 + (dy / dt) * 0.25;
+    m.lastY = e.clientY;
+    m.lastT = now;
+  }, []);
 
   const onPointerUp = useCallback(() => {
-    if (!dragging.current) return;
-    // Bấm gọn một ô: nhường cho onClick của ô đó, không bám lại vị trí.
-    if (!pointer.current.moved) {
-      dragging.current = false;
+    const m = mouse.current;
+    if (!m.active) return;
+    m.active = false;
+    if (!m.moved) {
+      holding.current = false;
       return;
     }
-    const el = scrollRef.current;
-    const v = pointer.current.velocity ?? 0;
-    if (!el || Math.abs(v * 16) < 0.4) {
-      dragging.current = false;
-      snapTo(Math.round(el ? el.scrollTop / ITEM_HEIGHT : 0));
-      handleScroll();
+    if (Math.abs(m.velocity * 16) < 0.4) {
+      setMouseDrag(false);
+      holding.current = false;
+      settle();
       return;
     }
     momentum();
-  }, [momentum, snapTo, handleScroll]);
+  }, [momentum, settle]);
 
-  const moveBy = useCallback(
-    (delta: number) => {
-      const current = indexOf >= 0 ? indexOf : 0;
-      const next = Math.max(0, Math.min(options.length - 1, current + delta));
-      const opt = options[next];
-      if (opt) {
-        onChange(opt.value);
-        snapTo(next);
-      }
+  const pick = useCallback(
+    (index: number) => {
+      const opt = options[clampIndex(index)];
+      if (!opt) return;
+      if (settleRef.current != null) window.clearTimeout(settleRef.current);
+      scrolling.current = false;
+      lastRef.current = opt.value;
+      liveRef.current = clampIndex(index);
+      setLive(null);
+      onChange(opt.value);
+      snapTo(index);
     },
-    [indexOf, options, onChange, snapTo],
+    [options, clampIndex, onChange, snapTo],
   );
 
   const handleKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
         e.preventDefault();
-        moveBy(e.key === 'ArrowUp' ? -1 : 1);
+        pick((indexOf >= 0 ? indexOf : 0) + (e.key === 'ArrowUp' ? -1 : 1));
       }
     },
-    [moveBy],
+    [pick, indexOf],
   );
 
   return (
@@ -193,12 +253,15 @@ export default function ScrollWheel({
         <span className="wheel-band" aria-hidden="true" />
         <div
           ref={scrollRef}
-          className="wheel-scroll"
+          className={`wheel-scroll${mouseDrag ? ' is-dragging' : ''}`}
           role="listbox"
           aria-label={label}
           tabIndex={disabled ? -1 : 0}
           aria-activedescendant={`${label}-${value}`}
           onScroll={handleScroll}
+          onTouchStart={onTouchStart}
+          onTouchEnd={onTouchEnd}
+          onTouchCancel={onTouchEnd}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -211,19 +274,17 @@ export default function ScrollWheel({
             aria-hidden="true"
             style={{ height: ITEM_HEIGHT * ((VISIBLE - 1) / 2) }}
           />
-          {options.map((o) => (
+          {options.map((o, i) => (
             <div
               key={o.value}
               id={`${label}-${o.value}`}
               role="option"
               aria-selected={o.value === value}
-              className={`wheel-item${o.value === value ? ' active' : ''}`}
+              className={`wheel-item${i === highlighted ? ' active' : ''}`}
               style={{ height: ITEM_HEIGHT }}
               onClick={() => {
-                if (timerRef.current != null) window.clearTimeout(timerRef.current);
-                lastRef.current = o.value;
-                onChange(o.value);
-                snapTo(options.findIndex((x) => x.value === o.value));
+                if (mouse.current.moved) return; // vừa kéo chuột, không phải bấm
+                pick(i);
               }}
             >
               {icon && <span className="wheel-icon">{icon(o.value)}</span>}
@@ -236,3 +297,13 @@ export default function ScrollWheel({
     </div>
   );
 }
+
+/**
+ * memo: chỉ vẽ lại khi giá trị / danh sách / trạng thái khoá đổi. Bỏ qua
+ * `onChange` và `icon` (cha tạo hàm mới mỗi lần vẽ nhưng nghĩa không đổi),
+ * nên gõ số ở thẻ khác không bắt 4 bánh lăn vẽ lại hơn trăm ô.
+ */
+export default memo(
+  ScrollWheel,
+  (a, b) => a.value === b.value && a.options === b.options && a.disabled === b.disabled && a.label === b.label,
+);

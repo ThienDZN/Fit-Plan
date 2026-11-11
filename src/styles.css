@@ -602,6 +602,28 @@ select:focus {
   overflow: hidden;
 }
 
+/* Mờ dần trên/dưới: phủ lên khung (không dùng mask-image ở khung cuộn — vẽ lại cả khung mỗi lần lăn). */
+.wheel-track::before,
+.wheel-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 32%;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.wheel-track::before {
+  top: 0;
+  background: linear-gradient(180deg, rgba(14, 8, 28, 0.92), rgba(14, 8, 28, 0));
+}
+
+.wheel-track::after {
+  bottom: 0;
+  background: linear-gradient(0deg, rgba(14, 8, 28, 0.92), rgba(14, 8, 28, 0));
+}
+
 /* Dải sáng ở giữa đánh dấu ô đang chọn */
 .wheel-band {
   position: absolute;
@@ -628,8 +650,13 @@ select:focus {
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
   cursor: grab;
-  mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 32%, #000 68%, transparent);
+  /* Bám từng ô bằng scroll-snap gốc của trình duyệt: mượt và có quán tính sẵn trên cảm ứng. */
+  scroll-snap-type: y mandatory;
+  will-change: scroll-position;
+}
+
+.wheel-scroll.is-dragging {
+  scroll-snap-type: none;
 }
 
 .wheel-scroll::-webkit-scrollbar {
@@ -655,6 +682,7 @@ select:focus {
   color: var(--c-text-muted);
   text-align: center;
   cursor: pointer;
+  scroll-snap-align: center;
   transition: color 0.15s ease;
 }
 
@@ -967,7 +995,8 @@ select:focus {
   gap: 10px;
 }
 
-.tf-sugar {
+.tf-sugar,
+.tf-steps {
   grid-column: 1 / -1;
 }
 
@@ -1054,6 +1083,17 @@ select:focus {
 .sugar-fill.over {
   background: linear-gradient(90deg, #ff4d6d, #ff2d55);
   box-shadow: 0 0 10px rgba(255, 77, 109, 0.7);
+}
+
+/* Thanh bước chân: tím khi chưa đủ, xanh khi đạt mục tiêu */
+.steps-bar .sugar-fill {
+  background: linear-gradient(90deg, var(--c-violet, #7c3aed), var(--c-cyan));
+  box-shadow: 0 0 10px rgba(124, 247, 255, 0.4);
+}
+
+.steps-bar .sugar-fill.done {
+  background: linear-gradient(90deg, #2bd98a, #5ef2a8);
+  box-shadow: 0 0 10px rgba(94, 242, 168, 0.6);
 }
 
 .oil-seg {
@@ -1555,6 +1595,46 @@ select:focus {
 
 .starbox-stats .up strong {
   color: var(--c-danger);
+}
+
+/* Nhiệm vụ hệ thống -> cân nặng */
+.task-impact {
+  margin-top: 12px;
+}
+
+.task-impact-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  margin-top: 6px;
+}
+
+.task-impact-grid span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.task-impact-grid strong {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: var(--c-text);
+}
+
+.task-impact-grid strong.down {
+  color: var(--c-alien);
+}
+
+.task-impact-grid strong.up {
+  color: var(--c-danger);
+}
+
+.task-impact-note,
+.task-impact-empty {
+  margin: 8px 0 0;
+  font-size: 12px;
 }
 
 .stats-trend {
@@ -2255,40 +2335,6 @@ select:focus {
   color: var(--c-text);
 }
 
-/* Meals */
-.meal-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.meal {
-  border: 1px solid rgba(124, 58, 237, 0.35);
-  border-radius: 12px;
-  padding: 10px;
-}
-
-.meal-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  margin-bottom: 6px;
-  color: var(--c-cyan);
-}
-
-.meal ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.meal li {
-  display: flex;
-  justify-content: space-between;
-  padding: 3px 0;
-  font-size: 14px;
-  color: var(--c-text-muted);
-}
-
 /* Month */
 .month-grid {
   display: grid;
@@ -2335,6 +2381,42 @@ select:focus {
 .app-header {
   /* chừa chỗ cho nút cài đặt (.gear-btn) đặt position: fixed ở góc phải */
   padding-right: 52px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app-header .tabbar {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Số dư tinh thạch trên header — bấm mở shop. */
+.crystal-chip {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+  padding: 0 10px 0 8px;
+  border-radius: 12px;
+  border: 1px solid rgba(56, 232, 255, 0.45);
+  background: linear-gradient(160deg, rgba(56, 232, 255, 0.12), rgba(139, 92, 246, 0.18)), rgba(7, 4, 15, 0.7);
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  box-shadow: 0 0 14px rgba(56, 232, 255, 0.18);
+}
+
+.crystal-chip:active {
+  transform: scale(0.96);
+}
+
+.crystal-icon {
+  flex: none;
+  filter: drop-shadow(0 0 4px rgba(158, 246, 255, 0.7));
 }
 
 .tabbar {
@@ -4601,15 +4683,30 @@ select:focus {
   font-size: 13px;
 }
 
-.rv-speak {
-  width: 40px;
-  height: 40px;
-  color: var(--c-cyan);
-  background: 0 0;
-  border: 1px solid #22e5ff66;
-  border-radius: 50%;
+.rv-learn {
+  min-width: 56px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(94, 242, 168, 0.6);
+  background: rgba(94, 242, 168, 0.12);
+  color: var(--c-alien);
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
   grid-area: 1/2 / span 2;
   align-self: center;
+  cursor: pointer;
+}
+
+.rv-learn:active {
+  transform: scale(0.95);
+}
+
+.rv-done {
+  margin: 6px 0;
+  font-size: 13px;
+  color: var(--c-alien);
 }
 
 .reading-start {
@@ -4813,6 +4910,53 @@ select:focus {
   }
   95% {
     transform: scaleY(0.08);
+  }
+}
+
+/* Mắt "sống" của Nhãn Thần nổi: chớp mắt (thỉnh thoảng chớp đôi) và con ngươi nhìn theo JS. */
+.mascot-form.alive .mf-lids {
+  animation: 6.2s ease-in-out infinite mascot-blink-alive;
+}
+
+.mascot-form.alive .mf-iris {
+  transform-box: view-box;
+  transform: translate(var(--look-x, 0px), var(--look-y, 0px));
+  transition: transform 0.26s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.mascot-form.alive.blink-now .mf-lids {
+  animation: 0.22s ease-in-out mascot-blink-once;
+}
+
+@keyframes mascot-blink-alive {
+  0%,
+  46%,
+  52%,
+  88%,
+  91.5%,
+  95%,
+  to {
+    transform: scaleY(1);
+  }
+  49%,
+  90%,
+  93.5% {
+    transform: scaleY(0.06);
+  }
+}
+
+@keyframes mascot-blink-once {
+  50% {
+    transform: scaleY(0.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-form.alive .mf-lids {
+    animation: none;
+  }
+  .mascot-form.alive .mf-iris {
+    transition: none;
   }
 }
 
@@ -5805,6 +5949,8 @@ select:focus {
     radial-gradient(circle at 50% 30%, rgba(157, 78, 221, 0.35), transparent 38%),
     conic-gradient(from 0deg at 50% 30%, transparent, rgba(124, 247, 255, 0.08), transparent 30%, rgba(255, 79, 216, 0.08), transparent 60%);
   animation: oracle-spin 40s linear infinite;
+  /* Lớp nền riêng trên GPU: xoay nền không bắt vẽ lại cả màn chat. */
+  will-change: transform;
 }
 
 .oracle-screen::after {
@@ -5917,7 +6063,9 @@ select:focus {
   flex-direction: column;
   gap: 8px;
   padding: 6px 2px 10px;
-  mask-image: linear-gradient(transparent, #000 24px);
+  /* Không dùng mask-image ở khung cuộn: WebView Android phải vẽ lại cả khung mỗi lần cuộn/gõ chữ. */
+  overscroll-behavior: contain;
+  contain: content;
 }
 
 .oracle-msg {
@@ -6018,15 +6166,11 @@ select:focus {
   box-shadow: 0 0 0 3px rgba(124, 247, 255, 0.18);
 }
 
-/* Từng chữ của Nhãn Thần rơi xuống, nảy nhẹ rồi rõ dần. */
+/* Từng từ của Nhãn Thần rơi xuống, nảy nhẹ rồi rõ dần (chỉ từ vừa hiện mới có animation). */
 .oracle-word {
   display: inline-block;
-  white-space: nowrap;
-}
-
-.oracle-char {
-  display: inline-block;
-  animation: oracle-char-in 0.42s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+  white-space: pre;
+  animation: oracle-char-in 0.38s cubic-bezier(0.2, 1.6, 0.4, 1) both;
 }
 
 /* Thông báo "đã mở mắt" che màn chat tới khi bấm OK. */
@@ -6101,13 +6245,11 @@ select:focus {
   0% {
     opacity: 0;
     transform: translateY(-0.55em) scale(0.6);
-    filter: blur(3px);
     color: #7cf7ff;
   }
   60% {
     opacity: 1;
     transform: translateY(0.12em);
-    filter: blur(0);
   }
 }
 
@@ -6127,7 +6269,7 @@ select:focus {
 @keyframes oracle-pulse {
   50% {
     transform: scale(1.06);
-    filter: drop-shadow(0 0 34px rgba(124, 247, 255, 0.9));
+    opacity: 0.85;
   }
 }
 
@@ -6166,7 +6308,7 @@ select:focus {
   .oracle-void,
   .oracle-eye.is-thinking .mascot-form,
   .oracle-msg,
-  .oracle-char,
+  .oracle-word,
   .oracle-title strong::after {
     animation: none;
   }
@@ -6435,4 +6577,2409 @@ select:focus {
 .ai-presets .btn.active {
   border-color: #7cf7ff;
   color: #7cf7ff;
+}
+
+/* ===================== Tinh thạch: thưởng + hiệu ứng ===================== */
+.reward-toast {
+  position: fixed;
+  left: 50%;
+  top: calc(70px + env(safe-area-inset-top));
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 999px;
+  background: linear-gradient(120deg, rgba(56, 232, 255, 0.22), rgba(139, 92, 246, 0.35)), #0d0720;
+  border: 1px solid rgba(158, 246, 255, 0.6);
+  box-shadow: 0 0 24px rgba(56, 232, 255, 0.35);
+  color: var(--c-text);
+  font-size: 14px;
+  pointer-events: none;
+  animation: reward-in 2.6s ease both;
+}
+
+.reward-toast strong {
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: #9ef6ff;
+}
+
+@keyframes reward-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -16px) scale(0.8);
+  }
+  12% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.06);
+  }
+  20%,
+  80% {
+    transform: translate(-50%, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -10px);
+  }
+}
+
+.fx-burst {
+  position: fixed;
+  left: 50%;
+  top: 42%;
+  z-index: 119;
+  pointer-events: none;
+}
+
+.fx-burst span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  animation: fx-burst 1.2s cubic-bezier(0.15, 0.8, 0.3, 1) both;
+}
+
+@keyframes fx-burst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.2);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 60px)) rotate(var(--r)) scale(1);
+    opacity: 0;
+  }
+}
+
+.fx-plasma {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 118;
+  pointer-events: none;
+}
+
+/* Mưa sao băng: đầu sáng tròn + đuôi dài, bay chéo xuống trái. */
+.fx-meteors {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-meteors span {
+  position: absolute;
+  top: calc(var(--i) * 12% - 6%);
+  left: calc(45% + var(--i) * 14%);
+  width: 180px;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #fff 0 4px, rgba(158, 246, 255, 0.85) 6px, rgba(139, 92, 246, 0.35) 45%, transparent);
+  opacity: 0;
+  transform: rotate(-35deg) translateX(0);
+  will-change: transform, opacity;
+  animation: fx-meteor 11s linear infinite;
+  animation-delay: calc(var(--i) * 2.3s);
+}
+
+.fx-meteors span::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, rgba(158, 246, 255, 0.6) 40%, transparent 70%);
+}
+
+.fx-meteors.fast span {
+  animation-duration: 2.4s;
+  animation-delay: calc(var(--i) * 0.45s);
+}
+
+@keyframes fx-meteor {
+  0% {
+    opacity: 0;
+    transform: rotate(-35deg) translateX(0);
+  }
+  3% {
+    opacity: 1;
+  }
+  14% {
+    opacity: 0;
+    transform: rotate(-35deg) translateX(-620px);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(-35deg) translateX(-620px);
+  }
+}
+
+/* Cực quang: 3 dải gradient đã mờ sẵn, chỉ trượt + co giãn (không blur động). */
+.fx-aurora {
+  position: fixed;
+  left: -20%;
+  right: -20%;
+  top: -10%;
+  height: 55%;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.9;
+}
+
+.fx-aurora span {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  will-change: transform;
+  animation: fx-aurora 9s ease-in-out infinite alternate;
+}
+
+.fx-aurora span:nth-child(1) {
+  background: radial-gradient(60% 35% at 30% 55%, rgba(94, 242, 168, 0.45), transparent 70%);
+}
+
+.fx-aurora span:nth-child(2) {
+  background: radial-gradient(55% 30% at 65% 45%, rgba(56, 232, 255, 0.4), transparent 70%);
+  animation-duration: 12s;
+  animation-delay: -4s;
+}
+
+.fx-aurora span:nth-child(3) {
+  background: radial-gradient(50% 28% at 50% 60%, rgba(255, 79, 216, 0.3), transparent 70%);
+  animation-duration: 15s;
+  animation-delay: -7s;
+}
+
+@keyframes fx-aurora {
+  from {
+    transform: translateX(-8%) scaleY(0.85) skewX(-8deg);
+  }
+  to {
+    transform: translateX(8%) scaleY(1.15) skewX(8deg);
+  }
+}
+
+/* Xem thử trong shop: lớp nền nổi lên trên shop. */
+.fx-meteors.fx-front,
+.fx-aurora.fx-front {
+  z-index: 110;
+}
+
+.fx-preview-hint {
+  position: fixed;
+  left: 50%;
+  bottom: calc(80px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 121;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: rgba(7, 4, 15, 0.85);
+  border: 1px solid rgba(158, 246, 255, 0.5);
+  color: var(--c-text);
+  font-size: 12.5px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: oracle-msg-in 0.2s ease-out both;
+}
+
+/* ===================== Skin Nhãn Thần ===================== */
+/* Thiên Hà Nhãn: sao lấp lánh */
+.mascot-form:not(.still) .mf-star,
+.mascot-form.alive .mf-star {
+  animation: mf-twinkle 2.4s ease-in-out infinite;
+}
+
+
+/* Cyber Nhãn: tia quét chạy qua lại trên visor */
+.mascot-form .mf-scan {
+  animation: mf-scan 1.8s ease-in-out infinite alternate;
+}
+
+@keyframes mf-scan {
+  to {
+    transform: translateX(74px);
+  }
+}
+
+/* Khối Pixel: khối voxel nhấp nhô theo nấc */
+.mascot-form .mf-voxel {
+  animation: mf-voxel 2.4s steps(4) infinite alternate;
+}
+
+@keyframes mf-voxel {
+  to {
+    transform: translateY(-6px);
+  }
+}
+
+/* Nhãn Tương Lai: vòng hologram nhấp nháy nhẹ */
+.mascot-form .mf-holo {
+  animation: mf-twinkle 2.6s ease-in-out infinite;
+}
+
+/* Tu Tiên: mây linh khí trôi nhẹ */
+.mascot-form .mf-cloud {
+  animation: mf-cloud 4s ease-in-out infinite alternate;
+}
+
+@keyframes mf-cloud {
+  to {
+    transform: translateX(6px);
+  }
+}
+
+.mascot-form.still:not(.alive) .mf-cloud {
+  animation: none;
+}
+
+/* Hư Không Nhãn: vành bồi tụ chớp sáng chậm */
+.mascot-form .mf-disk {
+  animation: mf-twinkle 3s ease-in-out infinite;
+}
+
+
+
+/* ===================== Shop ===================== */
+.shop-screen {
+  position: fixed;
+  inset: 0;
+  /* Trên Nhãn Thần nổi (99) và thanh nhạc mini (98). */
+  z-index: 101;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(56, 232, 255, 0.18), transparent 45%),
+    radial-gradient(circle at 100% 100%, rgba(255, 79, 216, 0.14), transparent 40%), #06030f;
+  color: var(--c-text);
+  animation: oracle-open 0.3s ease-out both;
+}
+
+.shop-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 14px 10px;
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.shop-head strong {
+  flex: 1;
+  font-family: var(--font-display);
+  font-size: 17px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #9ef6ff;
+  text-shadow: 0 0 12px rgba(56, 232, 255, 0.5);
+}
+
+.shop-balance {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 246, 255, 0.5);
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.shop-body {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 14px calc(30px + env(safe-area-inset-bottom));
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.shop-earn {
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(158, 246, 255, 0.4);
+  background: rgba(56, 232, 255, 0.05);
+  font-size: 13px;
+}
+
+.shop-earn ul {
+  margin: 6px 0;
+  padding-left: 18px;
+}
+
+.shop-earn p {
+  margin: 0;
+  font-size: 12px;
+}
+
+.shop-section h3 {
+  margin: 18px 0 8px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-orange);
+}
+
+.shop-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shop-item {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(20, 10, 43, 0.7);
+}
+
+.shop-item.on {
+  border-color: rgba(94, 242, 168, 0.7);
+  box-shadow: 0 0 14px rgba(94, 242, 168, 0.2);
+}
+
+.shop-thumb {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.35);
+  color: #9ef6ff;
+}
+
+.shop-item.kind-effect .shop-thumb {
+  color: #ffd36b;
+}
+
+.shop-item.kind-ticket .shop-thumb {
+  color: var(--c-orange);
+}
+
+.shop-info {
+  min-width: 0;
+}
+
+.shop-info strong {
+  display: block;
+  font-size: 14px;
+}
+
+.shop-info p {
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--c-text-muted);
+}
+
+.shop-info em {
+  display: block;
+  margin-top: 3px;
+  font-size: 11.5px;
+  font-style: normal;
+  color: var(--c-alien);
+}
+
+.shop-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.btn.btn-sm {
+  min-height: 34px;
+  padding: 6px 12px;
+  font-size: 13px;
+  border-radius: 10px;
+}
+
+.shop-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(158, 246, 255, 0.6);
+  background: linear-gradient(120deg, rgba(56, 232, 255, 0.25), rgba(139, 92, 246, 0.35));
+  color: #fff;
+  font-family: var(--font-display);
+  font-weight: 800;
+}
+
+.shop-buy.blocked {
+  opacity: 0.55;
+}
+
+.shop-msg {
+  position: fixed;
+  left: 50%;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  max-width: min(92vw, 420px);
+  margin: 0;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: #2a0c18;
+  border: 1px solid rgba(255, 92, 122, 0.6);
+  font-size: 13px;
+  text-align: center;
+  animation: oracle-msg-in 0.2s ease-out both;
+}
+
+.shop-msg.ok {
+  background: #082a1d;
+  border-color: rgba(94, 242, 168, 0.6);
+}
+
+/* ===================== Lên rank: lắp ráp theo chất liệu =====================
+   Chỉ animate transform/opacity (không filter, blur, box-shadow, mask động)
+   để máy yếu vẫn mượt. Mốc thời gian: các mảnh khớp từ 0,4s, khoá ở --rk-lock. */
+.rankup-epic {
+  z-index: 130;
+  overflow: hidden;
+  flex-direction: column;
+  background: #04020b;
+  backdrop-filter: none;
+  cursor: pointer;
+}
+
+.rank-still,
+.rank-still * {
+  animation: none !important;
+}
+
+.rk-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, transparent 0 22%, #04020b 70%);
+}
+
+.rk-rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax 0 0 -65vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--rk-glow) 26%, transparent) 0deg 5deg,
+    transparent 5deg 20deg
+  );
+  will-change: transform, opacity;
+  pointer-events: none;
+  opacity: 0;
+  animation:
+    rk-fade-in 0.6s ease var(--rk-lock) forwards,
+    oracle-spin 30s linear infinite;
+}
+
+.rk-flash {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 40%, #fff, color-mix(in srgb, var(--rk-light) 60%, transparent) 40%, transparent 75%);
+  pointer-events: none;
+  opacity: 0;
+  animation: rk-flash 0.55s ease-out var(--rk-lock) both;
+}
+
+.rk-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  color: #fff;
+  margin-top: -4vh;
+}
+
+/* Huy hiệu + các lớp quanh nó */
+.rk-emblem {
+  position: relative;
+  width: 200px;
+  height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: rk-thud 0.4s ease-out var(--rk-lock) both;
+}
+
+.rk-glow {
+  position: absolute;
+  inset: -30px;
+  border-radius: 50%;
+  background: radial-gradient(circle, color-mix(in srgb, var(--rk-glow) 55%, transparent), transparent 65%);
+  opacity: 0.25;
+  transform: scale(0.6);
+  animation: rk-glow 0.7s ease-out var(--rk-lock) forwards;
+}
+
+.rk-hex {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--rk-glow);
+  stroke-width: 3;
+  stroke-dasharray: 26 10 4 10;
+  opacity: 0;
+  will-change: transform;
+  animation:
+    rk-fade-in 0.4s ease var(--rk-lock) forwards,
+    oracle-spin 12s linear infinite;
+}
+
+.rk-wave {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 60px;
+  height: 60px;
+  margin: -30px 0 0 -30px;
+  border-radius: 50%;
+  border: 3px solid var(--rk-light);
+  opacity: 0;
+  pointer-events: none;
+  animation: rk-wave 0.9s cubic-bezier(0.1, 0.7, 0.3, 1) var(--rk-lock) both;
+}
+
+.rk-assembly {
+  position: relative;
+  width: 136px;
+  height: 136px;
+}
+
+.rk-piece,
+.rk-whole {
+  position: absolute;
+  inset: 0;
+}
+
+/* Mảnh bay vào và khớp; khoá xong thì nhường chỗ cho huy hiệu nguyên vẹn. */
+.rk-piece {
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    rk-piece-in 0.42s cubic-bezier(0.25, 0.9, 0.35, 1.15) both,
+    rk-piece-out 0.15s linear both;
+}
+
+.mat-arcane .rk-piece {
+  animation-name: rk-piece-arcane, rk-piece-out;
+}
+
+.rk-whole {
+  opacity: 0;
+  animation: rk-fade-in 0.12s linear var(--rk-lock) forwards;
+}
+
+.rk-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.rk-sparks span {
+  position: absolute;
+  width: 14px;
+  height: 3px;
+  margin: -1.5px -7px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, transparent, var(--rk-light), #fff);
+  opacity: 0;
+  animation: rk-spark 0.5s ease-out both;
+}
+
+/* Kim loại: tia lửa rèn màu cam vàng */
+.mat-metal .rk-sparks span,
+.mat-fire .rk-sparks span {
+  background: linear-gradient(90deg, transparent, #ff8a2b, #fff3b0);
+}
+
+/* Kim cương: lấp lánh hình sao 4 cánh thay cho tia */
+.mat-crystal .rk-sparks span {
+  width: 12px;
+  height: 12px;
+  margin: -6px;
+  border-radius: 0;
+  background: #fff;
+  clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%);
+  animation-name: rk-glint;
+}
+
+/* Tinh anh: hạt năng lượng tròn */
+.mat-arcane .rk-sparks span {
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--rk-core) 60%, transparent 70%);
+}
+
+.rk-banner {
+  position: relative;
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 900;
+  font-style: italic;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  margin-bottom: 14px;
+  background: linear-gradient(180deg, #fff 0%, var(--rk-light) 45%, var(--rk-main) 56%, var(--rk-core) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  opacity: 0;
+  animation: rk-banner 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) calc(var(--rk-lock) + 0.1s) both;
+}
+
+/* Quầng sáng sau chữ: lớp riêng, tĩnh (không filter). */
+.rk-banner::before {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  text-shadow: 0 0 18px var(--rk-glow);
+}
+
+.rk-congrats {
+  margin-top: 10px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--rk-light);
+  animation: rankup-fade 0.4s ease calc(var(--rk-lock) + 0.2s) both;
+}
+
+.rk-name {
+  font-family: var(--font-display);
+  font-size: 42px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  color: #fff;
+  text-shadow: 0 0 16px var(--rk-glow);
+}
+
+.rk-name span {
+  display: inline-block;
+  animation: rk-letter 0.45s cubic-bezier(0.2, 1.8, 0.4, 1) both;
+}
+
+.rk-sub {
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.85);
+  animation: rankup-fade 0.5s ease calc(var(--rk-lock) + 0.8s) both;
+}
+
+.rk-mat {
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--rk-glow);
+}
+
+.rk-sub s {
+  opacity: 0.55;
+}
+
+.rk-sub b {
+  color: var(--rk-glow);
+  margin: 0 4px;
+}
+
+.rk-sub strong {
+  color: var(--rk-light);
+}
+
+/* --- Không khí theo chất liệu --- */
+.rk-forge {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 45%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 110, 30, 0.35), transparent 70%);
+  pointer-events: none;
+  animation: rk-fade-in 0.6s ease both;
+}
+
+.rk-fire {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 40%;
+  pointer-events: none;
+}
+
+.rk-fire span {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 100%;
+  background: radial-gradient(ellipse at 50% 100%, rgba(255, 220, 120, 0.55), rgba(255, 90, 20, 0.35) 35%, transparent 70%);
+  will-change: transform;
+  animation: rk-fire 0.7s ease-in-out infinite alternate;
+}
+
+.rk-fire span:nth-child(2) {
+  left: -30%;
+  animation-duration: 0.9s;
+  animation-delay: -0.3s;
+}
+
+.rk-fire span:nth-child(3) {
+  left: 30%;
+  animation-duration: 0.8s;
+  animation-delay: -0.5s;
+}
+
+.rk-embers {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.rk-embers span {
+  position: absolute;
+  bottom: -10px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff3b0, #ff8a2b 60%, transparent 70%);
+  opacity: 0;
+  animation-name: rk-ember;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.mat-legend .rk-embers span {
+  background: radial-gradient(circle, #fff, var(--rk-glow) 60%, transparent 70%);
+}
+
+.rk-runes {
+  position: absolute;
+  inset: -16px;
+  width: calc(100% + 32px);
+  height: calc(100% + 32px);
+  fill: none;
+  stroke: var(--rk-core);
+  stroke-width: 1.5;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    rk-fade-in 0.5s ease 0.1s forwards,
+    oracle-spin 10s linear infinite;
+}
+
+.rk-runes .inner {
+  stroke-dasharray: 2 6;
+}
+
+.rk-bolts {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #fff;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  pointer-events: none;
+  opacity: 0;
+  animation: rk-bolt 1.6s steps(1) calc(var(--rk-lock) - 0.05s) both;
+}
+
+/* --- Keyframes --- */
+@keyframes rk-fade-in {
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes rk-piece-in {
+  0% {
+    opacity: 0;
+    transform: translate(var(--fx), var(--fy)) rotate(var(--fr)) scale(1.5);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rk-piece-arcane {
+  0% {
+    opacity: 0;
+    transform: scale(0.2) rotate(var(--fr));
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rk-piece-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes rk-spark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) rotate(var(--rot)) scaleX(1.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), calc(var(--dy) + 30px)) rotate(var(--rot)) scaleX(0.4);
+  }
+}
+
+@keyframes rk-glint {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.2);
+  }
+  40% {
+    opacity: 1;
+    transform: translate(calc(var(--dx) * 0.5), calc(var(--dy) * 0.5)) scale(1.3) rotate(45deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(0.3) rotate(90deg);
+  }
+}
+
+@keyframes rk-flash {
+  0% {
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rk-wave {
+  0% {
+    opacity: 1;
+    transform: scale(0.4);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(7);
+  }
+}
+
+@keyframes rk-glow {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes rk-thud {
+  0% {
+    transform: scale(1);
+  }
+  30% {
+    transform: scale(1.12);
+  }
+  60% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes rk-banner {
+  from {
+    opacity: 0;
+    transform: scale(2.2) skewX(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes rk-letter {
+  from {
+    opacity: 0;
+    transform: translateY(20px) scale(0.3);
+  }
+}
+
+@keyframes rk-ember {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+  15% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -100vh);
+  }
+}
+
+@keyframes rk-fire {
+  from {
+    transform: scaleY(0.85) scaleX(1.05);
+  }
+  to {
+    transform: scaleY(1.15) scaleX(0.95);
+  }
+}
+
+@keyframes rk-bolt {
+  0%,
+  12%,
+  30%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  20%,
+  34% {
+    opacity: 1;
+  }
+}
+
+/* ===================== Nhạc tập ===================== */
+.music-hint {
+  margin: 0 0 6px;
+  font-size: 12.5px;
+}
+
+.music-player {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  background: linear-gradient(140deg, rgba(56, 232, 255, 0.08), rgba(255, 79, 216, 0.08)), rgba(7, 4, 15, 0.5);
+}
+
+.music-now {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.music-now span {
+  font-size: 11.5px;
+}
+
+.music-now strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.music-ctrl {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+
+.music-ctrl:empty {
+  display: none;
+}
+
+.music-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(158, 246, 255, 0.35);
+  background: rgba(7, 4, 15, 0.6);
+  color: var(--c-text);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.music-btn.main {
+  width: 54px;
+  height: 54px;
+  border: none;
+  background: linear-gradient(135deg, var(--c-orange), #ff4fd8);
+  box-shadow: 0 0 18px rgba(255, 138, 43, 0.45);
+}
+
+.music-eq {
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 26px;
+}
+
+.music-eq span {
+  flex: 1;
+  height: 20%;
+  border-radius: 2px;
+  background: linear-gradient(0deg, var(--c-cyan), #ff4fd8);
+}
+
+.music-player.playing .music-eq span {
+  animation: music-eq 0.9s ease-in-out infinite;
+}
+
+.music-player.playing .music-eq span:nth-child(2) {
+  animation-delay: -0.3s;
+}
+
+.music-player.playing .music-eq span:nth-child(3) {
+  animation-delay: -0.6s;
+}
+
+.music-player.playing .music-eq span:nth-child(4) {
+  animation-delay: -0.15s;
+}
+
+@keyframes music-eq {
+  0%,
+  100% {
+    height: 20%;
+  }
+  50% {
+    height: 100%;
+  }
+}
+
+.music-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.music-actions .btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.music-empty {
+  margin: 14px 0 0;
+  font-size: 13px;
+}
+
+.music-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.music-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 4px 6px 10px;
+  border-radius: 10px;
+  background: rgba(7, 4, 15, 0.4);
+  font-size: 13.5px;
+}
+
+.music-list li span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-list li.on {
+  border: 1px solid rgba(94, 242, 168, 0.6);
+  color: var(--c-alien);
+}
+
+/* Thanh nhạc nhỏ ở góc trái khi đang có nhạc */
+.music-mini {
+  position: fixed;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  bottom: calc(20px + env(safe-area-inset-bottom, 0px));
+  z-index: 98;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(220px, 55vw);
+  padding: 6px 6px 6px 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 246, 255, 0.45);
+  background: rgba(7, 4, 15, 0.85);
+  color: var(--c-text);
+  font-size: 12px;
+  box-shadow: 0 0 14px rgba(56, 232, 255, 0.2);
+}
+
+.music-mini span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.music-mini .music-btn {
+  width: 32px;
+  height: 32px;
+  flex: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rankup-epic,
+  .rk-rays,
+  .rk-wave,
+  .rk-flash,
+  .rk-sparks span,
+  .rk-piece,
+  .rk-embers span,
+  .rk-fire span,
+  .rk-runes,
+  .rk-bolts,
+  .rk-banner,
+  .rk-hex,
+  .rk-emblem,
+  .rk-name span,
+  .fx-meteors span,
+  .fx-burst span,
+  .music-player.playing .music-eq span {
+    animation: none;
+  }
+  .rk-rays,
+  .rk-hex,
+  .rk-whole,
+  .rk-banner,
+  .rk-glow {
+    opacity: 1;
+  }
+  .rk-piece {
+    display: none;
+  }
+}
+
+/* Thưởng chuỗi + cứu chuỗi trong thẻ Chuỗi kỷ luật */
+.streak-bonus {
+  display: inline-block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: #9ef6ff;
+}
+
+.streak-rescue {
+  margin-top: 6px;
+  align-self: flex-start;
+  border: 1px solid rgba(255, 138, 43, 0.7);
+  background: linear-gradient(120deg, rgba(255, 138, 43, 0.3), rgba(255, 79, 216, 0.25));
+  color: #fff;
+}
+
+.streak-rescue-hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 11.5px;
+  color: var(--c-orange);
+}
+
+/* Nhãn Thần kéo thả tự do: hộp 64×64 đặt bằng transform, bong bóng nằm tuyệt đối. */
+.mascot-float.free {
+  left: 0;
+  top: 0;
+  right: auto;
+  bottom: auto;
+  width: 64px;
+  height: 64px;
+  display: block;
+  max-width: none;
+  will-change: transform;
+}
+
+.mascot-float.free .mascot-btn {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.mascot-float.free.dragging .mascot-btn {
+  cursor: grabbing;
+  animation: none;
+  transform: scale(1.12);
+  filter: drop-shadow(0 6px 14px rgba(124, 247, 255, 0.45));
+}
+
+.mascot-float.free .mascot-bubble {
+  position: absolute;
+  right: 72px;
+  bottom: 4px;
+  width: max-content;
+  max-width: min(260px, calc(100vw - 100px));
+  border-radius: 14px 14px 4px 14px;
+  /* Nền đặc để đọc được khi Nhãn Thần nằm đè lên nội dung bất kỳ. */
+  background-color: rgba(13, 8, 32, 0.94);
+}
+
+.mascot-float.free.side-left .mascot-bubble {
+  right: auto;
+  left: 72px;
+  border-radius: 14px 14px 14px 4px;
+}
+
+.mascot-float.free.side-top .mascot-bubble {
+  bottom: auto;
+  top: 4px;
+}
+
+/* Bảng 216 món: hàng nằm ngoài màn hình không cần layout/vẽ (giảm giật khi mở và cuộn). */
+.food-table .food-row:not(.food-head) {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 46px;
+}
+
+/* ===================== Xem Nhãn Thần 360° ===================== */
+.mviewer {
+  position: fixed;
+  inset: 0;
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(139, 92, 246, 0.28), transparent 55%),
+    #05020d;
+  color: var(--c-text);
+  padding: max(12px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  animation: oracle-open 0.3s ease-out both;
+}
+
+.mviewer-head {
+  width: 100%;
+  max-width: 480px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.mviewer-head strong {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 18px;
+  color: #9ef6ff;
+}
+
+.mviewer-head span {
+  display: block;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.mviewer-head .mviewer-lvname {
+  color: #c4b5fd;
+  font-weight: 700;
+}
+
+.mviewer-stage {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 900px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.mviewer-stage:active {
+  cursor: grabbing;
+}
+
+.mviewer-floor {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 260px;
+  height: 60px;
+  margin: 120px 0 0 -130px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, rgba(124, 247, 255, 0.28), transparent 70%);
+  pointer-events: none;
+}
+
+.mviewer-obj {
+  position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
+}
+
+.mviewer-layer {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+}
+
+/* Cạnh mỏng: vài lớp mờ sát nhau (thấy độ dẹt khi xoay ngang, không đặc như mặt đồng hồ). */
+.mviewer-layer.edge {
+  backface-visibility: visible;
+  opacity: 0.22;
+}
+
+/* Mặt sau: soi gương mờ như nhìn xuyên qua tấm kính. */
+.mviewer-layer.back {
+  opacity: 0.45;
+}
+
+.mviewer-hint {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  color: var(--c-text-muted);
+}
+
+.mviewer-actions {
+  display: flex;
+  gap: 10px;
+}
+
+/* Nhãn Thần trong thẻ tiến hóa: chạm để xem 360° */
+.evo-view {
+  position: relative;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.evo-view-tag {
+  position: absolute;
+  right: 4px;
+  bottom: 6px;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 800;
+  font-family: var(--font-display);
+  color: #04161f;
+  background: #9ef6ff;
+  box-shadow: 0 0 8px rgba(158, 246, 255, 0.6);
+}
+
+/* Shop: dòng "Skin đang mặc" */
+.shop-current {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+  padding: 8px 12px 8px 8px;
+  border-radius: 14px;
+  border: 1px dashed rgba(158, 246, 255, 0.5);
+  background: rgba(56, 232, 255, 0.06);
+  color: var(--c-text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.shop-current span:nth-child(2) {
+  flex: 1;
+  font-size: 13.5px;
+}
+
+.shop-current b {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ef6ff;
+}
+
+.shop-current em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--c-orange);
+}
+
+.shop-current-thumb {
+  display: flex;
+}
+
+/* ===================== Tiến hóa: tụ lực → lắp ráp → bùng nổ năng lượng =====================
+   Chỉ animate transform/opacity. Mốc: --ev-charge (tụ lực xong), --ev-lock (khoá/bùng nổ). */
+.evo2 {
+  position: fixed;
+  inset: 0;
+  z-index: 135;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #03010a;
+  color: #fff;
+  animation: shame-fade 0.25s both;
+}
+
+.evo2-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--ev-glow) 45%, transparent), transparent 60%);
+  opacity: 0;
+  animation: rk-fade-in var(--ev-charge) ease-in forwards;
+}
+
+.evo2-rays {
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: 130vmax;
+  height: 130vmax;
+  margin: -65vmax 0 0 -65vmax;
+  background: repeating-conic-gradient(
+    from 0deg,
+    color-mix(in srgb, var(--ev-main) 22%, transparent) 0deg 4deg,
+    transparent 4deg 18deg
+  );
+  pointer-events: none;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    rk-fade-in 0.6s ease var(--ev-lock) forwards,
+    oracle-spin 34s linear infinite;
+}
+
+.evo2-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: -6vh;
+}
+
+.evo2-center {
+  position: relative;
+  width: 260px;
+  height: 260px;
+  animation: rk-thud 0.45s ease-out var(--ev-lock) both;
+}
+
+.evo2-center > * {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+/* Pha 1 — vòng năng lượng co lại */
+.evo2-ring {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  border-radius: 50%;
+  border: 2px solid var(--ev-main);
+  opacity: 0;
+  animation: evo2-ring 0.85s cubic-bezier(0.5, 0, 0.9, 0.6) both;
+}
+
+.evo2-ring.r2 {
+  animation-delay: 0.25s;
+}
+
+.evo2-ring.r3 {
+  animation-delay: 0.5s;
+  border-color: var(--ev-light);
+}
+
+.evo2-streaks span {
+  position: absolute;
+  width: 3px;
+  height: 30px;
+  margin: -15px -1.5px;
+  border-radius: 3px;
+  background: linear-gradient(0deg, transparent, var(--ev-light));
+  opacity: 0;
+  animation: evo2-streak 0.55s cubic-bezier(0.6, 0, 1, 0.5) 2 both;
+}
+
+.evo2-arcs {
+  width: 220px;
+  height: 220px;
+  margin: -110px 0 0 -110px;
+  fill: none;
+  stroke: var(--ev-light);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  opacity: 0;
+  animation: evo2-arcs 0.9s steps(1) 0.4s both;
+}
+
+.evo2-old {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  animation:
+    rk-tremble 0.07s linear infinite,
+    evo2-dissolve 0.22s ease-in calc(var(--ev-charge) - 0.12s) forwards;
+}
+
+/* Quả cầu năng lượng lớn dần khi tụ lực, rồi co lại thật nhanh trước khi lắp ráp. */
+.evo2-core {
+  width: 200px;
+  height: 200px;
+  margin: -100px 0 0 -100px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff 0 8%, color-mix(in srgb, var(--ev-light) 80%, transparent) 20%, color-mix(in srgb, var(--ev-main) 45%, transparent) 42%, transparent 70%);
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    evo2-orb var(--ev-charge) ease-in both,
+    evo2-burst 0.9s ease-out var(--ev-lock) forwards;
+}
+
+/* Pha 2 — lắp ráp */
+.evo2-assembly {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+}
+
+.evo2-piece {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: transform, opacity;
+  animation:
+    rk-piece-in 0.38s cubic-bezier(0.25, 0.9, 0.35, 1.12) both,
+    rk-piece-out 0.15s linear both;
+}
+
+.evo2-sparks {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+}
+
+.evo2-sparks span {
+  position: absolute;
+  width: 12px;
+  height: 2px;
+  margin: -1px -6px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, transparent, var(--ev-light), #fff);
+  opacity: 0;
+  animation: rk-spark 0.45s ease-out both;
+}
+
+/* Pha 3 — bùng nổ năng lượng */
+.evo2-shock {
+  width: 80px;
+  height: 80px;
+  margin: -40px 0 0 -40px;
+  border-radius: 50%;
+  border: 3px solid var(--ev-light);
+  opacity: 0;
+  animation: evo2-shock 1s cubic-bezier(0.1, 0.7, 0.3, 1) var(--ev-lock) both;
+}
+
+.evo2-shock.s2 {
+  border-width: 1.5px;
+  border-color: var(--ev-main);
+  animation-delay: calc(var(--ev-lock) + 0.14s);
+  animation-duration: 1.3s;
+}
+
+.evo2-dust span {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  margin: -2.5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #fff, var(--ev-light) 45%, transparent 70%);
+  opacity: 0;
+  animation-name: evo2-dust;
+  animation-timing-function: cubic-bezier(0.1, 0.6, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.evo2-new {
+  width: 190px;
+  height: 190px;
+  margin: -95px 0 0 -95px;
+  opacity: 0;
+  animation:
+    evo2-appear 0.5s cubic-bezier(0.2, 1.3, 0.4, 1) var(--ev-lock) both,
+    rk-float 3.2s ease-in-out calc(var(--ev-lock) + 0.6s) infinite;
+}
+
+.evo2-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, #fff, color-mix(in srgb, var(--ev-light) 55%, transparent) 35%, transparent 75%);
+  opacity: 0;
+  animation:
+    evo2-flash-small 0.35s ease-out calc(var(--ev-charge) - 0.05s) both,
+    rk-flash 0.65s ease-out var(--ev-lock) forwards;
+}
+
+.evo2-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  max-width: min(340px, 88vw);
+  text-align: center;
+  margin-top: 8px;
+  opacity: 0;
+  animation: rankup-fade 0.5s ease calc(var(--ev-lock) + 0.35s) both;
+}
+
+.evo2-text .evolve-title {
+  font-size: 26px;
+  text-shadow: 0 0 16px var(--ev-glow);
+}
+
+.evo2-ok {
+  margin-top: 12px;
+  min-width: 140px;
+}
+
+.evo2-ok:disabled {
+  opacity: 0;
+}
+
+@keyframes evo2-ring {
+  0% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+  30% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.35);
+  }
+}
+
+@keyframes evo2-streak {
+  0% {
+    opacity: 0;
+    transform: translate(var(--sx), var(--sy)) rotate(var(--rot));
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(0, 0) rotate(var(--rot)) scaleY(0.4);
+  }
+}
+
+@keyframes evo2-arcs {
+  0%,
+  18%,
+  40%,
+  62%,
+  100% {
+    opacity: 0;
+  }
+  8%,
+  30%,
+  50%,
+  72%,
+  86% {
+    opacity: 1;
+  }
+}
+
+@keyframes evo2-dissolve {
+  to {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+@keyframes evo2-orb {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  85% {
+    opacity: 0.95;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.05);
+  }
+}
+
+@keyframes evo2-burst {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(3.2);
+  }
+}
+
+@keyframes evo2-shock {
+  0% {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(9);
+  }
+}
+
+@keyframes evo2-dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(var(--s));
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx), var(--dy)) scale(calc(var(--s) * 0.4));
+  }
+}
+
+@keyframes evo2-appear {
+  from {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes evo2-flash-small {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .evo2 *,
+  .evo2 {
+    animation: none !important;
+  }
+  .evo2-new,
+  .evo2-text {
+    opacity: 1;
+  }
+  .evo2-old,
+  .evo2-piece,
+  .evo2-core,
+  .evo2-ring,
+  .evo2-arcs {
+    display: none;
+  }
+}
+
+/* ===================== Tủ skin Nhãn Thần ===================== */
+.evo-skin-btn {
+  width: 100%;
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.evo-skin-btn small {
+  font-size: 12px;
+  color: #9ef6ff;
+}
+
+.skinpick {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 1, 10, 0.7);
+  animation: shame-fade 0.2s both;
+}
+
+.skinpick-sheet {
+  width: 100%;
+  max-width: 520px;
+  max-height: 82vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 14px 14px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 20px 20px 0 0;
+  border: 1px solid rgba(158, 246, 255, 0.35);
+  border-bottom: none;
+  background: linear-gradient(180deg, #120a26, #07040f);
+  animation: skinpick-up 0.28s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+
+@keyframes skinpick-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+.skinpick-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.skinpick-head strong {
+  font-family: var(--font-display);
+  font-size: 16px;
+  letter-spacing: 0.04em;
+  color: #9ef6ff;
+}
+
+.skinpick-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.skinpick-item {
+  position: relative;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(20, 10, 43, 0.75);
+}
+
+.skinpick-item.on {
+  border-color: rgba(94, 242, 168, 0.85);
+  box-shadow: 0 0 12px rgba(94, 242, 168, 0.25);
+}
+
+.skinpick-main {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 4px 8px;
+  border: none;
+  background: none;
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.skinpick-thumb {
+  position: relative;
+  display: flex;
+}
+
+/* Chưa sở hữu: tối và xám đi, có ổ khoá — chỉ bấm để xem. */
+.skinpick-item.locked .skinpick-thumb > svg.mascot-form {
+  filter: grayscale(0.85) brightness(0.45);
+}
+
+.skinpick-item.locked .skinpick-name,
+.skinpick-item.locked .skinpick-state {
+  opacity: 0.5;
+}
+
+.skinpick-lock {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #e5e7eb;
+}
+
+.skinpick-name {
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+  line-height: 1.2;
+}
+
+.skinpick-state {
+  font-size: 10.5px;
+  color: var(--c-text-muted);
+}
+
+.skinpick-item.on .skinpick-state {
+  color: var(--c-alien);
+  font-weight: 700;
+}
+
+.skinpick-360 {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(158, 246, 255, 0.5);
+  background: rgba(4, 22, 31, 0.85);
+  color: #9ef6ff;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Dải cấp tiến hóa trong trình xem 360° */
+.mviewer-levels {
+  width: 100%;
+  max-width: 520px;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  /* Vuốt ngang để lướt, không bôi đen chữ khi kéo. */
+  touch-action: pan-x;
+  user-select: none;
+  -webkit-user-select: none;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+  padding: 4px 2px 6px;
+  scrollbar-width: none;
+}
+
+.mviewer-levels::-webkit-scrollbar {
+  display: none;
+}
+
+.mviewer-lv {
+  flex: 0 0 70px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 2px;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(20, 10, 43, 0.7);
+  color: var(--c-text);
+  cursor: pointer;
+}
+
+.mviewer-lv b {
+  font-family: var(--font-display);
+  font-size: 12px;
+}
+
+.mviewer-lv span {
+  font-size: 9.5px;
+  color: var(--c-text-muted);
+}
+
+.mviewer-lv em {
+  font-style: normal;
+  font-size: 9.5px;
+  line-height: 1.15;
+  text-align: center;
+  color: #c4b5fd;
+}
+
+.mviewer-lv.on {
+  border-color: #9ef6ff;
+  box-shadow: 0 0 10px rgba(158, 246, 255, 0.35);
+}
+
+/* Cấp chưa đạt: hơi tối (vẫn bấm xem được để lấy động lực). */
+.mviewer-lv.future svg.mascot-form {
+  filter: brightness(0.6) saturate(0.7);
+}
+
+.mviewer-lv.future span {
+  color: var(--c-orange);
+}
+
+/* Thông tin cấp đang xem trong trình xem 360° */
+.mviewer-perk {
+  width: 100%;
+  max-width: 520px;
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(158, 246, 255, 0.3);
+  background: rgba(20, 10, 43, 0.75);
+  font-size: 12.5px;
+}
+
+.mviewer-perk header {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.mviewer-perk header b {
+  color: #9ef6ff;
+}
+
+.mviewer-perk header span {
+  font-size: 11.5px;
+  color: var(--c-alien);
+}
+
+.mviewer-perk header span.future {
+  color: var(--c-orange);
+}
+
+.mviewer-perk ul {
+  margin: 0;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.mviewer-perk em {
+  font-style: normal;
+  font-weight: 700;
+  color: #c4b5fd;
+}
+
+/* ===================== Khung thoại Nhãn Thần theo cấp ===================== */
+.mascot-bubble {
+  overflow: hidden;
+}
+
+.mascot-bubble.lv-1,
+.mascot-bubble.lv-2,
+.mascot-bubble.lv-3,
+.mascot-bubble.lv-4,
+.mascot-bubble.lv-5,
+.mascot-bubble.lv-6 {
+  box-shadow: 0 0 12px rgba(124, 247, 255, 0.35);
+}
+
+.mascot-float.free .mascot-bubble.lv-2,
+.mascot-float.free .mascot-bubble.lv-3,
+.mascot-float.free .mascot-bubble.lv-4,
+.mascot-float.free .mascot-bubble.lv-5,
+.mascot-float.free .mascot-bubble.lv-6 {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgba(13, 8, 32, 0.95), rgba(13, 8, 32, 0.95)) padding-box,
+    linear-gradient(120deg, #7cf7ff, #c4b5fd, #ff4fd8) border-box;
+}
+
+/* Lv4+: vạch quét như màn hình radar */
+.mascot-bubble.lv-3::after,
+.mascot-bubble.lv-4::after,
+.mascot-bubble.lv-5::after,
+.mascot-bubble.lv-6::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 30%;
+  background: linear-gradient(180deg, transparent, rgba(124, 247, 255, 0.12), transparent);
+  pointer-events: none;
+  animation: bubble-scan 2.6s linear infinite;
+}
+
+@keyframes bubble-scan {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: translateY(340%);
+  }
+}
+
+/* Lv5+: ánh hologram lướt qua */
+.mascot-bubble.lv-4::before,
+.mascot-bubble.lv-5::before,
+.mascot-bubble.lv-6::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.12), rgba(255, 79, 216, 0.1), transparent);
+  pointer-events: none;
+  animation: bubble-holo 3.4s ease-in-out infinite;
+}
+
+@keyframes bubble-holo {
+  0% {
+    transform: translateX(-120%);
+  }
+  60%,
+  100% {
+    transform: translateX(320%);
+  }
+}
+
+/* Lv6+: biểu tượng con mắt cạnh tên */
+.mascot-bubble.lv-5 b::before,
+.mascot-bubble.lv-6 b::before {
+  content: '◉ ';
+  color: #ff4fd8;
+}
+
+/* Lv7: viền toả sáng theo nhịp đập */
+.mascot-bubble.lv-6 {
+  animation: bubble-pulse 2s ease-in-out infinite;
+}
+
+@keyframes bubble-pulse {
+  50% {
+    box-shadow: 0 0 22px rgba(255, 79, 216, 0.55);
+  }
+}
+
+/* Lv8: viền vàng chạy vòng + vương miện */
+.mascot-float.free .mascot-bubble.lv-7 {
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(rgba(20, 12, 4, 0.95), rgba(20, 12, 4, 0.95)) padding-box,
+    conic-gradient(from var(--bubble-angle, 0deg), #ffd36b, #fff3b0, #c27a12, #ffd36b) border-box;
+  box-shadow: 0 0 18px rgba(255, 201, 60, 0.45);
+  animation: bubble-gold 3s linear infinite;
+}
+
+.mascot-bubble.lv-7 b {
+  color: #ffd36b;
+}
+
+.mascot-bubble.lv-7 b::before {
+  content: '♛ ';
+}
+
+@property --bubble-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@keyframes bubble-gold {
+  to {
+    --bubble-angle: 360deg;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot-bubble,
+  .mascot-bubble::before,
+  .mascot-bubble::after {
+    animation: none !important;
+  }
+}
+
+/* Nút Đứng yên / Tự xoay trong trình xem 360° */
+.mviewer-head > div {
+  flex: 1;
+}
+
+.mviewer-still {
+  border: 1px solid rgba(158, 246, 255, 0.5);
+  background: rgba(4, 22, 31, 0.8);
+  color: #9ef6ff;
+  white-space: nowrap;
+}
+
+.mviewer-still.on {
+  background: #9ef6ff;
+  color: #04161f;
+}
+
+/* Màn nhập thông tin cơ thể bắt buộc (cài mới, chưa có thông tin) */
+.profile-setup {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(3, 1, 10, 0.88);
+  overflow-y: auto;
+}
+
+.profile-sheet {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 20px;
+  border: 1px solid rgba(158, 246, 255, 0.35);
+  background: linear-gradient(180deg, #120a26, #07040f);
+}
+
+.profile-grid {
+  margin-top: 14px;
+}
+
+.profile-activity {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.profile-save {
+  width: 100%;
+  margin-top: 6px;
+}
+
+.streak-claim {
+  margin-top: 6px;
+  align-self: flex-start;
+  border: 1px solid rgba(158, 246, 255, 0.7);
+  background: linear-gradient(120deg, rgba(94, 234, 212, 0.3), rgba(124, 58, 237, 0.35));
+  color: #fff;
+  animation: streak-claim-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes streak-claim-pulse {
+  50% {
+    box-shadow: 0 0 12px rgba(158, 246, 255, 0.55);
+  }
+}
+
+/* Danh sách nhiệm vụ ngày */
+.task-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.task-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  font-size: 13px;
+}
+
+.task-list li.done {
+  border-color: rgba(94, 234, 212, 0.55);
+  background: rgba(94, 234, 212, 0.08);
+}
+
+.task-list li.na {
+  opacity: 0.45;
+}
+
+.task-list .tl-check {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid rgba(158, 246, 255, 0.5);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.task-list li.done .tl-check {
+  background: #5eead4;
+  border-color: #5eead4;
+  color: #07040f;
+}
+
+.task-list .tl-name {
+  flex: 1;
+}
+
+.task-list .tl-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: #9ef6ff;
+  font-weight: 600;
+}
+
+.task-earned {
+  margin-top: 8px;
+  font-size: 13px;
+  color: #5eead4;
+  font-weight: 600;
+}
+
+/* Thu thập tinh thạch: viên bay từ chỗ bấm về ví */
+.fx-collect {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.fx-collect span {
+  position: absolute;
+  left: -10px;
+  top: -10px;
+  width: 20px;
+  height: 20px;
+  opacity: 0;
+  will-change: transform, opacity;
+  filter: drop-shadow(0 0 6px rgba(158, 246, 255, 0.9));
 }

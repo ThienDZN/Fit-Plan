@@ -9,6 +9,8 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Plugin trong app (không qua npm) phải đăng ký trước super.onCreate.
+        registerPlugin(MusicPlugin.class);
         super.onCreate(savedInstanceState);
         // Nút Back: hỏi web trước (window.__fitplanBack đóng hộp thoại / màn
         // chi tiết đang mở). Web trả 'y' là đã xử lý; không thì thoát app.

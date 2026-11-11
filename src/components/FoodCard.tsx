@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { memo, useMemo, useState } from 'react';
 import {
   FOOD_GROUPS,
   macrosFor,
@@ -14,7 +14,7 @@ type Filter = FoodGroupId | 'all';
  * Bảng thành phần thực phẩm: mỗi món có kcal, đạm, béo, tinh bột cho 100 g.
  * Bấm vào một món để đổi số gam và xem lại thành phần theo khối lượng đó.
  */
-export default function FoodCard() {
+function FoodCard() {
   const [filter, setFilter] = useState<Filter>('all');
   const [query, setQuery] = useState('');
   const [picked, setPicked] = useState<Food | null>(null);
@@ -145,3 +145,6 @@ export default function FoodCard() {
     </section>
   );
 }
+
+/** memo: chỉ vẽ lại khi props đổi (không vẽ lại theo mỗi phím gõ ở thẻ khác). */
+export default memo(FoodCard);

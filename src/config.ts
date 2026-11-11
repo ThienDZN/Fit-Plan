@@ -1,7 +1,7 @@
 import type { IconKey } from './components/ActivityIcon';
 
 /** Phiên bản app, hiện ở cuối trang Cài đặt. */
-export const APP_VERSION = '3.3';
+export const APP_VERSION = '4.0';
 
 export const DEFAULTS = {
   base: 2130,
@@ -10,6 +10,9 @@ export const DEFAULTS = {
   pw: 78, // cân nặng hiện tại (kg) khi chưa ghi tuần nào
   sug: 40,
   protMin: 150,
+  stepGoal: 6000,
+  /** kcal đốt thêm cho mỗi bước trên mỗi kg cân nặng (≈ 210 kcal cho 6000 bước ở 78 kg). */
+  kcalPerStepKg: 0.00045,
   eatUp: 200,
   eatDown: 400,
   kcalPerKg: 7700,
@@ -21,6 +24,8 @@ export interface Activity {
   name: string;
   met: number; // MET ròng (đã trừ 1)
   icon: IconKey; // khoá icon SVG, xem components/ActivityIcon.tsx
+  /** Ẩn khỏi bánh lăn chọn bài tập; vẫn giữ để đọc dữ liệu cũ. */
+  hidden?: boolean;
 }
 
 export const ACTIVITIES: Activity[] = [
@@ -37,7 +42,8 @@ export const ACTIVITIES: Activity[] = [
   { id: 10, name: 'Đi bộ', met: 3.3, icon: 'walk' },
   { id: 11, name: 'HIIT', met: 8, icon: 'hiit' },
   // Đi bộ nhẹ nhàng: MET ròng thấp vì gần như chỉ hơn mức nghỉ một chút.
-  { id: 12, name: 'Đi bộ 6000 bước', met: 2.8, icon: 'steps' },
+  // Đã chuyển sang ô "Bước chân" trong Nhiệm vụ hệ thống; giữ lại cho các ngày cũ đã chọn.
+  { id: 12, name: 'Đi bộ 6000 bước', met: 2.8, icon: 'steps', hidden: true },
   { id: 13, name: 'Đi bộ 10 phút sau tập', met: 2.5, icon: 'cooldown' },
 ];
 

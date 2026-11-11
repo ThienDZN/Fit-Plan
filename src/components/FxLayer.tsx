@@ -1,0 +1,351 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { sfx } from '../audio/sfx';
+import { STR } from '../strings';
+import { onPreview, onReward, recentTap } from './fxBus';
+
+/**
+ * Hiệu ứng toàn app: thông báo nhận tinh thạch (luôn có) và 4 hiệu ứng mua
+ * trong shop, mỗi cái một kiểu hẳn:
+ *  - Nổ tinh thạch: tinh thạch văng ra khi nhận thưởng.
+ *  - Vệt plasma: dải sáng đổi màu bám theo ngón tay (canvas).
+ *  - Mưa sao băng: sao băng có đầu sáng bay chéo qua nền.
+ *  - Cực quang: dải sáng xanh tím uốn lượn ở nền trên.
+ * Nơi khác gọi `emitReward(n)` / `previewEffect(id)` trong fxBus.
+ */
+
+/** Viên tinh thạch không gian (lục giác dài, có mặt cắt). */
+export function CrystalIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="crystal-icon">
+      <path d="M12 1.5 19 7.5 12 22.5 5 7.5Z" fill="url(#crystal-g)" />
+      <path d="M5 7.5h14M12 1.5 9.2 7.5 12 22.5 14.8 7.5Z" fill="none" stroke="#e8fbff" strokeOpacity="0.55" strokeWidth="0.9" />
+      <defs>
+        <linearGradient id="crystal-g" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#9ef6ff" />
+          <stop offset="0.5" stopColor="#8b5cf6" />
+          <stop offset="1" stopColor="#ff4fd8" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
+
+const BURST = 18;
+const METEORS = 5;
+/** Xem thử một hiệu ứng trong bao lâu. */
+const PREVIEW_MS = 6000;
+
+interface Particle {
+  dx: number;
+  dy: number;
+  r: number;
+  delay: number;
+  size: number;
+}
+
+/** Vị trí bay của các viên tinh thạch, tạo một lần mỗi lần nổ. */
+function makeBurst(): Particle[] {
+  return Array.from({ length: BURST }, (_, i) => {
+    const a = (i / BURST) * Math.PI * 2 + Math.random() * 0.3;
+    const d = 90 + Math.random() * 110;
+    return {
+      dx: Math.cos(a) * d,
+      dy: Math.sin(a) * d,
+      r: Math.round(Math.random() * 540 - 270),
+      delay: Math.random() * 0.08,
+      size: 12 + Math.round(Math.random() * 10),
+    };
+  });
+}
+
+/**
+ * Vệt plasma: lưu các điểm ngón tay đi qua, mỗi khung hình vẽ lại dải sáng
+ * mỏng dần theo tuổi, màu chạy theo thời gian. Không có điểm nào thì dừng
+ * vòng vẽ để không tốn pin.
+ */
+function usePlasmaTrail(canvasRef: React.RefObject<HTMLCanvasElement | null>, on: boolean) {
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!on || !canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const resize = () => {
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+    };
+    resize();
+    const LIFE = 420;
+    const pts: { x: number; y: number; t: number }[] = [];
+    let raf = 0;
+    let down = false;
+
+    const draw = (now: number) => {
+      while (pts.length && now - pts[0].t > LIFE) pts.shift();
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      if (pts.length > 1) {
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.lineCap = 'round';
+        for (let i = 1; i < pts.length; i++) {
+          const p = pts[i];
+          const q = pts[i - 1];
+          const life = 1 - (now - p.t) / LIFE;
+          const hue = (now / 6 + i * 4) % 360;
+          ctx.strokeStyle = `hsla(${hue}, 100%, 65%, ${life * 0.55})`;
+          ctx.lineWidth = (4 + life * 14) * dpr;
+          ctx.beginPath();
+          ctx.moveTo(q.x * dpr, q.y * dpr);
+          ctx.lineTo(p.x * dpr, p.y * dpr);
+          ctx.stroke();
+          ctx.strokeStyle = `rgba(255,255,255,${life * 0.9})`;
+          ctx.lineWidth = (1 + life * 3) * dpr;
+          ctx.stroke();
+        }
+      }
+      raf = pts.length ? requestAnimationFrame(draw) : 0;
+    };
+    const add = (x: number, y: number) => {
+      pts.push({ x, y, t: performance.now() });
+      if (pts.length > 60) pts.shift();
+      raf ||= requestAnimationFrame(draw);
+    };
+    const onDown = (e: PointerEvent) => {
+      down = true;
+      add(e.clientX, e.clientY);
+    };
+    const onMove = (e: PointerEvent) => {
+      if (down || e.pointerType === 'mouse') add(e.clientX, e.clientY);
+    };
+    const onUp = () => {
+      down = false;
+    };
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointerdown', onDown, { passive: true });
+    window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('pointerup', onUp, { passive: true });
+    window.addEventListener('pointercancel', onUp, { passive: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', resize);
+      window.removeEventListener('pointerdown', onDown);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    };
+  }, [canvasRef, on]);
+}
+
+interface Flight {
+  key: number;
+  from: { x: number; y: number };
+  to: { x: number; y: number };
+  count: number;
+}
+
+/** Đích bay: ô số dư trên đầu trang nếu đang thấy được, không thì chỗ thông báo +N. */
+function walletPoint(): { x: number; y: number } {
+  const chip = document.querySelector('.crystal-chip');
+  if (chip) {
+    const r = chip.getBoundingClientRect();
+    const x = r.left + r.width / 2;
+    const y = r.top + r.height / 2;
+    const hit = r.width > 0 && y > 0 && y < window.innerHeight ? document.elementFromPoint(x, y) : null;
+    if (hit && chip.contains(hit)) return { x: r.left + 16, y };
+  }
+  return { x: window.innerWidth / 2, y: 90 };
+}
+
+function bumpWallet() {
+  const chip = document.querySelector('.crystal-chip');
+  chip?.animate?.(
+    [
+      { transform: 'scale(1)', boxShadow: '0 0 14px rgba(56, 232, 255, 0.18)' },
+      { transform: 'scale(1.18)', boxShadow: '0 0 26px rgba(158, 246, 255, 0.85)' },
+      { transform: 'scale(1)', boxShadow: '0 0 14px rgba(56, 232, 255, 0.18)' },
+    ],
+    { duration: 260, easing: 'ease-out' },
+  );
+}
+
+/**
+ * Hiệu ứng thu thập: từng viên tinh thạch bật ra từ chỗ vừa bấm, toả ra
+ * một chút rồi bị hút cong về ví; mỗi viên tới nơi thì ví nảy lên.
+ * Dùng Web Animations (transform + opacity) nên nhẹ, không làm lag.
+ */
+function CrystalFlight({ flight, onDone }: { flight: Flight; onDone: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  // Giữ callback trong ref: render lại (đổi hàm) không được chạy lại hiệu ứng.
+  const done = useRef(onDone);
+  useEffect(() => {
+    done.current = onDone;
+  });
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const { from, to } = flight;
+    const items = Array.from(root.children) as HTMLElement[];
+    let left = items.length;
+    const anims = items.map((el, i) => {
+      const ang = (i / items.length) * Math.PI * 2 + Math.random() * 0.6;
+      const spread = 34 + Math.random() * 30;
+      const sx = from.x + Math.cos(ang) * spread;
+      const sy = from.y + Math.sin(ang) * spread - 18;
+      // Điểm uốn: lệch sang ngang để đường bay cong chứ không thẳng.
+      const mx = (sx + to.x) / 2 + (i % 2 ? 60 : -60) * Math.random();
+      const my = Math.min(sy, to.y) + (sy - to.y) * 0.25;
+      const a = el.animate(
+        [
+          { transform: `translate(${from.x}px, ${from.y}px) scale(0.3) rotate(0deg)`, opacity: 0 },
+          { transform: `translate(${sx}px, ${sy}px) scale(1.15) rotate(${ang * 40}deg)`, opacity: 1, offset: 0.28 },
+          { transform: `translate(${mx}px, ${my}px) scale(0.95) rotate(${ang * 80}deg)`, opacity: 1, offset: 0.62 },
+          { transform: `translate(${to.x}px, ${to.y}px) scale(0.45) rotate(${ang * 120}deg)`, opacity: 0.9 },
+        ],
+        { duration: 950, delay: i * 70, easing: 'cubic-bezier(0.45, 0, 0.7, 1)', fill: 'both' },
+      );
+      a.onfinish = () => {
+        el.style.visibility = 'hidden';
+        bumpWallet();
+        if (--left === 0) done.current();
+      };
+      return a;
+    });
+    return () => anims.forEach((a) => a.cancel());
+  }, [flight]);
+
+  return (
+    <div className="fx-collect" ref={ref} aria-hidden="true">
+      {Array.from({ length: flight.count }, (_, i) => (
+        <span key={i}>
+          <CrystalIcon size={20} />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+const reduceMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+export default function FxLayer({ effects }: { effects: string[] }) {
+  const [toast, setToast] = useState<{ amount: number; key: number } | null>(null);
+  const [flights, setFlights] = useState<Flight[]>([]);
+  const endFlight = useCallback((key: number) => setFlights((f) => f.filter((x) => x.key !== key)), []);
+  const [burst, setBurst] = useState<{ key: number; parts: Particle[] } | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  const has = (id: string) => effects.includes(id) || preview === id;
+  const burstOn = effects.includes('fx-burst');
+  const trailOn = has('fx-trail');
+  const meteorOn = has('fx-meteor');
+  const auroraOn = has('fx-aurora');
+
+  usePlasmaTrail(canvasRef, trailOn);
+
+  useEffect(
+    () =>
+      onReward((amount) => {
+        sfx('coin');
+        setToast({ amount, key: Date.now() });
+        if (!reduceMotion() && typeof Element !== 'undefined' && 'animate' in Element.prototype) {
+          const from = recentTap() ?? { x: window.innerWidth / 2, y: window.innerHeight * 0.6 };
+          const flight = { key: Date.now(), from, to: walletPoint(), count: Math.min(12, Math.max(3, amount)) };
+          setFlights((f) => [...f.slice(-2), flight]);
+        }
+        if (burstOn) setBurst({ key: Date.now(), parts: makeBurst() });
+      }),
+    [burstOn],
+  );
+
+  useEffect(
+    () =>
+      onPreview((id) => {
+        if (id === 'fx-burst') {
+          sfx('coin');
+          setBurst({ key: Date.now(), parts: makeBurst() });
+          return;
+        }
+        setPreview(id);
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    if (!preview) return;
+    const t = window.setTimeout(() => setPreview(null), PREVIEW_MS);
+    return () => window.clearTimeout(t);
+  }, [preview]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [toast]);
+
+  useEffect(() => {
+    if (!burst) return;
+    const t = window.setTimeout(() => setBurst(null), 1400);
+    return () => window.clearTimeout(t);
+  }, [burst]);
+
+  // Đang xem thử thì lớp nền nổi lên trên cả shop để thấy được.
+  const front = preview ? ' fx-front' : '';
+
+  return createPortal(
+    <>
+      {auroraOn && (
+        <div className={`fx-aurora${preview === 'fx-aurora' ? front : ''}`} aria-hidden="true">
+          <span />
+          <span />
+          <span />
+        </div>
+      )}
+      {meteorOn && (
+        <div className={`fx-meteors${preview === 'fx-meteor' ? ` ${front} fast` : ''}`} aria-hidden="true">
+          {Array.from({ length: METEORS }, (_, i) => (
+            <span key={i} style={{ '--i': i } as React.CSSProperties} />
+          ))}
+        </div>
+      )}
+      {trailOn && <canvas className="fx-plasma" ref={canvasRef} aria-hidden="true" />}
+      {preview && (
+        <div className="fx-preview-hint" role="status">
+          {STR.shop.previewHint[preview] ?? ''}
+        </div>
+      )}
+      {burst && (
+        <div className="fx-burst" key={burst.key} aria-hidden="true">
+          {burst.parts.map((p, i) => (
+            <span
+              key={i}
+              style={
+                {
+                  '--dx': `${p.dx}px`,
+                  '--dy': `${p.dy}px`,
+                  '--r': `${p.r}deg`,
+                  animationDelay: `${p.delay}s`,
+                } as React.CSSProperties
+              }
+            >
+              <CrystalIcon size={p.size} />
+            </span>
+          ))}
+        </div>
+      )}
+      {flights.map((f) => (
+        <CrystalFlight key={f.key} flight={f} onDone={() => endFlight(f.key)} />
+      ))}
+      {toast && (
+        <div className="reward-toast" key={toast.key} role="status">
+          <CrystalIcon size={22} />
+          <span>
+            <strong>+{toast.amount}</strong> {STR.shop.currency}
+          </span>
+        </div>
+      )}
+    </>,
+    document.body,
+  );
+}

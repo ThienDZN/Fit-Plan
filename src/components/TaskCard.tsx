@@ -1,8 +1,11 @@
 import { useState } from 'react';
-import { plan } from '../core/formulas';
+import { sfx } from '../audio/sfx';
+import { plan, stepGoalOf, stepsKcal } from '../core/formulas';
 import { evaluate } from '../core/report';
+import { checkTasks, taskCrystals } from '../core/tasks';
 import type { Day, Oil, Settings } from '../core/types';
 import { STR } from '../strings';
+import { CrystalIcon } from './FxLayer';
 
 interface Props {
   day: Day;
@@ -69,7 +72,17 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
       ? `${STR.task.protLeft} ${protShort} ${STR.task.protUnit}`
       : STR.task.protEnough;
 
+  const stepGoal = stepGoalOf(settings);
+  const steps = day.steps ?? 0;
+  const stepsDone = steps >= stepGoal;
+  const stepsStatus = stepsDone
+    ? STR.task.stepsDone(stepsKcal(steps, kg))
+    : STR.task.stepsLeft(stepGoal - steps, stepGoal);
+  const stepsPct = Math.min(100, (steps / stepGoal) * 100);
+
   const set = (patch: Partial<Day>) => onChange({ ...day, ...patch });
+  const tasks = checkTasks(day, kg, settings, baseKcal);
+  const earned = taskCrystals(day, kg, settings, baseKcal);
 
   const summarize = () => {
     if (p === 0 && !day.work && day.reason.trim().length < 3) {
@@ -78,7 +91,9 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
     }
     setError(null);
     const r = evaluate(day, kg, settings, baseKcal);
-    onChange({ ...day, res: r.ok ? 'ok' : 'fail' });
+    const next: Day = { ...day, res: r.ok ? 'ok' : 'fail' };
+    onChange(next);
+    sfx(r.ok ? 'success' : 'fail');
     setEditing(false);
   };
 
@@ -144,6 +159,20 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
           tone={protShort > 0 ? undefined : 'ok'}
           onChange={(v) => set({ prot: v })}
         />
+
+        <div className="tf-steps">
+          <NumField
+            label={STR.task.steps}
+            unit={STR.task.stepsUnit}
+            value={steps}
+            status={stepsStatus}
+            tone={stepsDone ? 'ok' : undefined}
+            onChange={(v) => set({ steps: Math.max(0, Math.round(v)) })}
+          />
+          <div className="sugar-bar steps-bar" aria-hidden="true">
+            <div className={`sugar-fill${stepsDone ? ' done' : ''}`} style={{ width: `${stepsPct}%` }} />
+          </div>
+        </div>
       </div>
 
       {/* 2. Dầu mỡ */}
@@ -166,6 +195,24 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
       </fieldset>
 
       </fieldset>
+
+      <ul className="task-list" aria-label={STR.task.listTitle}>
+        {tasks.map((t) => (
+          <li key={t.id} className={!t.applies ? 'na' : t.done ? 'done' : ''}>
+            <span className="tl-check" aria-hidden="true">
+              {t.done ? '✓' : ''}
+            </span>
+            <span className="tl-name">
+              {STR.task.names[t.id]}
+              {!t.applies && ` · ${STR.task.restDay}`}
+            </span>
+            <span className="tl-reward">
+              +{t.reward} <CrystalIcon size={13} />
+            </span>
+          </li>
+        ))}
+      </ul>
+      {reported && earned > 0 && <p className="task-earned">{STR.task.earned(earned)}</p>}
 
       {error && <p className="error">{error}</p>}
 

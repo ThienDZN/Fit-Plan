@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { APP_VERSION } from '../config';
+import { APP_VERSION, DEFAULTS } from '../config';
 import { ACTIVITY_FACTORS } from '../core/bodyCheck';
 import type { ActivityLevel, Gender, Settings } from '../core/types';
 import { isNative, requestNotifyPermission } from '../native/device';
@@ -181,6 +181,16 @@ export default function SettingsCard({
           />
         </label>
         <label className="field">
+          <span>{STR.settings.stepGoal}</span>
+          <input
+            type="number"
+            min={0}
+            step={500}
+            value={settings.stepGoal ?? DEFAULTS.stepGoal}
+            onChange={(e) => onUpdate({ stepGoal: Number(e.target.value) })}
+          />
+        </label>
+        <label className="field">
           <span>{STR.settings.alarm}</span>
           <input
             type="time"
@@ -191,6 +201,17 @@ export default function SettingsCard({
       </div>
 
       <div className="device-opts">
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={settings.sound !== false}
+            onChange={(e) => onUpdate({ sound: e.target.checked })}
+          />
+          <span>
+            <strong>{STR.shop.soundToggle}</strong>
+            <em>{STR.settings.soundHint}</em>
+          </span>
+        </label>
         <label className="toggle-row">
           <input
             type="checkbox"

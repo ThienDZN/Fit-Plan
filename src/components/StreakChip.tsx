@@ -1,10 +1,33 @@
 import { useEffect } from 'react';
-import type { Streak } from '../core/summary';
+import { sfx } from '../audio/sfx';
+import { type Streak } from '../core/summary';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 
+interface ChipProps {
+  streak: Streak;
+  /** Ngày vừa làm đứt chuỗi còn cứu được (null nếu không). */
+  rescueDay?: string | null;
+  /** Số vé cứu chuỗi đang có. */
+  tickets?: number;
+  onRescue?: (dateKey: string) => void;
+  /** Thưởng chuỗi hôm nay còn nhận được (0 = không có hoặc đã nhận). */
+  claimable?: number;
+  /** Hôm nay đã nhận thưởng chuỗi chưa. */
+  claimed?: boolean;
+  onClaim?: () => void;
+}
+
 /** Ngọn lửa chuỗi kỷ luật: số ngày tập liên tiếp, kỷ lục và mốc kế tiếp. */
-export default function StreakChip({ streak }: { streak: Streak }) {
+export default function StreakChip({
+  streak,
+  rescueDay,
+  tickets = 0,
+  onRescue,
+  claimable = 0,
+  claimed = false,
+  onClaim,
+}: ChipProps) {
   const pct = streak.next ? Math.min(100, (streak.current / streak.next) * 100) : 100;
   return (
     <div className={`streak-chip${streak.current > 0 ? ' lit' : ''}`}>
@@ -32,6 +55,35 @@ export default function StreakChip({ streak }: { streak: Streak }) {
         <span className="streak-bar" aria-hidden="true">
           <span style={{ width: `${pct}%` }} />
         </span>
+        {claimable > 0 ? (
+          <button
+            type="button"
+            className="btn btn-sm streak-claim"
+            onClick={() => {
+              sfx('success');
+              onClaim?.();
+            }}
+          >
+            {STR.streak.claim(claimable)}
+          </button>
+        ) : (
+          <span className="streak-bonus">{claimed ? STR.streak.claimed : STR.streak.claimHint}</span>
+        )}
+        {rescueDay &&
+          (tickets > 0 ? (
+            <button
+              type="button"
+              className="btn btn-sm streak-rescue"
+              onClick={() => {
+                sfx('success');
+                onRescue?.(rescueDay);
+              }}
+            >
+              {STR.streak.rescue(tickets)}
+            </button>
+          ) : (
+            <span className="streak-rescue-hint">{STR.streak.rescueHint}</span>
+          ))}
       </div>
     </div>
   );
@@ -42,6 +94,7 @@ export function StreakMilestone({ days, onClose }: { days: number; onClose: () =
   useBackHandler(true, onClose);
   useEffect(() => {
     const t = window.setTimeout(onClose, 4200);
+    sfx('milestone');
     try {
       navigator.vibrate?.([30, 60, 30]);
     } catch {

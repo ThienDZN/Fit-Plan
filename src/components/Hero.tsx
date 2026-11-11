@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { parseDateKey } from '../core/dates';
 import { rankFor } from '../core/rank';
-import { STREAK_MILESTONES, streakOf, totalBurn } from '../core/summary';
+import { rescuableDay, STREAK_MILESTONES, streakClaimable, streakOf, totalBurn } from '../core/summary';
 import type { BodyCheck, Store } from '../core/types';
 import { STR } from '../strings';
 import BodyCheckCard from './BodyCheckCard';
@@ -16,11 +16,25 @@ interface Props {
   /** Cân nặng đang dùng để tính năng lượng. */
   kg: number;
   onBodyCheck: (monthKey: string, check: BodyCheck) => void;
+  /** Dùng một vé cập nhật cơ thể (mua trong shop). */
+  onSpendTicket: () => void;
+  /** Dùng vé cứu chuỗi cho một ngày. */
+  onRescueStreak: (dateKey: string) => void;
+  /** Nhận thưởng chuỗi hôm nay. */
+  onClaimStreak: () => void;
 }
 
 const SEGMENTS = 10;
 
-export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
+export default function Hero({
+  store,
+  todayKey,
+  kg,
+  onBodyCheck,
+  onSpendTicket,
+  onRescueStreak,
+  onClaimStreak,
+}: Props) {
   const total = totalBurn(store);
   const { current, next, progress } = rankFor(total);
   const d = parseDateKey(todayKey);
@@ -66,7 +80,13 @@ export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
         </span>
       </div>
 
-      <BodyCheckCard store={store} todayKey={todayKey} kg={kg} onSave={onBodyCheck} />
+      <BodyCheckCard
+        store={store}
+        todayKey={todayKey}
+        kg={kg}
+        onSave={onBodyCheck}
+        onSpendTicket={onSpendTicket}
+      />
 
       <div className="rank-card">
         <button
@@ -88,7 +108,15 @@ export default function Hero({ store, todayKey, kg, onBodyCheck }: Props) {
         </div>
       </div>
 
-      <StreakChip streak={streak} />
+      <StreakChip
+        streak={streak}
+        rescueDay={rescuableDay(store, todayKey)}
+        tickets={store.shop.streakTickets}
+        onRescue={onRescueStreak}
+        claimable={streakClaimable(store, todayKey)}
+        claimed={store.shop.streakClaims?.[todayKey] != null}
+        onClaim={onClaimStreak}
+      />
 
       {showRanks && (
         <RankScreen

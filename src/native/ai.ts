@@ -262,16 +262,36 @@ export function isTransient(e: unknown): boolean {
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
+/**
+ * Trần token cho một câu trả lời. Tiếng Việt tốn token hơn tiếng Anh nhiều,
+ * và model có "suy nghĩ" còn tiêu token vào phần suy nghĩ, nên 300 như bản
+ * cũ hay bị cắt ngang câu.
+ */
+const MAX_TOKENS = 1024;
+
+/**
+ * Câu trả lời bị cắt vì chạm trần token: bỏ đoạn dở dang sau dấu kết câu
+ * cuối cùng để không hiện chữ cụt. Không có dấu kết câu nào thì thêm "…".
+ */
+export function trimCut(text: string): string {
+  const t = text.trimEnd();
+  const m = t.match(/^[\s\S]*[.!?…](?=["'”’)\]]*(\s|$))["'”’)\]]*/);
+  if (m && m[0].length >= t.length * 0.4) return m[0];
+  return `${t.replace(/[\s,;:—-]+$/, '')}…`;
+}
+
 async function askOnce(cfg: AiConfig, messages: ChatMessage[]): Promise<string> {
   const data = await request('POST', endpointOf(cfg.baseUrl), normalizeKey(cfg.key), {
     model: cfg.model.trim(),
     messages,
-    max_tokens: 300,
+    max_tokens: MAX_TOKENS,
     temperature: 0.9,
   });
-  const text = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content;
+  const choice = (data as { choices?: { message?: { content?: string }; finish_reason?: string }[] })
+    ?.choices?.[0];
+  const text = choice?.message?.content;
   if (!text || !text.trim()) throw new AiError('empty', 200, '');
-  return text.trim();
+  return choice?.finish_reason === 'length' ? trimCut(text.trim()) : text.trim();
 }
 
 /**

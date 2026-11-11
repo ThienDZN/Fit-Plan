@@ -1,3 +1,4 @@
+import { emptyShop } from '../core/shop';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from '../config';
 import { kgForDay } from '../core/summary';
@@ -32,6 +33,7 @@ function store(
     reading: {},
     mastered: {},
     mascotStage: 0,
+    shop: emptyShop(),
   };
 }
 
