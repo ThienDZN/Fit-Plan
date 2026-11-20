@@ -19,30 +19,40 @@ import './styles.css';
 import App from './App.tsx';
 import { installBackHandler } from './hooks/useBackHandler';
 
+/** Lớp nền (vũ trụ, sao, hiệu ứng shop) nằm trên lớp GPU riêng: không dừng khi cuộn. */
+const BACKGROUND = '.sky-fx, .star-parallax, .fx-plasma, .fx-meteors, .fx-aurora, .fx-fireflies, .fx-scan, .fx-ripple';
+
+function inBackground(target: EventTarget | Element | null | undefined): boolean {
+  return target instanceof Element && target.closest(BACKGROUND) != null;
+}
+
 /**
- * Tạm dừng mọi animation CSS/SVG đang chạy trong lúc cuộn để cuộn mượt
- * trên máy yếu; chạy lại 200 ms sau khi ngừng cuộn.
+ * Tạm dừng animation CSS/SVG của giao diện trong lúc cuộn để cuộn mượt trên
+ * máy yếu; chạy lại 200 ms sau khi ngừng cuộn.
+ *
+ * Bản 4.5.1: bỏ qua lớp nền. Trước đây dừng cả nền nên sao băng, tàu, Mặt Trăng
+ * đứng lại mỗi lần lướt/đổi tab, và lệch với các hẹn giờ chạy theo giờ thật
+ * (tàu biến mất giữa chừng, mảnh vỡ bắn trượt Mặt Trăng).
  */
 function pauseAnimationsWhileScrolling() {
   let timer = 0;
   let paused: Animation[] | null = null;
-  const setSvg = (pause: boolean) => {
-    document.querySelectorAll('svg').forEach((svg) => {
-      if (pause) svg.pauseAnimations();
-      else svg.unpauseAnimations();
-    });
-  };
+  let pausedSvg: SVGSVGElement[] = [];
   const onScroll = () => {
     if (!paused) {
-      paused = document.getAnimations().filter((a) => a.playState === 'running');
+      paused = document
+        .getAnimations()
+        .filter((a) => a.playState === 'running' && !inBackground((a.effect as KeyframeEffect | null)?.target));
       for (const a of paused) a.pause();
-      setSvg(true);
+      pausedSvg = [...document.querySelectorAll('svg')].filter((svg) => !inBackground(svg));
+      pausedSvg.forEach((svg) => svg.pauseAnimations());
     }
     window.clearTimeout(timer);
     timer = window.setTimeout(() => {
       for (const a of paused ?? []) a.play();
       paused = null;
-      setSvg(false);
+      pausedSvg.forEach((svg) => svg.unpauseAnimations());
+      pausedSvg = [];
     }, 200);
   };
   window.addEventListener('scroll', onScroll, { passive: true, capture: true });

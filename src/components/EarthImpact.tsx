@@ -8,8 +8,9 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
  *  3. Va chạm: chớp sáng, vết nứt phát sáng lan khắp Trái Đất, sóng xung kích,
  *     tia lửa; Trái Đất vỡ thành các mảnh cắt từ chính ảnh thật, văng ra rồi
  *     co lại thành bụi mờ, tụ thành vành đai mảnh vụn mỏng (không che giao diện).
- *  4. Mặt Trăng (ảnh thật NASA LRO) quay quanh Trái Đất. Sau vụ nổ, một mảnh
- *     Trái Đất rực lửa văng trúng Mặt Trăng và làm nó nổ tung luôn.
+ *  4. Mặt Trăng (ảnh thật NASA LRO) quay quanh Trái Đất. Lúc Trái Đất vỡ, các
+ *     mảnh ở phía Mặt Trăng văng thẳng vào nó (ngắm trước theo quỹ đạo) và làm
+ *     Mặt Trăng nổ tung luôn.
  * Chỉ chạy một lần mỗi lần mở app; tắt khi người dùng chọn giảm chuyển động.
  */
 type Phase = 'hidden' | 'earth' | 'incoming' | 'crack' | 'shatter' | 'after';
@@ -38,9 +39,9 @@ const RING_TILT = (-12 * Math.PI) / 180;
 const MOON_RX = 132;
 const MOON_RY = 34;
 const MOON_PERIOD = 36000;
-/** Mảnh Trái Đất bay tới Mặt Trăng: phóng sau vụ nổ bao lâu, bay bao lâu (ms). */
-const MOON_HIT_AFTER = 2500;
-const PROJ_MS = 1700;
+/** Mảnh Trái Đất văng thẳng vào Mặt Trăng: bay bao lâu (ms), bao nhiêu mảnh. */
+const MOON_HIT_MS = 1300;
+const MOON_HITTERS = 5;
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const reducedMotion = () =>
@@ -130,14 +131,13 @@ export default function EarthImpact() {
   const [wreckAt, setWreckAt] = useState({ x: 0, y: 0 });
   /** Mốc quỹ đạo Mặt Trăng, để ngắm bắn trước. */
   const moonT0 = useRef(0);
-  const [proj, setProj] = useState<{ x: number; y: number; angle: number } | null>(null);
-  const projRef = useRef<HTMLDivElement>(null);
   const moonShardRefs = useRef<(HTMLDivElement | null)[]>([]);
   const particles = useRef<Particle[]>([]);
   const meteor = useRef<{ t0: number; rock: [number, number][]; spin: number } | null>(null);
   const raf = useRef(0);
   const shattered = useRef(false);
   const burst = useRef(false);
+  const timers = useRef<number[]>([]);
 
   // Mốc thời gian (chỉ một lần mỗi lần mở app).
   useEffect(() => {
@@ -291,9 +291,39 @@ export default function EarthImpact() {
   useEffect(() => {
     if (phase !== 'shatter' || shattered.current) return;
     shattered.current = true;
+    const off = (v: number) => ((v - 50) / 100) * EARTH_D;
+    // Ngắm trước: Mặt Trăng sẽ ở đâu sau MOON_HIT_MS.
+    const hit = moonAt(performance.now() + MOON_HIT_MS, moonT0.current);
+    const hl = Math.hypot(hit.x, hit.y) || 1;
+    // Các mảnh nằm về phía Mặt Trăng nhất sẽ văng trúng nó.
+    const hitters = new Set(
+      shards
+        .map((s, i) => {
+          const dx = s.cx - 50;
+          const dy = s.cy - 50;
+          const dl = Math.hypot(dx, dy) || 1;
+          return { i, dot: (dx / dl) * (hit.x / hl) + (dy / dl) * (hit.y / hl) + dl / 200 };
+        })
+        .sort((a, b) => b.dot - a.dot)
+        .slice(0, MOON_HITTERS)
+        .map((x) => x.i),
+    );
     shards.forEach((s, i) => {
       const el = shardRefs.current[i];
       if (!el || typeof el.animate !== 'function') return;
+      if (hitters.has(i)) {
+        el.classList.add('to-moon');
+        const lag = rnd(0, 120);
+        el.animate(
+          [
+            { transform: 'translate(0, 0) rotate(0deg) scale(1)', opacity: 1 },
+            { transform: `translate(${hit.x - off(s.cx)}px, ${hit.y - off(s.cy)}px) rotate(${rnd(-200, 200)}deg) scale(0.4)`, opacity: 1, offset: 0.97 },
+            { transform: `translate(${hit.x - off(s.cx)}px, ${hit.y - off(s.cy)}px) rotate(0deg) scale(0.2)`, opacity: 0 },
+          ],
+          { duration: MOON_HIT_MS - lag, easing: 'cubic-bezier(0.3, 0.65, 0.5, 1)', fill: 'forwards', delay: lag },
+        );
+        return;
+      }
       const dx = s.cx - 50;
       const dy = s.cy - 50;
       const d = Math.hypot(dx, dy) || 1;
@@ -318,7 +348,6 @@ export default function EarthImpact() {
       const ey = Math.sin(th) * RING_RY * rnd(0.8, 1.2);
       const rx = ex * Math.cos(RING_TILT) - ey * Math.sin(RING_TILT);
       const ry = ex * Math.sin(RING_TILT) + ey * Math.cos(RING_TILT);
-      const off = (v: number) => ((v - 50) / 100) * EARTH_D;
       el.animate(
         [
           { transform: `translate(${tx}px, ${ty}px) rotate(${spin}deg) scale(${shrink})`, opacity: fade },
@@ -340,61 +369,27 @@ export default function EarthImpact() {
       ],
       { duration: 700, easing: 'ease-out' },
     );
-  }, [phase, shards]);
-
-  // Mặt Trăng quay quanh: nửa xa thì nhỏ, tối và nằm sau Trái Đất.
-  const moonRef = useRef<HTMLDivElement>(null);
-  const shown = phase !== 'hidden';
-  useEffect(() => {
-    if (!shown) return;
-    let id = 0;
-    moonT0.current = performance.now() - rnd(0, MOON_PERIOD);
-    const tick = (now: number) => {
-      const el = moonRef.current;
-      // Đã trúng đạn thì đứng yên tại chỗ nổ.
-      if (el && moonStateRef.current === 'orbit') {
-        const { x, y, a } = moonAt(now, moonT0.current);
-        const front = Math.sin(a); // > 0: phía trước Trái Đất
-        el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${(0.82 + 0.18 * front).toFixed(3)})`;
-        el.style.zIndex = front > 0 ? '3' : '0';
-        el.style.opacity = (0.75 + 0.25 * front).toFixed(2);
-      }
-      // Mặt Trăng đã nổ thì dừng vòng lặp cho nhẹ máy.
-      if (moonStateRef.current === 'orbit') id = requestAnimationFrame(tick);
-    };
-    id = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(id);
-  }, [shown]);
-
-  // Sau vụ nổ: phóng một mảnh Trái Đất rực lửa tới chỗ Mặt Trăng sẽ có mặt.
-  useEffect(() => {
-    if (phase !== 'shatter') return;
-    const t = window.setTimeout(() => {
-      const hitAt = performance.now() + PROJ_MS;
-      const { x, y } = moonAt(hitAt, moonT0.current);
-      setProj({ x, y, angle: (Math.atan2(y, x) * 180) / Math.PI });
+    // Mảnh tới nơi: Mặt Trăng nổ. Không huỷ khi effect chạy lại do đổi pha
+    // (shatter → after), chỉ huỷ khi gỡ hẳn component.
+    timers.current.push(
       window.setTimeout(() => {
         moonStateRef.current = 'hit';
-        setWreckAt({ x, y });
-        setProj(null);
+        setWreckAt({ x: hit.x, y: hit.y });
         setMoonState('hit');
-      }, PROJ_MS);
-      window.setTimeout(() => setMoonState('gone'), PROJ_MS + 2600);
-    }, MOON_HIT_AFTER);
-    return () => window.clearTimeout(t);
-  }, [phase]);
-
-  // Bay mảnh đạn.
-  useEffect(() => {
-    if (!proj) return;
-    projRef.current?.animate(
-      [
-        { transform: 'translate(0px, 0px) scale(0.6)' },
-        { transform: `translate(${proj.x}px, ${proj.y}px) scale(1)` },
-      ],
-      { duration: PROJ_MS, easing: 'cubic-bezier(0.3, 0.2, 0.6, 1)', fill: 'forwards' },
+      }, MOON_HIT_MS),
+      window.setTimeout(() => setMoonState('gone'), MOON_HIT_MS + 2600),
     );
-  }, [proj]);
+  }, [phase, shards]);
+
+  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
+
+  // Mặt Trăng quay quanh bằng CSS animation (xem .ei-moon trong styles.css);
+  // ở đây chỉ chọn pha ban đầu ngẫu nhiên và nhớ mốc thời gian để ngắm bắn.
+  const [moonPhase] = useState(() => rnd(0, MOON_PERIOD));
+  const shown = phase !== 'hidden';
+  useEffect(() => {
+    if (shown) moonT0.current = performance.now() - moonPhase;
+  }, [shown, moonPhase]);
 
   // Mặt Trăng vỡ: mảnh văng ngắn, rồi co thành bụi tụ vào vành đai.
   useEffect(() => {
@@ -485,17 +480,10 @@ export default function EarthImpact() {
       {broken && <span className="ei-dust" />}
       <div className="ei-moon-anchor">
         {moonState === 'orbit' && (
-          <div className="ei-moon" ref={moonRef} style={{ backgroundImage: `url(${MOON_IMG})` }} />
-        )}
-        {proj && (
-          <div ref={projRef} className="ei-proj">
-            <span className="ei-proj-tail" style={{ transform: `rotate(${proj.angle + 180}deg)` }} />
-            <span
-              className="ei-proj-rock"
-              style={{
-                backgroundImage: `url(${EARTH_IMG})`,
-                clipPath: `polygon(${shards[3].poly.map(([x, y]) => `${x}% ${y}%`).join(', ')})`,
-              }}
+          <div className="ei-moon-z" style={{ animationDelay: `-${moonPhase}ms` }}>
+            <div
+              className="ei-moon"
+              style={{ backgroundImage: `url(${MOON_IMG})`, animationDelay: `-${moonPhase}ms` }}
             />
           </div>
         )}
