@@ -17,7 +17,10 @@ export type IconKey =
   | 'steps'
   | 'cooldown'
   | 'hiit'
-  | 'moon';
+  | 'moon'
+  | 'shoulder'
+  | 'biceps'
+  | 'triceps';
 
 const P: Record<IconKey, string> = {
   // Tạ đòn: thanh ngang + hai chồng tạ hai đầu
@@ -50,6 +53,12 @@ const P: Record<IconKey, string> = {
   hiit: 'M13 3l-1 5h4l-6 8 1-5H7l6-8Z',
   // Nghỉ ngơi / đi ngủ: mặt trăng
   moon: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z',
+  // Vai: đẩy tạ đơn qua đầu (hai tay giơ cao)
+  shoulder: 'M12 6a1.5 1.5 0 1 0 0-.01M8 21v-6l4-3 4 3v6M8 15l-3-5V5M16 15l3-5V5M3.5 5h3M17.5 5h3',
+  // Tay trước: cánh tay co, bắp tay nổi
+  biceps: 'M4 19h7l3-3c2-2 5-2 6-5 .6-1.8-.6-3-2-3-1.6 0-2.4 1.4-3 3l-1 2M4 19v-5l4-4 3 2M14 6l-1-2',
+  // Tay sau: tạ đơn sau gáy, khuỷu chỉ lên trời
+  triceps: 'M12 21v-8M12 13l-3-2V5M9 5l3-2M12 13l3-2M15 11l3-6M16.5 4h3M10 21h4',
   // Nghỉ ngơi trên giường
   rest: 'M4 18v-7M4 14h16v4M20 18v-4M8 11h4a2 2 0 0 1 2 2H8ZM16 13h4',
 };

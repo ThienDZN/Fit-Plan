@@ -137,11 +137,11 @@ describe('reading', () => {
 
 describe('mascot', () => {
   it('đủ nguyên liệu mới được tiến hóa', () => {
-    expect(evolution(0, 29).canEvolve).toBe(false);
-    const e = evolution(0, 30);
+    expect(evolution(0, 59).canEvolve).toBe(false);
+    const e = evolution(0, 60);
     expect(e.canEvolve).toBe(true);
     expect(e.next?.name).toBe(MASCOT_STAGES[1].name);
-    expect(evolution(7, 2000)).toMatchObject({ next: null, progress: 1, canEvolve: false });
+    expect(evolution(7, 5000)).toMatchObject({ next: null, progress: 1, canEvolve: false });
   });
 
   it('dự báo ngày tiến hóa theo tốc độ 7 ngày qua', () => {

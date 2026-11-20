@@ -263,7 +263,7 @@ export default function MascotViewer({ stage: reached, skin, title, subtitle, on
           <b>
             Lv{stage + 1} · {MASCOT_STAGES[stage]?.name}
           </b>
-          <span className={stage > reached ? 'future' : ''}>{STR.viewer.need(MASCOT_STAGES[stage]?.min ?? 0)}</span>
+          <span className={stage > reached ? 'future' : ''}>{STR.viewer.need(MASCOT_STAGES[stage]?.cost ?? 0)}</span>
         </header>
         <ul>
           <li>

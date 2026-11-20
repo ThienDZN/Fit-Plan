@@ -1,7 +1,7 @@
 import type { IconKey } from './components/ActivityIcon';
 
 /** Phiên bản app, hiện ở cuối trang Cài đặt. */
-export const APP_VERSION = '4.2';
+export const APP_VERSION = '4.5';
 
 export const DEFAULTS = {
   base: 2130,
@@ -45,7 +45,14 @@ export const ACTIVITIES: Activity[] = [
   // Đã chuyển sang ô "Bước chân" trong Nhiệm vụ hệ thống; giữ lại cho các ngày cũ đã chọn.
   { id: 12, name: 'Đi bộ 6000 bước', met: 2.8, icon: 'steps', hidden: true },
   { id: 13, name: 'Đi bộ 10 phút sau tập', met: 2.5, icon: 'cooldown' },
+  // Bản 4.5: buổi upper riêng cho tay và vai (MET ròng theo bảng Compendium, tạ vừa sức).
+  { id: 14, name: 'Vai', met: 4, icon: 'shoulder' },
+  { id: 15, name: 'Tay trước', met: 3.5, icon: 'biceps' },
+  { id: 16, name: 'Tay sau', met: 3.5, icon: 'triceps' },
 ];
+
+/** Thứ tự hiện trên bánh lăn: các nhóm cơ đứng cạnh nhau, rồi tới cardio. */
+export const ACTIVITY_ORDER = [0, 1, 2, 14, 15, 16, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 12];
 
 export interface IntensityOption {
   lv: 0 | 1 | 2;
@@ -54,9 +61,9 @@ export interface IntensityOption {
 }
 
 export const INTENSITIES: IntensityOption[] = [
-  { lv: 0, name: 'Giảm tạ', factor: 0.8 },
-  { lv: 1, name: 'Giữ tạ', factor: 1.0 },
-  { lv: 2, name: 'Tăng tạ', factor: 1.2 },
+  { lv: 2, name: 'Tăng cường độ', factor: 1.2 },
+  { lv: 1, name: 'Giữ nguyên', factor: 1.0 },
+  { lv: 0, name: 'Giảm cường độ', factor: 0.8 },
 ];
 
 export const DURATION_MIN = 10;

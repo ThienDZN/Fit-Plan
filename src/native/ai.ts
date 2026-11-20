@@ -246,9 +246,9 @@ export function systemPrompt(ctx: OracleContext, unlocked: string[], locked: str
     `- Hôm nay: ${ctx.today === 'train' ? 'đã tập' : ctx.today === 'rest' ? 'nhận nghỉ' : 'chưa xác nhận buổi tập'}; giờ: ${ctx.hour}h`,
     `- Chuỗi kỷ luật: ${ctx.streak} ngày; cân: ${ctx.kg} kg, mục tiêu ${ctx.goalKg} kg; tổng đốt ${ctx.totalKcal} kcal, rank ${ctx.rankName}`,
     `- Tuần trước: ${ctx.recap.trained} buổi tập, ${ctx.recap.rested} ngày nghỉ, ${ctx.recap.missed} ngày bỏ trống, đốt ${ctx.recap.burn} kcal`,
-    `- TOEIC: ${ctx.words.length} từ trong sổ, pass ${ctx.passed}/${ctx.levels} level The Hacker News, ${ctx.lastWeek} từ test đúng 7 ngày qua`,
+    `- TOEIC: ${ctx.words.length} từ trong sổ, pass ${ctx.passed}/${ctx.levels} level The Hacker News, ${ctx.lastWeek} hiện kim kiếm được 7 ngày qua`,
     ctx.evo.next
-      ? `- Tiến hóa: còn ${ctx.evo.toNext} từ test đúng để thành ${ctx.evo.next.name}${ctx.evo.canEvolve ? ' (đã đủ nguyên liệu, có thể bấm Nâng cấp)' : ''}`
+      ? `- Tiến hóa: còn thiếu ${ctx.evo.toNext} hiện kim không gian để thành ${ctx.evo.next.name}${ctx.evo.canEvolve ? ' (đã đủ hiện kim, có thể bấm Nâng cấp ở tab Nhãn Thần)' : ''}`
       : '- Tiến hóa: đã tối thượng',
     'Không tư vấn y tế nguy hiểm; nếu được hỏi về ăn kiêng cực đoan thì khuyên an toàn.',
   ].join('\n');
@@ -329,4 +329,53 @@ export async function listModels(baseUrl: string, key: string): Promise<string[]
 /** Gửi một câu thử để kiểm tra Base URL + key + model. */
 export async function testAi(cfg: AiConfig, onRetry?: (attempt: number) => void): Promise<void> {
   await askAi(cfg, [{ role: 'user', content: 'Trả lời đúng một từ: OK' }], onRetry);
+}
+
+/**
+ * Gọi AI một lần để lấy kết quả dài (vd. soạn bài đọc dạng JSON): nhiều
+ * token hơn chat, nhiệt độ thấp để bám sát yêu cầu. Không cắt câu.
+ */
+export async function askAiLong(cfg: AiConfig, messages: ChatMessage[], maxTokens = 3000): Promise<string> {
+  const data = await request('POST', endpointOf(cfg.baseUrl), normalizeKey(cfg.key), {
+    model: cfg.model.trim(),
+    messages,
+    max_tokens: maxTokens,
+    temperature: 0.3,
+  });
+  const text = (data as { choices?: { message?: { content?: string } }[] })?.choices?.[0]?.message?.content;
+  if (!text || !text.trim()) throw new AiError('empty', 200, '');
+  return text.trim();
+}
+
+/** Bản chạy local (vite dev): đổi link The Hacker News sang proxy của dev server để tránh CORS. */
+function devProxy(url: string): string {
+  if (!import.meta.env.DEV) return url;
+  if (url.startsWith('https://feeds.feedburner.com/TheHackersNews')) return '/__thn/feed';
+  if (url.startsWith('https://thehackernews.com/')) return `/__thn/site${url.slice('https://thehackernews.com'.length)}`;
+  return url;
+}
+
+/** Tải một trang web dạng chữ: app Android dùng HTTP gốc (không bị CORS), web dùng fetch. */
+export async function fetchText(url: string, timeoutMs = 20_000): Promise<string> {
+  if (isNative()) {
+    const res = await CapacitorHttp.request({
+      method: 'GET',
+      url,
+      headers: { Accept: 'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' },
+      responseType: 'text',
+      connectTimeout: CONNECT_MS,
+      readTimeout: timeoutMs,
+    });
+    if (res.status < 200 || res.status >= 300) throw new Error(`HTTP ${res.status}`);
+    return typeof res.data === 'string' ? res.data : String(res.data ?? '');
+  }
+  const ctrl = new AbortController();
+  const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(devProxy(url), { signal: ctrl.signal });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } finally {
+    window.clearTimeout(timer);
+  }
 }

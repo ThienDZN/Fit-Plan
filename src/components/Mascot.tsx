@@ -6,7 +6,7 @@ import { STR } from '../strings';
 import MascotForm from './MascotForm';
 
 /** Màn hình đang mở — Nhãn Thần khịa theo chỗ. */
-export type MascotPlace = 'gymmer' | 'stats' | 'toeic' | 'music';
+export type MascotPlace = 'gymmer' | 'stats' | 'toeic' | 'mascot';
 
 /** Mọi số liệu Nhãn Thần cần để nói. */
 export interface MascotContext extends OracleContext {

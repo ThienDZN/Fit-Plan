@@ -22,12 +22,13 @@ export function CrystalIcon({ size = 16 }: { size?: number }) {
   return (
     <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="crystal-icon">
       <path d="M12 1.5 19 7.5 12 22.5 5 7.5Z" fill="url(#crystal-g)" />
-      <path d="M5 7.5h14M12 1.5 9.2 7.5 12 22.5 14.8 7.5Z" fill="none" stroke="#e8fbff" strokeOpacity="0.55" strokeWidth="0.9" />
+      <path d="M5 7.5h14M12 1.5 9.2 7.5 12 22.5 14.8 7.5Z" fill="none" stroke="#eafff4" strokeOpacity="0.6" strokeWidth="0.9" />
       <defs>
+        {/* Bản 4.5: tinh thạch đổi sang xanh ngọc lục bảo, tách hẳn khỏi hiện kim vàng. */}
         <linearGradient id="crystal-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#9ef6ff" />
-          <stop offset="0.5" stopColor="#8b5cf6" />
-          <stop offset="1" stopColor="#ff4fd8" />
+          <stop offset="0" stopColor="#c6ffe4" />
+          <stop offset="0.5" stopColor="#10d9a0" />
+          <stop offset="1" stopColor="#0b7a8f" />
         </linearGradient>
       </defs>
     </svg>

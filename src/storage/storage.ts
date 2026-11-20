@@ -1,5 +1,6 @@
 import { DEFAULTS } from '../config';
 import { todayKey } from '../core/dates';
+import { emptyHienKim, migrateHienKim } from '../core/hienkim';
 import { emptyShop, legacyEarned } from '../core/shop';
 import type { BodyCheck, Measurement, Settings, ShopState, Store } from '../core/types';
 
@@ -8,7 +9,8 @@ export const STORAGE_KEY = 'fitplan.store';
  * 3 = bản 4.0: bỏ thông tin cá nhân mẫu, nhiệm vụ ngày 1–3 tinh thạch,
  * thưởng chuỗi bấm nhận. Dữ liệu < 3 được nâng cấp trong migrate().
  */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
+/* 4 = bản 4.5: thêm `hienKim` (hiện kim không gian). Dữ liệu 3 chỉ cần thêm trường mặc định. */
 /** Bản sao dữ liệu gốc trước khi nâng cấp lên 4.0 (phòng khi cần khôi phục). */
 export const PRE_V4_BACKUP_KEY = 'fitplan.store.pre-v4';
 
@@ -76,6 +78,7 @@ export function emptyStore(): Store {
     mastered: {},
     mascotStage: 0,
     shop: emptyShop(),
+    hienKim: emptyHienKim(),
   };
 }
 
@@ -172,6 +175,7 @@ export function migrate(raw: unknown, today: string = todayKey()): Store {
     mastered: obj.mastered && typeof obj.mastered === 'object' ? obj.mastered : {},
     mascotStage: typeof obj.mascotStage === 'number' ? obj.mascotStage : 0,
     shop: migrateShop(obj.shop),
+    hienKim: migrateHienKim(obj.hienKim),
   };
   if (preV4) {
     // Chốt toàn bộ tinh thạch đã kiếm theo luật cũ (các ngày trước hôm nay)

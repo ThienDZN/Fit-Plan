@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
+import { spend } from '../core/hienkim';
 import { evolution } from '../core/mascot';
 import { nextProgress } from '../core/reading';
 import { buy, canBuy, claimStreak, rescueStreak, spendTicket, toggleEquip, type BuyBlock } from '../core/shop';
-import type { BodyCheck, BodyGoal, Day, Measurement, Settings, Store, VocabWord } from '../core/types';
+import type { BodyCheck, BodyGoal, Day, HienKimState, Measurement, Settings, Store, VocabWord } from '../core/types';
 import { applyProfile, type ProfileInput } from '../core/profile';
 import { createDay } from '../storage/seed';
 import { clearStore, emptyStore, loadStore, migrate, saveStore } from '../storage/storage';
@@ -26,8 +27,12 @@ export interface StoreApi {
   saveReading: (topicId: string, score: number, total: number) => void;
   /** Đánh dấu các từ đã test đúng (nguyên liệu tiến hóa). */
   markMastered: (words: string[]) => void;
+  /** Bỏ dấu đã thuộc (trả lời sai trong Thách đấu). */
+  unmarkMastered: (words: string[]) => void;
   /** Tiến hóa Nhãn Thần lên dạng kế tiếp nếu đủ nguyên liệu; trả về dạng mới hoặc null. */
   evolveMascot: () => number | null;
+  /** Sửa hiện kim không gian (nhận quà, thưởng, vé Thách đấu…). */
+  updateHienKim: (fn: (hk: HienKimState) => HienKimState | null) => void;
   /** Mua một món trong shop; trả về lý do không mua được, hoặc null nếu đã mua. */
   buyItem: (id: string, dateKey: string) => BuyBlock | null;
   /** Bật/tắt món đã sở hữu. */
@@ -131,13 +136,36 @@ export function useStore(): StoreApi {
     });
   }, []);
 
+  const unmarkMastered = useCallback((words: string[]) => {
+    setStore((s) => {
+      const keys = words.map((w) => w.trim().toLowerCase()).filter((k) => s.mastered[k] != null);
+      if (keys.length === 0) return s;
+      const mastered = { ...s.mastered };
+      for (const k of keys) delete mastered[k];
+      return { ...s, mastered };
+    });
+  }, []);
+
   const evolveMascot = useCallback((): number | null => {
-    const evo = evolution(store.mascotStage, Object.keys(store.mastered).length);
-    if (!evo.canEvolve) return null;
+    const evo = evolution(store.mascotStage, store.hienKim.balance);
+    if (!evo.canEvolve || !evo.next) return null;
     const next = evo.index + 1;
-    setStore((s) => ({ ...s, mascotStage: Math.max(s.mascotStage, next) }));
+    const cost = evo.next.cost;
+    setStore((s) => {
+      if (s.mascotStage >= next) return s;
+      const paid = spend(s.hienKim, cost);
+      return paid ? { ...s, mascotStage: next, hienKim: paid } : s;
+    });
     return next;
-  }, [store.mascotStage, store.mastered]);
+  }, [store.mascotStage, store.hienKim.balance]);
+
+  /** Sửa hiện kim bằng một hàm thuần; hàm trả null = không đổi. */
+  const updateHienKim = useCallback((fn: (hk: HienKimState) => HienKimState | null) => {
+    setStore((s) => {
+      const next = fn(s.hienKim);
+      return next && next !== s.hienKim ? { ...s, hienKim: next } : s;
+    });
+  }, []);
 
   const buyItem = useCallback(
     (id: string, dateKey: string): BuyBlock | null => {
@@ -201,7 +229,9 @@ export function useStore(): StoreApi {
     deleteWord,
     saveReading,
     markMastered,
+    unmarkMastered,
     evolveMascot,
+    updateHienKim,
     buyItem,
     equipItem,
     spendBodyTicket,

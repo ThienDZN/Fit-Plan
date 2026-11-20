@@ -113,7 +113,7 @@ describe('oracle', () => {
   });
 
   it('tiến hóa: nhắc nâng cấp khi đủ nguyên liệu', () => {
-    expect(oracleReply('tiến hóa', ctx(0, 30), lines, null).text).toBe('ready:Nhãn Thần Thức Tỉnh');
-    expect(oracleReply('nâng cấp', ctx(0, 10), lines, null).text).toBe('need:20:Nhãn Thần Thức Tỉnh');
+    expect(oracleReply('tiến hóa', ctx(0, 60), lines, null).text).toBe('ready:Nhãn Thần Thức Tỉnh');
+    expect(oracleReply('nâng cấp', ctx(0, 10), lines, null).text).toBe('need:50:Nhãn Thần Thức Tỉnh');
   });
 });

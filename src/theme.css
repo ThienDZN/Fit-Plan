@@ -2,7 +2,7 @@
   /* ---- Nền vũ trụ huyền bí: đen tím sâu */
   --c-bg-0: #07040f;
   --c-bg-1: #140a2b;
-  --c-surface: rgba(24, 15, 46, 0.78);
+  --c-surface: rgba(24, 15, 46, 0.5); /* bản 4.5: trong suốt hơn để thấy sao băng, đoàn tàu phía sau */
 
   --c-text: #f1ecff;
   --c-text-muted: #a79cc9;

@@ -17,6 +17,7 @@ import { taskImpact } from '../core/summary';
 import type { Store } from '../core/types';
 import { STR } from '../strings';
 import BodyShapeCard from './BodyShapeCard';
+import OverviewSection from './OverviewSection';
 
 interface Props {
   store: Store;
@@ -239,7 +240,7 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
       <h2 className="card-title">{STR.stats.title}</h2>
       <p className="muted stats-hint">{STR.stats.hint}</p>
 
-      {/* Cân nặng đổi theo tuần/tháng; %cơ và %mỡ lấy từ InBody nên chỉ theo tháng */}
+      {/* Tổng quan + cân nặng đổi theo 7/30 ngày; %cơ và %mỡ lấy từ InBody nên chỉ theo tháng */}
       <div className="stats-range" role="tablist" aria-label={STR.stats.title}>
         {(['week', 'month'] as StatsRange[]).map((r) => (
           <button
@@ -255,6 +256,9 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
         ))}
       </div>
 
+      <OverviewSection store={store} todayKey={todayKey} range={range} />
+
+      <h3 className="stats-section">{STR.overview.bodyTitle}</h3>
       {allEmpty ? (
         <div className="stats-empty">
           <p>{STR.stats.empty}</p>

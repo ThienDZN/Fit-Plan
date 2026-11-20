@@ -29,6 +29,33 @@ const VISIBLE = 3; // số ô nhìn thấy, ô giữa là ô được chọn
 /** Ngừng lăn bao lâu thì coi như đã dừng (dự phòng khi máy không có sự kiện scrollend). */
 const SETTLE_MS = 120;
 
+/**
+ * Lần cuối trang (không phải bánh lăn) cuộn. Đang lướt trang mà bánh lăn
+ * trôi qua dưới con trỏ thì không được "ăn" cú lăn chuột/touchpad, nếu
+ * không bài tập sẽ tự nhảy sang bài khác (lỗi bản 4.5).
+ */
+let pageScrollAt = 0;
+const PAGE_SCROLL_GRACE_MS = 500;
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'scroll',
+    (e) => {
+      const t = e.target as Element | Document;
+      if (!(t instanceof Element && t.classList.contains('wheel-scroll'))) pageScrollAt = performance.now();
+    },
+    { capture: true, passive: true },
+  );
+}
+
+/** Phần tử cha gần nhất cuộn dọc được (để chuyển cú lăn cho trang). */
+function scrollParent(el: HTMLElement): HTMLElement {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const oy = getComputedStyle(p).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && p.scrollHeight > p.clientHeight) return p;
+  }
+  return (document.scrollingElement as HTMLElement) ?? document.documentElement;
+}
+
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -90,6 +117,19 @@ function ScrollWheel({
     liveRef.current = indexOf;
     if (!holding.current && !scrolling.current) snapTo(indexOf, false);
   }, [value, indexOf, snapTo]);
+
+  // Lăn chuột/touchpad khi trang vừa cuộn: chuyển cú lăn cho trang, không đổi giá trị.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (performance.now() - pageScrollAt > PAGE_SCROLL_GRACE_MS) return;
+      e.preventDefault();
+      scrollParent(el).scrollBy({ top: e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY });
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   useEffect(
     () => () => {

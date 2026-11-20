@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ACTIVITIES, DURATION_MAX, DURATION_MIN, DURATION_STEP, INTENSITIES } from '../config';
+import { ACTIVITY_ORDER, activityById, DURATION_MAX, DURATION_MIN, DURATION_STEP, INTENSITIES } from '../config';
 import { sfx } from '../audio/sfx';
 import { plan, sessionKcal } from '../core/formulas';
 import type { Day, Intensity, Session } from '../core/types';
@@ -12,25 +12,22 @@ import ScrollWheel from './ScrollWheel';
 interface Props {
   day: Day;
   kg: number;
-  /** Tạ của buổi cùng loại gần nhất trước ngày đang xem (null nếu chưa từng tập). */
-  prevWeight?: (activityId: number) => number | null;
   onChange: (day: Day) => void;
 }
-const ACTIVITY_OPTIONS = ACTIVITIES.filter((a) => !a.hidden).map((a) => ({ value: a.id, label: a.name }));
+
+/** Bánh lăn bài tập theo ACTIVITY_ORDER: các nhóm cơ (kể cả Vai, Tay trước, Tay sau) đứng cạnh nhau. */
+const ACTIVITY_OPTIONS = ACTIVITY_ORDER.map((id) => activityById(id))
+  .filter((a): a is NonNullable<typeof a> => !!a && !a.hidden)
+  .map((a) => ({ value: a.id, label: a.name }));
 
 /** Bài đã ẩn (vd. "Đi bộ 6000 bước" cũ) vẫn hiện nếu buổi này đang dùng, để dữ liệu cũ không bị đổi. */
 function activityOptions(current: number) {
   if (ACTIVITY_OPTIONS.some((o) => o.value === current)) return ACTIVITY_OPTIONS;
-  const a = ACTIVITIES.find((x) => x.id === current);
+  const a = activityById(current);
   return a ? [...ACTIVITY_OPTIONS, { value: a.id, label: a.name }] : ACTIVITY_OPTIONS;
 }
 
 const INTENSITY_OPTIONS = INTENSITIES.map((i) => ({ value: i.lv, label: i.name }));
-
-const WEIGHT_OPTIONS = Array.from({ length: 41 }, (_, i) => {
-  const v = i * 2.5; // 0 → 100 kg, mỗi nấc 2.5 kg
-  return { value: v, label: v === 0 ? 'Không' : `${v}` };
-});
 
 const DURATION_OPTIONS = Array.from(
   { length: (DURATION_MAX - DURATION_MIN) / DURATION_STEP + 1 },
@@ -41,38 +38,25 @@ const DURATION_OPTIONS = Array.from(
 );
 
 /**
- * Một buổi tập: bốn bánh lăn dọc (bài tập · thời lượng · cường độ · mức tạ)
- * đặt cạnh nhau như cột chọn ngày giờ.
+ * Một buổi tập: ba bánh lăn dọc (bài tập · thời lượng · cường độ) đặt cạnh
+ * nhau như cột chọn ngày giờ. Bản 4.5 bỏ ô tạ (kg): cường độ chỉ ghi tăng,
+ * giữ nguyên hoặc không tăng.
  */
 function SessionRow({
   index,
   session,
   kg,
-  prevKg,
   onChange,
   onRemove,
 }: {
   index: number;
   session: Session;
   kg: number;
-  prevKg: number | null;
   onChange: (patch: Partial<Session>) => void;
   onRemove?: () => void;
 }) {
   const isRest = session.a === 0;
   const kcal = Math.round(sessionKcal(session, kg));
-  // Chỉ hiện ghi chú "tạ buổi trước" khi người dùng chọn Giữ tạ / Tăng tạ
-  // mà trước đó đã từng tập đúng bài này.
-  const carryWeight = session.lv !== 0;
-  const weight = session.weightKg ?? (carryWeight && prevKg != null ? prevKg : 0);
-
-  /** Chọn cường độ: "giữ tạ" lấy tạ buổi trước, "tăng tạ" cộng thêm 2.5 kg. */
-  const pickIntensity = (lv: Intensity) => {
-    if (lv === 1 && prevKg != null) onChange({ lv, weightKg: prevKg });
-    else if (lv === 0) onChange({ lv, weightKg: weight > 0 ? Math.max(0, weight - 2.5) : 0 });
-    else if (lv === 2) onChange({ lv, weightKg: weight + 2.5 });
-    else onChange({ lv });
-  };
 
   return (
     <div className="session">
@@ -95,12 +79,12 @@ function SessionRow({
         )}
       </div>
 
-      <div className="wheels">
+      <div className="wheels wheels-3">
         <ScrollWheel
           label="Bài tập"
           value={session.a}
           options={activityOptions(session.a)}
-          icon={(id) => <ActivityIcon icon={ACTIVITIES[id]?.icon ?? 'rest'} size={18} />}
+          icon={(id) => <ActivityIcon icon={activityById(id)?.icon ?? 'rest'} size={18} />}
           onChange={(v) => onChange({ a: v })}
         />
         <ScrollWheel
@@ -115,24 +99,9 @@ function SessionRow({
           value={session.lv}
           options={INTENSITY_OPTIONS}
           disabled={isRest}
-          onChange={(v) => pickIntensity(v as Intensity)}
-        />
-        <ScrollWheel
-          label="Tạ (kg)"
-          value={weight}
-          options={WEIGHT_OPTIONS}
-          disabled={isRest}
-          onChange={(v) => onChange({ weightKg: v })}
+          onChange={(v) => onChange({ lv: v as Intensity })}
         />
       </div>
-
-      {!isRest && carryWeight && (
-        <div className="session-note">
-          {prevKg != null
-            ? `${STR.workout.weightPrev}: ${prevKg} kg`
-            : STR.workout.weightNoPrev}
-        </div>
-      )}
     </div>
   );
 }
@@ -188,9 +157,8 @@ function vibrate(pattern: number | number[]) {
   }
 }
 
-export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
+export default function WorkoutCard({ day, kg, onChange }: Props) {
   const isRest = plan(day, kg) === 0;
-  const prevOf = prevWeight ?? (() => null);
 
   // Đã xác nhận và không ở chế độ sửa -> chỉ đọc.
   const [editing, setEditing] = useState(false);
@@ -309,7 +277,6 @@ export default function WorkoutCard({ day, kg, prevWeight, onChange }: Props) {
                 index={i}
                 session={s}
                 kg={kg}
-                prevKg={prevOf(s.a)}
                 onChange={(patch) => updateSession(i, patch)}
                 onRemove={i > 0 ? () => removeSession(i) : undefined}
               />

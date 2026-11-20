@@ -1,7 +1,7 @@
 import { STR } from '../strings';
-import { IconBook, IconChart, IconDumbbell, IconMusic, type IconProps } from './TabIcons';
+import { IconBook, IconChart, IconDumbbell, IconEye, type IconProps } from './TabIcons';
 
-export type AppTab = 'gymmer' | 'stats' | 'toeic' | 'music';
+export type AppTab = 'gymmer' | 'stats' | 'toeic' | 'mascot';
 
 interface Props {
   tab: AppTab;
@@ -12,7 +12,7 @@ const TABS: { key: AppTab; label: string; Icon: (p: IconProps) => React.ReactEle
   { key: 'gymmer', label: STR.tabs.gymmer, Icon: IconDumbbell },
   { key: 'stats', label: STR.tabs.stats, Icon: IconChart },
   { key: 'toeic', label: STR.tabs.toeic, Icon: IconBook },
-  { key: 'music', label: STR.tabs.music, Icon: IconMusic },
+  { key: 'mascot', label: STR.tabs.mascot, Icon: IconEye },
 ];
 
 export default function TabBar({ tab, onChange }: Props) {

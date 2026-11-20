@@ -1,3 +1,4 @@
+import { emptyHienKim } from '../core/hienkim';
 import { emptyShop } from '../core/shop';
 import { describe, expect, it } from 'vitest';
 import { DEFAULTS } from '../config';
@@ -34,6 +35,7 @@ function store(
     mastered: {},
     mascotStage: 0,
     shop: emptyShop(),
+    hienKim: emptyHienKim(),
   };
 }
 

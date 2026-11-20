@@ -233,10 +233,10 @@ export const STR = {
 
   stats: {
     title: 'Thống kê',
-    hint: 'Cân nặng, đà giảm và tiến độ về đích',
+    hint: 'Tập luyện, ăn uống, nhóm cơ và cân nặng theo 7 hoặc 30 ngày',
     tab: 'Thống kê',
-    rangeWeek: 'Theo tuần',
-    rangeMonth: 'Theo tháng',
+    rangeWeek: '7 ngày',
+    rangeMonth: '30 ngày',
     impactTitle: 'Nhiệm vụ → cân nặng',
     impactRange: (d: number) => `${d} ngày qua`,
     impactEmpty: 'Chưa có ngày nào chốt Nhiệm vụ ngày trong khoảng này.',
@@ -481,7 +481,7 @@ export const STR = {
     gymmer: 'Gym',
     stats: 'Thống kê',
     toeic: 'Toeic',
-    music: 'Music',
+    mascot: 'Nhãn',
   },
 
   toeic: {
@@ -624,7 +624,7 @@ export const STR = {
     statsLevels: (passed: number, total: number) =>
       `The Hacker News: mày mới pass ${passed}/${total} level.`,
     statsToNext: (need: number, name: string) =>
-      `Cho tao thêm ${need} từ nữa để tao tiến hóa thành ${name}.`,
+      `Cho tao thêm ${need} hiện kim nữa để tao tiến hóa thành ${name}.`,
     statsMax: 'Tao đã tối thượng. Giờ tới lượt mày tiến hóa.',
     tips: [
       'Tao chỉ cho mày mẹo Part 5: chỗ trống sau "the" thường cần danh từ.',
@@ -660,8 +660,8 @@ export const STR = {
       ['Security is a process, not a product.', 'Bảo mật là một quá trình, không phải một sản phẩm.'],
     ] as [string, string][],
     forecast: (perWeek: number, days: number) =>
-      `Mày học ${perWeek} từ/tuần. Tao dự báo: ${days} ngày nữa tao tiến hóa.`,
-    forecastNone: 'Tuần này mày chưa test đúng từ nào. Dự báo: tao sẽ hoá đá.',
+      `Mày kiếm ${perWeek} hiện kim/tuần. Tao dự báo: ${days} ngày nữa tao tiến hóa.`,
+    forecastNone: 'Tuần này mày chưa kiếm được hiện kim nào. Dự báo: tao sẽ hoá đá.',
     forecastStreak: (n: number) =>
       n >= 3
         ? `Giữ nhịp này thì 7 ngày nữa chuỗi của mày là ${n + 7}.`
@@ -669,32 +669,33 @@ export const STR = {
     report: (trained: number, rested: number, missed: number, burn: number) =>
       `Báo cáo tuần trước của mày: ${trained} buổi tập, ${rested} ngày nghỉ, ${missed} ngày bỏ trống, đốt ${burn.toLocaleString('vi-VN')} kcal.`,
     ready: (name: string) =>
-      `Đủ nguyên liệu rồi! Vào TOEIC → Từ vựng bấm Nâng cấp cho tao thành ${name} đi mày.`,
+      `Đủ hiện kim rồi! Vào tab Nhãn Thần bấm Nâng cấp cho tao thành ${name} đi mày.`,
     supreme: [
       'Tao đã thấy mọi thứ: từng calo, từng từ vựng, từng cái cớ của mày.',
       'Tao tối thượng rồi. Giờ chỉ còn chờ mày thôi.',
       'Mắt tao nhìn xuyên thiên hà. Và cả cái tủ lạnh nhà mày.',
       'Một ngày mày không tập là một ngày vũ trụ thở dài.',
-      'Mày nuôi tao bằng 900 từ. Đừng để tao thất vọng.',
+      'Mày nuôi tao bằng cả núi hiện kim. Đừng để tao thất vọng.',
     ],
   },
 
   evolve: {
     title: 'Tiến hóa Nhãn Thần',
-    material: (n: number) => `Nguyên liệu: ${n} từ đã test đúng`,
-    toNext: (need: number, name: string) => `Còn ${need} từ nữa để tiến hóa thành ${name}`,
+    material: (n: number) => `Đã thuộc ${n} từ`,
+    cost: (n: number) => `Giá nâng cấp: ${n.toLocaleString('vi-VN')} hiện kim`,
+    toNext: (need: number, name: string) => `Còn thiếu ${need.toLocaleString('vi-VN')} hiện kim để tiến hóa thành ${name}`,
     maxed: 'Đã đạt dạng tối thượng',
     upgrade: 'Nâng cấp',
-    upgradeReady: (name: string) => `Đủ nguyên liệu! Bấm để tiến hóa thành ${name}`,
-    upgradeNeed: (need: number) => `Cần thêm ${need} từ`,
-    hint: 'Từ được tính khi bạn pass một level The Hacker News (cả bài) hoặc trả lời đúng trong Ôn nhanh.',
+    upgradeReady: (name: string) => `Đủ hiện kim! Bấm để tiến hóa thành ${name}`,
+    upgradeNeed: (need: number) => `Thiếu ${need.toLocaleString('vi-VN')} hiện kim`,
+    hint: 'Hiện kim kiếm từ quà mỗi ngày, Khiêu chiến, Thách đấu (mục Tiền thưởng) và kỹ năng Dịch câu. Mỗi level The Hacker News qua trong tuần tăng hệ số thêm ×0,5.',
     skills: {
       roast: 'Khịa theo tình trạng tập/nghỉ',
       quiz: 'Đố từ vựng trong sổ của bạn',
       stats: 'Đọc số liệu: chuỗi, level, nguyên liệu',
       tips: 'Mẹo làm bài TOEIC',
       quotes: 'Câu nói tiếng Anh kèm bản dịch',
-      forecast: 'Dự báo tốc độ tiến hóa',
+      forecast: 'Dự báo tốc độ tiến hóa · mở kỹ năng Dịch câu',
       report: 'Báo cáo tuần',
       supreme: 'Câu nói tối thượng',
     },
@@ -807,7 +808,7 @@ export const STR = {
     levels: 'Các cấp tiến hóa',
     hold: 'Đứng yên',
     rotate: 'Tự xoay',
-    need: (n: number) => (n === 0 ? 'Có sẵn từ đầu' : `Cần ${n} từ đã test đúng`),
+    need: (n: number) => (n === 0 ? 'Có sẵn từ đầu' : `Giá ${n.toLocaleString('vi-VN')} hiện kim`),
     perkEffect: 'Hiệu ứng mới',
     perkBubble: 'Khung thoại',
     perkSkill: 'Trí tuệ mới',
@@ -893,16 +894,171 @@ export const STR = {
     dismiss: 'Ẩn',
   },
 
+  /** Tổng quan tab Thống kê (bản 4.5). */
+  overview: {
+    title: 'Tổng quan',
+    sessions: 'Ngày tập',
+    rested: (n: number) => `${n} nghỉ`,
+    missed: (n: number) => `${n} bỏ trống`,
+    burn: 'kcal đốt thêm',
+    perDay: (n: number) => `TB ${n.toLocaleString('vi-VN')}/ngày`,
+    tasks: 'Đạt nhiệm vụ',
+    tasksSub: (p: number, r: number) => `${p}/${r} ngày đã chốt`,
+    deficit: 'Thâm hụt TB',
+    deficitSub: 'kcal/ngày có ghi ăn',
+    burnChart: 'kcal đốt mỗi ngày',
+    legend: 'Tím: tập · Xám: nghỉ · Đỏ viền: chưa đạt',
+    muscleTitle: 'Bài tập & nhóm cơ',
+    streak: (c: number, b: number) => `Chuỗi ${c} · kỷ lục ${b}`,
+    noSessions: 'Chưa có buổi tập nào trong khoảng này.',
+    minutes: (n: number) => `${n} phút`,
+    untrained: (names: string[]) => `Chưa tập: ${names.join(', ')}. Cân nhắc thêm vào lịch để cơ phát triển đều.`,
+    taskTitle: 'Tỉ lệ hoàn thành nhiệm vụ',
+    weakest: (name: string) => `Hay trượt nhất: ${name}. Tập trung cải thiện mục này trước.`,
+    words: 'Từ mới đã thuộc',
+    hk: 'Hiện kim kiếm được',
+    bodyTitle: 'Cân nặng & cơ thể',
+  },
+
+  /** Hiện kim không gian (bản 4.5). */
+  hk: {
+    name: 'Hiện kim không gian',
+    short: 'hiện kim',
+    balance: 'Số dư',
+    daily: (n: number) => `Quà hôm nay: +${n} hiện kim`,
+    dailyGot: 'Đã nhận quà hôm nay',
+    mult: (m: number) => `Hệ số ×${m.toLocaleString('vi-VN')}`,
+    multHint: (passed: number, total: number) =>
+      `${passed}/${total} level The Hacker News tuần này · mỗi level +×0,5`,
+    earned: (n: number) => `+${n} hiện kim`,
+    week: (n: number) => `7 ngày qua: +${n.toLocaleString('vi-VN')}`,
+    notEnough: 'Không đủ hiện kim',
+  },
+
+  /** Tab Nhãn Thần (thay mục Music). */
+  mascotTab: {
+    skillsTitle: 'Trí tuệ & kỹ năng',
+    lv: (n: number) => `Lv${n}`,
+    locked: 'Chưa mở',
+    open: 'Dùng',
+    translateName: 'Dịch câu',
+    translateDesc:
+      'Nhãn Thần thỉnh thoảng tự hiện lên, ghép các từ đã học thành câu và bắt bạn chọn bản dịch đúng. Đúng +1 hiện kim (tối đa 15/ngày).',
+    autoOn: 'Tự hiện: Bật',
+    autoOff: 'Tự hiện: Tắt',
+    translateLock: (lv: number) => `Mở khoá khi Nhãn Thần đạt Lv${lv}`,
+    musicTitle: 'Nhạc tập',
+  },
+
+  /** Kỹ năng Dịch câu (Nhãn Thần Lv6). */
+  skill: {
+    title: 'Dịch câu · Nhãn Thần',
+    popupTitle: 'Nhãn Thần đố mày dịch câu này',
+    prompt: 'Chọn bản dịch đúng',
+    needWords: 'Cần thêm từ đã học (ít nhất 2 danh từ, 2 động từ hoặc tính từ) để ghép câu.',
+    right: (n: number) => (n > 0 ? `Chuẩn! +${n} hiện kim` : 'Chuẩn! (đã đủ 15 hiện kim hôm nay)'),
+    wrong: 'Sai rồi. Đáp án đúng được tô xanh.',
+    next: 'Câu khác',
+    close: 'Đóng',
+    today: (n: number, cap: number) => `Hôm nay: ${n}/${cap} hiện kim`,
+    used: 'Từ đã học trong câu:',
+  },
+
+  /** Mục Tiền thưởng (thay Từ vựng). */
+  rewards: {
+    tab: 'Tiền thưởng',
+    practiceTitle: 'Khiêu chiến',
+    practiceDesc: 'Ôn nhẹ từ trong sổ. Tự chọn số câu. Đúng ≥ 60% nhận ít hiện kim.',
+    practiceCount: 'Số câu',
+    practiceLeft: (played: number, limit: number | null) =>
+      limit == null ? `Đã chơi ${played} lượt · không giới hạn hôm nay` : `Đã chơi ${played}/${limit} lượt hôm nay`,
+    practiceLocked: (need: number) =>
+      `Hết lượt Khiêu chiến hôm nay. Thuộc thêm ${need} từ mới (học bài The Hacker News rồi trả lời đúng) để mở không giới hạn.`,
+    practiceUnlockHint: (n: number, need: number) => `Từ mới thuộc hôm nay: ${n}/${need} — đủ ${need} từ mới thì Khiêu chiến không giới hạn.`,
+    practiceReward: (per: number) => `≈ ${per.toLocaleString('vi-VN')} hiện kim / câu đúng`,
+    practiceStart: (n: number) => `Khiêu chiến ${n} câu`,
+    duelTitle: 'Thách đấu',
+    duelDesc:
+      'Khó hơn: 15–20 câu từ các từ đã thuộc — điền chữ, nghe chọn từ, dịch câu, chọn đồng nghĩa, đoán lĩnh vực bảo mật. Đúng ≥ 80% mới có thưởng lớn. Sai câu nào thì từ đó mất dấu đã thuộc.',
+    duelFee: (n: number) => `Vé vào: ${n} hiện kim`,
+    duelPrize: (n: number) => `Thưởng: ${n.toLocaleString('vi-VN')} hiện kim (đúng hết +thêm)`,
+    duelStart: 'Vào Thách đấu',
+    duelNeed: (have: number, need: number) => `Cần ít nhất ${need} từ đã thuộc (đang có ${have}).`,
+    duelConfirm: (fee: number) => `Vào Thách đấu sẽ trừ ${fee} hiện kim. Bỏ giữa chừng không được hoàn vé.`,
+    duelConfirmTitle: 'Vào Thách đấu?',
+    yes: 'Vào luôn',
+    no: 'Thôi',
+    wordsTitle: 'Các từ đã học',
+    speak: 'Nghe phát âm',
+    speakFail: 'Máy chưa có giọng đọc tiếng Anh.',
+  },
+
+  /** Màn Khiêu chiến / Thách đấu. */
+  duel: {
+    practiceTitle: 'Khiêu chiến',
+    title: 'Thách đấu',
+    close: 'Đóng',
+    quitTitle: 'Bỏ Thách đấu?',
+    quitText: 'Vé vào cửa không được hoàn lại.',
+    quit: 'Bỏ',
+    keep: 'Làm tiếp',
+    spell: 'Nhìn nghĩa, bấm chữ cái để điền từ tiếng Anh',
+    listen: 'Nghe rồi bấm các từ bỏ lên theo đúng thứ tự',
+    listenPlay: 'Nghe lại',
+    listenSlow: 'Đọc chậm',
+    listenHint: 'Bấm các từ bên dưới…',
+    sentence: 'Dịch câu: chọn bản dịch đúng',
+    synonym: 'Chọn từ đồng nghĩa gần nhất với',
+    domain: 'Từ này liên quan chủ yếu tới lĩnh vực nào?',
+    meaning: 'Nhìn nghĩa, chọn từ tiếng Anh',
+    check: 'Kiểm tra',
+    clear: 'Xoá hết',
+    next: 'Câu tiếp',
+    finish: 'Xem kết quả',
+    right: 'Chính xác!',
+    wrongIs: (a: string) => `Sai. Đáp án: ${a}`,
+    result: (c: number, t: number) => `${c}/${t} câu đúng (${Math.round((c / Math.max(1, t)) * 100)}%)`,
+    passDuel: 'Thắng Thách đấu!',
+    failDuel: 'Chưa đủ 80% — mất vé lần này.',
+    passPractice: 'Hoàn thành Khiêu chiến',
+    failPractice: 'Chưa đủ 60% — lượt này không có thưởng.',
+    reward: (n: number) => `+${n.toLocaleString('vi-VN')} hiện kim`,
+    newWords: (n: number) => (n > 0 ? `+${n} từ mới đã thuộc.` : ''),
+    lostTick: (en: string) => `“${en}” mất dấu đã thuộc — ôn lại ở Khiêu chiến.`,
+    forgot: (n: number) => `${n} từ mất dấu đã thuộc:`,
+  },
+
+  /** Đọc bài The Hacker News ngay trong app (bản 4.5). */
+  article: {
+    title: 'Đọc bài',
+    loading: 'Đang tải bài từ The Hacker News…',
+    failed: 'Không tải được bài trong app (mất mạng hoặc trang chặn). Mở trên web thay thế?',
+    openWeb: 'Mở trên web',
+    retry: 'Thử lại',
+    close: 'Đóng bài',
+    vocabHint: 'Chạm vào từ được tô sáng để xem nghĩa.',
+    words: (n: number) => `${n.toLocaleString('vi-VN')} từ`,
+  },
+
   reading: {
-    tabVocab: 'Từ vựng',
+    tabVocab: 'Tiền thưởng',
     tabReading: 'The Hacker News',
     title: 'The Hacker News',
     intro:
-      '10 tin an ninh mạng mới nhất. Mỗi level là một bài: học từ vựng, mở bài gốc đọc trọn bài, rồi làm bài test. Đúng hết mới qua level sau.',
+      'Mỗi tuần 5 level, lấy theo tin mới nhất. Học từ vựng, đọc bài ngay trong app, rồi làm test — đúng hết mới qua. Mỗi level qua được tăng hệ số hiện kim ×0,5. Sang tuần mới level reset.',
+    weekTitle: (passed: number, total: number) => `Tuần này: ${passed}/${total} level`,
+    resetIn: (d: number) => (d <= 1 ? 'Reset vào ngày mai' : `Reset sau ${d} ngày`),
+    sourceFeed: 'Bài mới nhất từ The Hacker News',
+    sourceBundled: 'Bộ bài có sẵn (chưa tải được tin mới)',
+    refreshing: 'Đang cập nhật bài mới…',
+    refresh: 'Cập nhật bài mới',
+    refreshFail: 'Không tải được tin mới — dùng bộ bài có sẵn.',
+    refreshAi: 'Có AI trong Cài đặt: câu hỏi do AI soạn theo bài.',
+    allWeek: 'Đã qua cả 5 level tuần này. Tuần sau có bài mới!',
     loading: 'Đang nạp bài đọc…',
     loadError: 'Không nạp được dữ liệu bài đọc.',
     passedOf: (passed: number, total: number) => `Đã pass ${passed}/${total} level`,
-    allPassed: 'Đã pass cả 10 bài. Đợt 10 tin mới sẽ được thêm vào sau.',
+    allPassed: 'Đã qua cả 5 level tuần này.',
     locked: 'Chưa mở khoá',
     passedTag: 'Đã pass',
     attempts: (n: number) => `Đã thử ${n} lần`,
@@ -912,13 +1068,13 @@ export const STR = {
     learnHead: (n: number) => `${n} từ vựng để đọc trọn bài`,
     learnHint:
       'Đủ để dịch cả bài gốc. Học xong thì mở bài đọc thử hoặc vào thẳng bài test.',
-    openArticle: 'Mở bài gốc trên The Hacker News',
+    openArticle: 'Đọc bài trong app',
     tick: 'Chuyển vào sổ từ vựng để ôn',
     untick: 'Bỏ khỏi sổ từ vựng',
     saveWords: (n: number) => `Học hết ${n} từ`,
     savedWords: 'Đã học hết từ của bài',
     learn: 'Học',
-    allLearned: 'Đã học hết từ của bài này — vào mục Từ vựng để ôn.',
+    allLearned: 'Đã học hết từ của bài này — vào mục Tiền thưởng để ôn.',
     showAnswers: 'Xem đáp án đầy đủ',
     words: (n: number) => `Bài gốc ${n.toLocaleString('vi-VN')} từ`,
     explain: 'Giải thích',
@@ -929,7 +1085,7 @@ export const STR = {
       `You will have ${minutes} minutes (including 5 extra minutes) to read the full article and answer ${questions} questions. You must answer every question correctly to pass.`,
     readyStart: 'Start',
     readyBack: 'Not yet',
-    openInTest: 'Open the article',
+    openInTest: 'Read the article',
     timeLeft: 'Time left',
     answered: (done: number, total: number) => `${done}/${total} answered`,
     submit: 'Submit answers',
@@ -944,7 +1100,7 @@ export const STR = {
     passedText: (nextLevel: number | null) =>
       nextLevel
         ? `Perfect score. Level ${nextLevel} is now unlocked.`
-        : 'Perfect score. You finished all 10 levels!',
+        : 'Perfect score. You finished all 5 levels this week!',
     failed: 'NOT PASSED',
     failedText: (score: number, total: number) => `${score}/${total} correct. You need ${total}/${total} to pass.`,
     wrongList: (nums: number[]) => `Wrong: question ${nums.join(', ')}`,
@@ -1070,8 +1226,8 @@ export const STR = {
     quizRight: (en: string, vi: string) => `Đúng. "${en}" = ${vi}. Không tệ, tao ghi nhận.`,
     quizWrong: (en: string, vi: string) => `Sai rồi. "${en}" nghĩa là: ${vi}. Học lại đi mày.`,
     forecastMaxed: 'Tao đã tối thượng. Không còn gì để tiến hóa.',
-    evolveReady: (name: string) => `Đủ nguyên liệu! Vào TOEIC → Từ vựng bấm Nâng cấp để tao thành ${name}.`,
-    evolveNeed: (need: number, name: string) => `Còn thiếu ${need} từ test đúng để tao thành ${name}.`,
+    evolveReady: (name: string) => `Đủ hiện kim! Vào tab Nhãn Thần bấm Nâng cấp để tao thành ${name}.`,
+    evolveNeed: (need: number, name: string) => `Còn thiếu ${need} hiện kim để tao thành ${name}.`,
   },
 
   quiz: {

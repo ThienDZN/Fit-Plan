@@ -87,8 +87,8 @@ html {
   border-radius: 22px;
   padding: 20px;
   background:
-    radial-gradient(circle at 82% 0%, rgba(255, 138, 43, 0.4), transparent 46%),
-    linear-gradient(135deg, #1a0b2e 0%, #3b1f7a 55%, #b34d00 135%);
+    radial-gradient(circle at 82% 0%, rgba(255, 138, 43, 0.35), transparent 46%),
+    linear-gradient(135deg, rgba(26, 11, 46, 0.55) 0%, rgba(59, 31, 122, 0.5) 55%, rgba(179, 77, 0, 0.5) 135%);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 0 34px rgba(108, 43, 217, 0.4);
   color: #fff;
@@ -559,11 +559,15 @@ select:focus {
   margin: 10px 0 6px;
 }
 
-/* Bánh lăn dọc: bài tập · thời lượng · cường độ · mức tạ */
+/* Bánh lăn dọc: bài tập · thời lượng · cường độ (bản 4.5 bỏ cột tạ) */
 .wheels {
   display: grid;
   grid-template-columns: 1.6fr 0.85fr 1.05fr 0.9fr;
   gap: 5px;
+}
+
+.wheels.wheels-3 {
+  grid-template-columns: 1.45fr 0.9fr 1.35fr;
 }
 
 .wheels-single {
@@ -2400,14 +2404,14 @@ select:focus {
   height: 44px;
   padding: 0 10px 0 8px;
   border-radius: 12px;
-  border: 1px solid rgba(56, 232, 255, 0.45);
-  background: linear-gradient(160deg, rgba(56, 232, 255, 0.12), rgba(139, 92, 246, 0.18)), rgba(7, 4, 15, 0.7);
+  border: 1px solid rgba(16, 217, 160, 0.5);
+  background: linear-gradient(160deg, rgba(16, 217, 160, 0.14), rgba(11, 122, 143, 0.2)), rgba(7, 4, 15, 0.7);
   color: var(--c-text);
   font-family: var(--font-display);
   font-weight: 800;
   font-size: 14px;
   cursor: pointer;
-  box-shadow: 0 0 14px rgba(56, 232, 255, 0.18);
+  box-shadow: 0 0 14px rgba(16, 217, 160, 0.2);
 }
 
 .crystal-chip:active {
@@ -2416,7 +2420,7 @@ select:focus {
 
 .crystal-icon {
   flex: none;
-  filter: drop-shadow(0 0 4px rgba(158, 246, 255, 0.7));
+  filter: drop-shadow(0 0 4px rgba(16, 217, 160, 0.7));
 }
 
 .tabbar {
@@ -9136,4 +9140,2079 @@ select:focus {
   opacity: 0;
   will-change: transform, opacity;
   filter: drop-shadow(0 0 6px rgba(158, 246, 255, 0.9));
+}
+
+/* ===================== Bản 4.5 ===================== */
+
+/* Tinh thạch đổi sang xanh ngọc: toast thưởng theo màu mới. */
+.reward-toast {
+  background: linear-gradient(120deg, rgba(16, 217, 160, 0.22), rgba(11, 122, 143, 0.35)), #06140f;
+  border-color: rgba(198, 255, 228, 0.6);
+  box-shadow: 0 0 24px rgba(16, 217, 160, 0.35);
+}
+
+.reward-toast strong {
+  color: #8dffd2;
+}
+
+/* Hiện kim: khối vuông vàng trong suốt. */
+.hienkim-icon {
+  flex: none;
+  vertical-align: -2px;
+  filter: drop-shadow(0 0 4px rgba(255, 210, 63, 0.75));
+}
+
+.reward-toast.hk-toast {
+  top: calc(122px + env(safe-area-inset-top));
+  background: linear-gradient(120deg, rgba(255, 210, 63, 0.24), rgba(255, 166, 0, 0.18)), #171003;
+  border-color: rgba(255, 230, 128, 0.7);
+  box-shadow: 0 0 24px rgba(255, 210, 63, 0.4);
+}
+
+.reward-toast.hk-toast strong {
+  color: #ffe066;
+}
+
+/* Hai ví xếp chồng trên header. */
+.wallet-stack {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.wallet-stack .crystal-chip,
+.wallet-stack .hk-chip {
+  height: 21px;
+  min-width: 58px;
+  padding: 0 7px 0 5px;
+  border-radius: 7px;
+  font-size: 12px;
+  justify-content: flex-start;
+}
+
+.hk-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid rgba(255, 210, 63, 0.55);
+  background: linear-gradient(160deg, rgba(255, 210, 63, 0.16), rgba(255, 160, 0, 0.1)), rgba(7, 4, 15, 0.7);
+  color: #ffe9a3;
+  font-family: var(--font-display);
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(255, 210, 63, 0.18);
+}
+
+.hk-chip:active {
+  transform: scale(0.96);
+}
+
+/* Ví hiện kim (Tiền thưởng + tab Nhãn Thần). */
+.hk-wallet {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 210, 63, 0.4);
+  background: linear-gradient(135deg, rgba(255, 210, 63, 0.12), rgba(124, 58, 237, 0.1));
+}
+
+.hk-wallet-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.hk-wallet-main small,
+.hk-wallet-side small {
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.hk-wallet-main strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.1;
+  color: #ffe066;
+}
+
+.hk-wallet-side {
+  margin-left: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 1px;
+}
+
+.hk-wallet-side b {
+  font-family: var(--font-display);
+  font-size: 14px;
+  color: var(--c-text);
+}
+
+.hk-wallet-side b.boost {
+  color: #ffd23f;
+  text-shadow: 0 0 10px rgba(255, 210, 63, 0.6);
+}
+
+/* Nút loa phát âm. */
+.speak-btn {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 10px;
+  border: 1px solid rgba(56, 232, 255, 0.4);
+  background: rgba(56, 232, 255, 0.08);
+  color: var(--c-cyan);
+  cursor: pointer;
+}
+
+.speak-btn.on {
+  background: rgba(56, 232, 255, 0.25);
+  box-shadow: 0 0 12px rgba(56, 232, 255, 0.5);
+}
+
+.speak-btn.fail {
+  border-color: rgba(255, 92, 122, 0.6);
+  color: var(--c-danger);
+}
+
+.speak-btn:active {
+  transform: scale(0.92);
+}
+
+.reading-vocab li {
+  grid-template-columns: 1fr auto auto;
+}
+
+.reading-vocab li .speak-btn {
+  grid-area: 1 / 2 / span 2;
+  align-self: center;
+}
+
+.reading-vocab li .rv-learn {
+  grid-area: 1 / 3 / span 2;
+}
+
+/* Mục Tiền thưởng. */
+.rw-card {
+  margin: 12px 0;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  background: rgba(7, 4, 15, 0.45);
+}
+
+.rw-card.duel {
+  border-color: rgba(255, 210, 63, 0.45);
+  background: linear-gradient(160deg, rgba(255, 210, 63, 0.08), rgba(255, 92, 122, 0.06)), rgba(7, 4, 15, 0.5);
+}
+
+.rw-card p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+
+.rw-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rw-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 17px;
+}
+
+.rw-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  color: var(--c-text-muted);
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  white-space: nowrap;
+}
+
+.rw-chip.gold {
+  color: #ffe9a3;
+  border-color: rgba(255, 210, 63, 0.5);
+}
+
+.rw-count {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+
+.rw-count span {
+  margin-right: auto;
+}
+
+.rw-count .btn {
+  min-width: 42px;
+  height: 34px;
+  padding: 0 8px;
+}
+
+.rw-count .btn.active {
+  border-color: var(--c-cyan);
+  color: var(--c-cyan);
+  box-shadow: var(--glow-cyan);
+}
+
+.rw-status {
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+.rw-sub {
+  font-size: 12px !important;
+}
+
+.rw-warn {
+  color: var(--c-amber);
+  font-size: 12px !important;
+}
+
+.rw-go {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.rw-duel-go {
+  border: 1px solid rgba(255, 210, 63, 0.7);
+  background: linear-gradient(120deg, #ffb703, #ff8a2b);
+  color: #1a0f00;
+  font-weight: 800;
+}
+
+.rw-duel-go:disabled {
+  opacity: 0.45;
+}
+
+/* Màn Khiêu chiến / Thách đấu. */
+.duel-score {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: 13px;
+  color: var(--c-alien);
+}
+
+.duel-screen.duel .reading-top {
+  border-bottom-color: rgba(255, 210, 63, 0.45);
+}
+
+.duel-bar span {
+  background: linear-gradient(90deg, var(--c-cyan), var(--c-alien));
+}
+
+.duel-screen.duel .duel-bar span {
+  background: linear-gradient(90deg, #ffd23f, #ff8a2b);
+}
+
+.drill-prompt.sentence strong {
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.drill-prompt-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.duel-feedback {
+  margin-top: 12px;
+}
+
+.duel-ok {
+  color: var(--c-alien);
+  font-weight: 700;
+}
+
+.duel-bad {
+  color: var(--c-danger);
+  font-weight: 700;
+}
+
+.duel-word {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.duel-word em {
+  color: var(--c-text-muted);
+}
+
+.duel-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  color: #ffe066;
+}
+
+/* Ô chữ kiểu Duolingo. */
+.spell-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 16px 0 18px;
+}
+
+.spell-word {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.spell-slot {
+  width: 30px;
+  height: 38px;
+  border: none;
+  border-bottom: 2px solid rgba(167, 139, 250, 0.7);
+  background: rgba(124, 58, 237, 0.08);
+  border-radius: 6px 6px 2px 2px;
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  text-transform: lowercase;
+}
+
+.spell-slot.filled {
+  background: rgba(56, 232, 255, 0.14);
+  border-bottom-color: var(--c-cyan);
+  animation: spell-pop 0.18s ease;
+}
+
+.spell-slot.right {
+  background: rgba(94, 242, 168, 0.18);
+  border-bottom-color: var(--c-alien);
+  color: var(--c-alien);
+}
+
+.spell-slot.wrong {
+  background: rgba(255, 92, 122, 0.16);
+  border-bottom-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
+@keyframes spell-pop {
+  from {
+    transform: translateY(14px) scale(0.7);
+    opacity: 0.3;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.spell-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+  gap: 8px;
+}
+
+.spell-tile {
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-bottom-width: 3px;
+  background: rgba(24, 15, 46, 0.9);
+  color: var(--c-text);
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.spell-tile:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.spell-tile:disabled {
+  opacity: 0.18;
+}
+
+.spell-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.spell-actions .btn {
+  flex: 1;
+}
+
+/* Đọc bài trong app. */
+.article-reader {
+  position: fixed;
+  inset: 0;
+  z-index: 96;
+  display: flex;
+  flex-direction: column;
+  color: var(--c-text);
+  background: linear-gradient(#120826, #07040f 50%);
+  animation: 0.22s both rankscreen-in;
+}
+
+.ar-web {
+  margin-left: auto;
+  height: 34px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.ar-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 14px 16px calc(110px + env(safe-area-inset-bottom));
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.ar-title {
+  font-family: var(--font-display);
+  font-size: 21px;
+  line-height: 1.3;
+  margin: 4px 0 6px;
+}
+
+.ar-body h3 {
+  font-size: 17px;
+  margin: 18px 0 6px;
+}
+
+.ar-body p {
+  margin: 0 0 12px;
+  overflow-wrap: anywhere;
+}
+
+.ar-li {
+  padding-left: 6px;
+}
+
+.ar-image {
+  width: 100%;
+  border-radius: 12px;
+  margin: 8px 0 14px;
+}
+
+.ar-failed {
+  margin: 20px 0;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 92, 122, 0.4);
+}
+
+.ar-term {
+  display: inline;
+  padding: 0 2px;
+  margin: 0;
+  border: none;
+  border-radius: 4px;
+  background: rgba(255, 210, 63, 0.16);
+  border-bottom: 1px dashed #ffd23f;
+  color: #ffe9a3;
+  font: inherit;
+  cursor: pointer;
+}
+
+.ar-term.on {
+  background: rgba(255, 210, 63, 0.38);
+}
+
+.ar-pop {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(14px + env(safe-area-inset-bottom));
+  z-index: 97;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 210, 63, 0.55);
+  background: #160d2b;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+  max-width: 660px;
+  margin: 0 auto;
+}
+
+.ar-pop div {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 8px;
+}
+
+.ar-pop em,
+.ar-pop i {
+  color: var(--c-text-muted);
+  font-size: 13px;
+}
+
+.ar-pop span {
+  flex-basis: 100%;
+  font-size: 14px;
+}
+
+/* The Hacker News theo tuần. */
+.week-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(124, 58, 237, 0.4);
+  background: rgba(7, 4, 15, 0.45);
+}
+
+.week-strip > span:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.week-strip small {
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.week-mult {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-weight: 800;
+  color: #ffe066;
+}
+
+.week-source {
+  font-size: 12px;
+  margin: 6px 0 0;
+}
+
+.week-refresh {
+  margin-top: 6px;
+  height: 34px;
+  font-size: 13px;
+}
+
+/* Tab Nhãn Thần. */
+.hk-bar span {
+  background: linear-gradient(90deg, #ffd23f, #ff8a2b) !important;
+}
+
+.evo-upgrade span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.skill-card {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 14px;
+  border: 1px dashed rgba(167, 139, 250, 0.45);
+  background: rgba(7, 4, 15, 0.45);
+}
+
+.skill-card.open {
+  border-style: solid;
+  border-color: rgba(255, 210, 63, 0.55);
+  background: linear-gradient(135deg, rgba(255, 210, 63, 0.1), rgba(124, 58, 237, 0.12));
+}
+
+.skill-card p {
+  margin: 2px 0 0;
+  font-size: 12px;
+}
+
+.skill-lv {
+  display: inline-grid;
+  place-items: center;
+  min-width: 36px;
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 8px;
+  background: rgba(124, 58, 237, 0.3);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 800;
+}
+
+.skill-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+
+.skill-list li {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgba(124, 58, 237, 0.18);
+  opacity: 0.55;
+}
+
+.skill-list li.on {
+  opacity: 1;
+}
+
+.skill-list li.on .skill-lv {
+  background: rgba(255, 210, 63, 0.3);
+  color: #ffe9a3;
+}
+
+.skill-list li > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.skill-list small {
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.skill-list em {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--c-text-muted);
+}
+
+.skill-list li.on em {
+  color: var(--c-alien);
+}
+
+.skill-oracle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.skill-used {
+  font-size: 13px;
+}
+
+.skill-word {
+  display: inline-block;
+  margin: 2px 8px 2px 0;
+}
+
+/* Thống kê: tổng quan. */
+.stats-section {
+  margin: 18px 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+}
+
+.ov-kpis {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.ov-kpi {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(124, 58, 237, 0.35);
+  background: rgba(7, 4, 15, 0.5);
+}
+
+.ov-kpi small {
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.ov-kpi strong {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.ov-kpi strong span {
+  font-size: 13px;
+  color: var(--c-text-muted);
+}
+
+.ov-kpi strong.down {
+  color: var(--c-alien);
+}
+
+.ov-kpi strong.up {
+  color: var(--c-danger);
+}
+
+.ov-kpi em {
+  font-style: normal;
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.ov-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 6px;
+  height: 130px;
+  padding-top: 6px;
+}
+
+.ov-bars.dense {
+  gap: 2px;
+}
+
+.ov-bar {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  position: relative;
+  padding-bottom: 16px;
+}
+
+.ov-bar-fill {
+  width: 100%;
+  max-width: 28px;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, var(--c-purple-strong), var(--c-purple));
+  box-shadow: 0 0 10px rgba(124, 58, 237, 0.45);
+}
+
+.ov-bar.rest .ov-bar-fill {
+  background: rgba(167, 156, 201, 0.5);
+  box-shadow: none;
+}
+
+.ov-bar.none .ov-bar-fill {
+  background: rgba(56, 232, 255, 0.45);
+  box-shadow: none;
+}
+
+.ov-bar.fail .ov-bar-fill {
+  outline: 1.5px solid var(--c-danger);
+}
+
+.ov-bar::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 16px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgba(124, 58, 237, 0.25);
+}
+
+.ov-bar.none::before {
+  background: rgba(255, 92, 122, 0.35);
+}
+
+.ov-bar.future::before {
+  background: rgba(124, 58, 237, 0.1);
+}
+
+.ov-bar em {
+  position: absolute;
+  bottom: 0;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.ov-acts,
+.ov-tasks {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ov-acts li {
+  display: grid;
+  grid-template-columns: 110px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.ov-tasks li {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) 1fr 40px;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+
+.ov-tasks b {
+  text-align: right;
+  font-family: var(--font-display);
+}
+
+.ov-act-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ov-act-bar {
+  height: 8px;
+  border-radius: 99px;
+  background: rgba(124, 58, 237, 0.18);
+  overflow: hidden;
+}
+
+.ov-act-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: linear-gradient(90deg, var(--c-cyan), var(--c-purple-strong));
+}
+
+.ov-act-bar span.good {
+  background: linear-gradient(90deg, #2bd98f, var(--c-alien));
+}
+
+.ov-act-bar span.bad {
+  background: linear-gradient(90deg, #ff5c7a, #ff8a2b);
+}
+
+.ov-act-num {
+  font-size: 11px;
+  color: var(--c-text-muted);
+  white-space: nowrap;
+}
+
+.ov-warn {
+  margin: 10px 0 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  font-size: 12px;
+  color: var(--c-amber);
+  background: rgba(255, 194, 71, 0.08);
+  border: 1px solid rgba(255, 194, 71, 0.3);
+}
+
+.ov-learn {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 12px 0 4px;
+}
+
+.ov-learn span {
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 210, 63, 0.3);
+  background: rgba(255, 210, 63, 0.06);
+}
+
+.ov-learn small {
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.ov-learn strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 20px;
+}
+
+/* Công tắc Tự hiện của kỹ năng Dịch câu. */
+.toggle-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 6px;
+  border-radius: 999px;
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  background: rgba(7, 4, 15, 0.6);
+  color: var(--c-text-muted);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.toggle-knob {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(167, 156, 201, 0.5);
+  transition: transform 0.2s, background 0.2s;
+}
+
+.toggle-pill.on {
+  border-color: rgba(255, 210, 63, 0.7);
+  color: #ffe9a3;
+  background: rgba(255, 210, 63, 0.12);
+}
+
+.toggle-pill.on .toggle-knob {
+  background: #ffd23f;
+  box-shadow: 0 0 10px rgba(255, 210, 63, 0.7);
+}
+
+.skill-lock {
+  font-size: 20px;
+  opacity: 0.7;
+}
+
+/* Popup Dịch câu tự hiện. */
+.tp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 105;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgba(4, 2, 10, 0.72);
+  backdrop-filter: blur(3px);
+  animation: 0.22s both rankscreen-in;
+}
+
+.tp-card {
+  width: 100%;
+  max-width: 440px;
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
+  padding: 14px;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 210, 63, 0.5);
+  background: linear-gradient(160deg, #1d1038, #0b0618);
+  box-shadow: 0 0 30px rgba(255, 210, 63, 0.18), 0 12px 40px rgba(0, 0, 0, 0.6);
+  color: var(--c-text);
+}
+
+.tp-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tp-head > div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.tp-head small {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--c-text-muted);
+}
+
+.tp-close {
+  flex: none;
+}
+
+.duel-forgot {
+  color: var(--c-amber);
+  font-size: 13px;
+}
+
+/* Thách đấu — câu Nghe: bấm từ bỏ lên khung. */
+.listen-play {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0 16px;
+}
+
+.listen-btn {
+  width: 76px;
+  height: 76px;
+  border-radius: 20px;
+  border: 1px solid rgba(56, 232, 255, 0.55);
+  border-bottom-width: 4px;
+  background: linear-gradient(160deg, rgba(56, 232, 255, 0.25), rgba(124, 58, 237, 0.3));
+  color: var(--c-cyan);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.listen-btn.slow {
+  width: 60px;
+  height: 60px;
+  align-self: flex-end;
+  font-size: 22px;
+  border-color: rgba(167, 139, 250, 0.5);
+  color: var(--c-text-muted);
+  gap: 0;
+}
+
+.listen-btn.slow small {
+  font-size: 9px;
+}
+
+.listen-btn:active {
+  transform: translateY(2px);
+  border-bottom-width: 2px;
+}
+
+.listen-line {
+  min-height: 92px;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 6px;
+  padding: 10px 2px;
+  border-top: 1px solid rgba(167, 139, 250, 0.35);
+  border-bottom: 1px solid rgba(167, 139, 250, 0.35);
+  background-image: linear-gradient(transparent 45px, rgba(167, 139, 250, 0.2) 46px, transparent 47px);
+}
+
+.listen-line.right {
+  border-color: var(--c-alien);
+}
+
+.listen-line.wrong {
+  border-color: var(--c-danger);
+}
+
+.listen-hint {
+  color: var(--c-text-muted);
+  font-size: 13px;
+  align-self: center;
+}
+
+.listen-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.word-tile {
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(167, 139, 250, 0.55);
+  border-bottom-width: 3px;
+  background: rgba(24, 15, 46, 0.95);
+  color: var(--c-text);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.word-tile.placed {
+  border-color: rgba(56, 232, 255, 0.6);
+  animation: spell-pop 0.18s ease;
+}
+
+.word-tile:disabled:not(.placed) {
+  opacity: 0.18;
+}
+
+.word-tile:active {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
+}
+
+.listen-vi span {
+  flex-basis: 100%;
+  color: var(--c-text-muted);
+  font-size: 14px;
+}
+
+/* ===== Nền: sao băng + đoàn tàu vũ trụ (bản 4.5) ===== */
+.sky-fx {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.shooting-star {
+  position: absolute;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(124, 247, 255, 0), rgba(124, 247, 255, 0.55) 70%, #fff);
+  box-shadow: 0 0 8px rgba(124, 247, 255, 0.8);
+  transform-origin: 100% 50%;
+  opacity: 0;
+  animation-name: shooting-star;
+  animation-timing-function: cubic-bezier(0.3, 0.1, 0.6, 1);
+  animation-fill-mode: forwards;
+}
+
+.shooting-star::after {
+  content: '';
+  position: absolute;
+  right: -2px;
+  top: -2px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 10px 3px rgba(190, 250, 255, 0.9);
+}
+
+@keyframes shooting-star {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--rot)) translateX(0) scaleX(0.3);
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--rot)) translateX(560px) scaleX(1);
+  }
+}
+
+.flyer {
+  position: absolute;
+  left: 0;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+  will-change: transform;
+}
+
+.flyer.ltr {
+  animation-name: fly-ltr;
+}
+
+.flyer.rtl {
+  animation-name: fly-rtl;
+}
+
+/* SVG vẽ hướng sang phải; bay sang trái thì lật. */
+.flyer.rtl .flyer-body {
+  transform: scaleX(-1);
+}
+
+.flyer-body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+.flyer.train {
+  filter: drop-shadow(0 0 4px rgba(139, 123, 216, 0.45));
+}
+
+/* Đoàn tàu bóng đêm: vệt bụi sao trắng tím mờ phía sau. */
+.flyer.train .flyer-trail {
+  height: 1.5px;
+  top: 30%;
+  background: linear-gradient(90deg, rgba(233, 227, 255, 0), rgba(233, 227, 255, 0.35));
+}
+
+.nt-win {
+  animation: nt-win 3.2s ease-in-out infinite alternate;
+}
+
+.nt-tail {
+  animation: sx-blink 1.2s steps(2) infinite;
+}
+
+.nt-beam {
+  animation: tr-flicker 1.4s ease-in-out infinite alternate;
+}
+
+.nt-puff {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: nt-puff 1.8s ease-out infinite;
+}
+
+@keyframes nt-win {
+  to {
+    opacity: 0.7;
+  }
+}
+
+@keyframes nt-puff {
+  0% {
+    opacity: 0.7;
+    transform: translate(0, 0) scale(0.5);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-40px, -14px) scale(1.8);
+  }
+}
+
+.flyer.fighter {
+  filter: drop-shadow(0 0 3px rgba(139, 123, 216, 0.5));
+  animation-timing-function: cubic-bezier(0.4, 0, 0.7, 1);
+}
+
+.flyer.fighter.ltr {
+  animation-name: fly-ltr-climb;
+}
+
+.flyer.fighter.rtl {
+  animation-name: fly-rtl-climb;
+}
+
+.flyer.cruiser {
+  filter: drop-shadow(0 0 3px rgba(139, 123, 216, 0.4)) blur(0.4px);
+}
+
+/* Vệt sau đuôi: tàu nhanh vệt dài, tàu chậm gần như không có. */
+.flyer-trail {
+  position: absolute;
+  top: 48%;
+  height: 2px;
+  border-radius: 2px;
+  width: 40vw;
+  background: linear-gradient(90deg, rgba(56, 232, 255, 0), rgba(56, 232, 255, 0.55));
+  filter: blur(0.6px);
+}
+
+.flyer.ltr .flyer-trail {
+  right: 100%;
+}
+
+.flyer.rtl .flyer-trail {
+  left: 100%;
+  transform: scaleX(-1);
+}
+
+.flyer.cruiser .flyer-trail {
+  display: none;
+}
+
+.flyer.fighter .flyer-trail {
+  width: 55vw;
+}
+
+/* Trạm tàu vòng xuyến neo cạnh sao Hoả: nhỏ, dựng đứng (mũi lên, động cơ xuống),
+   hơi nghiêng cho có chiều sâu; chỉ trôi rất nhẹ. */
+.sky-station {
+  position: absolute;
+  top: calc(60% - 10px);
+  right: 50px;
+  width: 116px;
+  height: 58px;
+  opacity: 0.92;
+  transform: rotate(-84deg);
+  animation: station-drift 16s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes station-drift {
+  to {
+    transform: rotate(-81deg) translate(3px, -3px);
+  }
+}
+
+.rs-spin {
+  /* steps(): vẽ lại ~12 lần/giây thay vì 60 — vòng quay chậm nên mắt không thấy khác. */
+  animation: rs-spin 6s steps(72) infinite;
+}
+
+/* Nan quay: chiều dài nhìn thấy đi theo cos(góc) — từ chĩa lên, co về 0, chĩa xuống, rồi ngược lại. */
+.rs-spoke {
+  transform-box: view-box;
+  transform-origin: 0 110px;
+  animation: rs-spoke 6s steps(72) infinite;
+}
+
+.rs-exhaust {
+  transform-box: fill-box;
+  transform-origin: right center;
+  animation: sx-jet 0.18s linear infinite alternate;
+}
+
+@keyframes rs-spin {
+  to {
+    stroke-dashoffset: -40;
+  }
+}
+
+@keyframes rs-spoke {
+  0% {
+    transform: scaleY(1);
+  }
+  12.5% {
+    transform: scaleY(0.71);
+  }
+  25% {
+    transform: scaleY(0);
+  }
+  37.5% {
+    transform: scaleY(-0.71);
+  }
+  50% {
+    transform: scaleY(-1);
+  }
+  62.5% {
+    transform: scaleY(-0.71);
+  }
+  75% {
+    transform: scaleY(0);
+  }
+  87.5% {
+    transform: scaleY(0.71);
+  }
+  100% {
+    transform: scaleY(1);
+  }
+}
+
+.sx-window {
+  animation: tr-flicker 1.8s ease-in-out infinite alternate;
+}
+
+.sx-light {
+  animation: sx-blink 0.9s steps(2) infinite;
+}
+
+.sx-mag,
+.sx-beam {
+  animation: tr-flicker 0.6s ease-in-out infinite alternate;
+}
+
+.sx-jet {
+  animation: sx-jet 0.12s linear infinite alternate;
+  transform-box: fill-box;
+  transform-origin: right center;
+}
+
+.sx-eng {
+  animation: tr-flicker 0.4s ease-in-out infinite alternate;
+}
+
+@keyframes fly-ltr {
+  from {
+    transform: translate3d(-110%, 0, 0);
+  }
+  to {
+    transform: translate3d(calc(100vw + 45vw), -30px, 0);
+  }
+}
+
+@keyframes fly-rtl {
+  from {
+    transform: translate3d(calc(100vw + 10%), 0, 0);
+  }
+  to {
+    transform: translate3d(calc(-100% - 45vw), -30px, 0);
+  }
+}
+
+@keyframes fly-ltr-climb {
+  from {
+    transform: translate3d(-110%, 60px, 0) rotate(-4deg);
+  }
+  to {
+    transform: translate3d(calc(100vw + 60vw), -120px, 0) rotate(-8deg);
+  }
+}
+
+@keyframes fly-rtl-climb {
+  from {
+    transform: translate3d(calc(100vw + 10%), 60px, 0) rotate(4deg);
+  }
+  to {
+    transform: translate3d(calc(-100% - 60vw), -120px, 0) rotate(8deg);
+  }
+}
+
+@keyframes sx-blink {
+  to {
+    opacity: 0.25;
+  }
+}
+
+@keyframes sx-jet {
+  to {
+    transform: scaleX(1.3);
+  }
+}
+
+@keyframes tr-flicker {
+  to {
+    opacity: 0.6;
+  }
+}
+
+/* ===== Trái Đất (ảnh thật) + thiên thạch va chạm (mỗi lần mở app) ===== */
+.ei-root {
+  position: absolute;
+  inset: 0;
+}
+
+.ei-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ei-earth,
+.ei-shards {
+  position: absolute;
+  left: calc(var(--ex) - var(--ed) / 2);
+  top: calc(var(--ey) - var(--ed) / 2);
+  width: var(--ed);
+  height: var(--ed);
+}
+
+.ei-earth {
+  border-radius: 50%;
+  /* Quầng khí quyển xanh. */
+  opacity: 0.95;
+  box-shadow: 0 0 10px 1px rgba(120, 180, 255, 0.4), 0 0 40px 6px rgba(80, 140, 255, 0.12);
+  animation: ei-appear 2.6s ease-out both, ei-breathe 10s ease-in-out 2.6s infinite alternate;
+}
+
+.ei-earth-img,
+.ei-shard-img {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.ei-earth-img {
+  border-radius: 50%;
+}
+
+/* Bóng tối phía đêm + viền khí quyển. */
+.ei-earth::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgba(0, 0, 0, 0) 52%, rgba(2, 4, 16, 0.7) 100%);
+  box-shadow: inset 1px 1px 2px rgba(190, 225, 255, 0.5);
+}
+
+.ei-earth.cracking {
+  animation: ei-shake 0.12s linear infinite;
+}
+
+.ei-earth.cracking .ei-earth-img {
+  filter: brightness(1.25) saturate(1.2);
+}
+
+/* Vết nứt dung nham sáng lên dọc đường vỡ. */
+.ei-cracks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  clip-path: circle(50%);
+}
+
+.ei-cracks polygon {
+  fill: none;
+  stroke: #ffcf70;
+  stroke-width: 0.9;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 2px #ff6a1a) drop-shadow(0 0 4px #ff3d00);
+  stroke-dasharray: 160;
+  stroke-dashoffset: 160;
+  animation: ei-crack 0.5s ease-out forwards;
+}
+
+/* Mảnh vỡ: cắt từ chính ảnh Trái Đất, mép cháy cam. */
+.ei-shard-wrap {
+  position: absolute;
+  inset: 0;
+  will-change: transform, opacity;
+}
+
+
+
+@keyframes ei-appear {
+  from {
+    opacity: 0;
+    transform: scale(0.85);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ei-breathe {
+  to {
+    transform: scale(1.03);
+  }
+}
+
+@keyframes ei-shake {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-1.5px, 1px);
+  }
+  50% {
+    transform: translate(1.5px, -1px);
+  }
+  75% {
+    transform: translate(-1px, -1.5px);
+  }
+}
+
+@keyframes ei-crack {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+/* Mặt Trăng (ảnh thật) quay quanh Trái Đất; JS đặt vị trí, z-index, độ sáng. */
+.ei-moon-anchor {
+  position: absolute;
+  left: var(--ex);
+  top: var(--ey);
+  width: 0;
+  height: 0;
+}
+
+.ei-earth,
+.ei-shards {
+  z-index: 1;
+}
+
+.ei-moon {
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background-size: 102%;
+  background-position: center;
+  box-shadow: 0 0 8px rgba(220, 225, 240, 0.25);
+  will-change: transform;
+}
+
+/* Bóng phía đêm của Mặt Trăng. */
+.ei-moon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 30%, rgba(0, 0, 0, 0) 50%, rgba(2, 2, 8, 0.7) 100%);
+}
+
+/* Mảnh Trái Đất rực lửa bay tới Mặt Trăng. */
+.ei-proj {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  will-change: transform;
+}
+
+.ei-proj-rock {
+  position: absolute;
+  left: -11px;
+  top: -11px;
+  width: 22px;
+  height: 22px;
+  background-size: 113.6%;
+  background-position: center;
+}
+
+.ei-proj-tail {
+  position: absolute;
+  left: 0;
+  top: -3px;
+  width: 70px;
+  height: 6px;
+  border-radius: 6px;
+  transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255, 220, 150, 0.95), rgba(255, 110, 30, 0.6) 35%, rgba(255, 60, 0, 0));
+  filter: blur(1px);
+}
+
+/* Mặt Trăng nổ. */
+.ei-moon-wreck {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+}
+
+.ei-moon-shard {
+  position: absolute;
+  left: calc(var(--md, 28px) / -2);
+  top: calc(var(--md, 28px) / -2);
+  width: 28px;
+  height: 28px;
+  background-size: 102%;
+  background-position: center;
+  will-change: transform, opacity;
+}
+
+.ei-moon-flash {
+  position: absolute;
+  left: -60px;
+  top: -60px;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 235, 0.95), rgba(255, 190, 110, 0.4) 35%, rgba(255, 150, 60, 0) 70%);
+  animation: ei-flash 0.9s ease-out forwards;
+}
+
+.ei-moon-fire {
+  position: absolute;
+  left: -36px;
+  top: -36px;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 230, 0.95) 0%, rgba(255, 200, 110, 0.8) 18%, rgba(255, 110, 30, 0.5) 40%, rgba(120, 30, 10, 0) 70%);
+  mix-blend-mode: screen;
+  animation: ei-fireball 1.8s ease-out forwards;
+}
+
+.ei-moon-ring {
+  position: absolute;
+  left: -16px;
+  top: -16px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(230, 235, 255, 0.85);
+  box-shadow: 0 0 10px rgba(200, 210, 255, 0.6);
+  animation: ei-ring 1.4s ease-out forwards;
+}
+
+/* Vụ nổ. */
+.ei-blast {
+  position: absolute;
+  left: var(--ex);
+  top: var(--ey);
+  width: 0;
+  height: 0;
+}
+
+.ei-flash {
+  position: fixed;
+  inset: 0;
+  background: radial-gradient(circle at var(--ex) var(--ey), rgba(255, 246, 225, 0.85), rgba(255, 150, 60, 0.25) 22%, rgba(255, 150, 60, 0) 50%);
+  animation: ei-flash 1.2s ease-out forwards;
+}
+
+.ei-fireball {
+  position: absolute;
+  left: -95px;
+  top: -95px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 250, 230, 0.95) 0%, rgba(255, 210, 120, 0.85) 14%, rgba(255, 110, 30, 0.6) 34%, rgba(120, 30, 10, 0.25) 55%, rgba(40, 10, 20, 0) 70%);
+  mix-blend-mode: screen;
+  filter: blur(3px);
+  animation: ei-fireball 2.6s ease-out forwards;
+}
+
+.ei-ring {
+  position: absolute;
+  left: -40px;
+  top: -40px;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 235, 200, 0.85);
+  box-shadow: 0 0 16px rgba(255, 160, 60, 0.7);
+  animation: ei-ring 1.8s ease-out forwards;
+}
+
+.ei-ring.r2 {
+  border-color: rgba(140, 200, 255, 0.7);
+  box-shadow: 0 0 16px rgba(120, 180, 255, 0.6);
+  animation-delay: 0.3s;
+  animation-duration: 2.4s;
+}
+
+/* Bụi sáng còn lại nơi Trái Đất từng ở. */
+.ei-dust {
+  position: absolute;
+  left: calc(var(--ex) - 90px);
+  top: calc(var(--ey) - 70px);
+  width: 180px;
+  height: 140px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 150, 60, 0.18), rgba(120, 170, 255, 0.1) 45%, rgba(124, 58, 237, 0) 70%);
+}
+
+@keyframes ei-flash {
+  0% {
+    opacity: 0;
+  }
+  8% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes ei-fireball {
+  0% {
+    opacity: 0;
+    transform: scale(0.15);
+  }
+  15% {
+    opacity: 1;
+    transform: scale(0.85);
+  }
+  60% {
+    opacity: 0.7;
+    transform: scale(1.3);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.7);
+  }
+}
+
+@keyframes ei-ring {
+  from {
+    opacity: 1;
+    transform: scale(0.3);
+  }
+  to {
+    opacity: 0;
+    transform: scale(6.5);
+  }
+}
+
+/* Lớp không gian: tinh vân, sao nhấp nháy, hành tinh. */
+/* Hiệu năng: không dùng blur (rất nặng khi khối lớn chuyển động) và đứng yên;
+   dải màu radial tự mờ dần nên trông vẫn như tinh vân. */
+.sky-nebula {
+  position: absolute;
+  border-radius: 50%;
+  opacity: 0.4;
+  pointer-events: none;
+}
+
+.sky-nebula.n1 {
+  width: 70vw;
+  height: 70vw;
+  max-width: 520px;
+  max-height: 520px;
+  top: 8%;
+  left: -20%;
+  background: radial-gradient(circle, rgba(124, 58, 237, 0.55), rgba(124, 58, 237, 0.18) 40%, rgba(124, 58, 237, 0) 70%);
+}
+
+.sky-nebula.n2 {
+  width: 60vw;
+  height: 60vw;
+  max-width: 460px;
+  max-height: 460px;
+  top: 48%;
+  right: -18%;
+  background: radial-gradient(circle, rgba(255, 79, 216, 0.4), rgba(255, 79, 216, 0.12) 40%, rgba(255, 79, 216, 0) 70%);
+  animation-duration: 75s;
+  animation-direction: alternate-reverse;
+}
+
+.sky-nebula.n3 {
+  width: 50vw;
+  height: 50vw;
+  max-width: 380px;
+  max-height: 380px;
+  bottom: -10%;
+  left: 15%;
+  background: radial-gradient(circle, rgba(56, 232, 255, 0.32), rgba(56, 232, 255, 0.1) 40%, rgba(56, 232, 255, 0) 70%);
+  animation-duration: 90s;
+}
+
+.sky-twinkle {
+  position: absolute;
+  border-radius: 50%;
+  animation: twinkle 3s ease-in-out infinite alternate;
+}
+
+@keyframes twinkle {
+  from {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.2);
+  }
+}
+
+.sky-planet {
+  position: absolute;
+  top: 60%;
+  right: -26px;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  /* Ảnh: quả cầu chiếm ~86,7% khung, phóng to để bỏ viền đen. */
+  background-size: 115.4%;
+  background-position: center;
+  opacity: 0.9;
+  box-shadow: 0 0 12px 1px rgba(255, 150, 100, 0.25);
+  animation: planet-float 18s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+/* Bóng phía đêm + viền khí quyển mỏng. */
+.sky-planet::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 30%, rgba(0, 0, 0, 0) 48%, rgba(4, 2, 10, 0.75) 100%);
+  box-shadow: inset 1px 1px 3px rgba(255, 200, 170, 0.35);
+}
+
+@keyframes planet-float {
+  to {
+    transform: translate3d(-6px, -10px, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shooting-star,
+  .flyer {
+    display: none;
+  }
+
+  .sky-nebula,
+  .sky-twinkle,
+  .sky-planet,
+  .sky-station,
+  .rs-spin,
+  .rs-spoke,
+  .rs-exhaust {
+    animation: none;
+  }
+
+  .ei-root {
+    display: none;
+  }
+}
+
+/* ===== Bản 4.5: giao diện trong suốt hoàn toàn — chỉ còn khung viền có màu,
+   để thấy rõ sao băng và đoàn tàu ngoài hành tinh phía sau ===== */
+:root {
+  --c-surface: transparent;
+}
+
+.app {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+.card,
+.hud {
+  background: transparent;
+  border: 1px solid rgba(214, 120, 160, 0.65);
+  box-shadow: 0 0 14px rgba(124, 58, 237, 0.18);
+}
+
+.card::before,
+.hud::before {
+  display: none;
+}
+
+.hero {
+  background: transparent;
+}
+
+.tabbar,
+.gear-btn,
+.wallet-stack .crystal-chip,
+.wallet-stack .hk-chip,
+.starbox,
+.ov-kpi,
+.ov-learn span,
+.rw-card,
+.rw-card.duel,
+.hk-wallet,
+.week-strip,
+.skill-card,
+.skill-card.open,
+.reading-vocab li,
+.level-card,
+.session,
+.wheel-track,
+.evo-card,
+.stats-trend,
+.stats-goal,
+.stats-log,
+.task-impact,
+.rank-card-hint,
+.seg-mode,
+.stats-range,
+.bodycheck,
+.streak-chip,
+.stats-toggle {
+  background: transparent !important;
+  box-shadow: none;
+}
+
+.wheel-track::before,
+.wheel-track::after {
+  display: none;
+}
+
+.btn:not(.btn-primary):not(.btn-danger):not(.rw-duel-go),
+.rq-opt,
+.spell-tile,
+.word-tile,
+.lv-node,
+.speak-btn,
+.rv-learn {
+  background: transparent !important;
+}
+
+input,
+select,
+textarea {
+  background: transparent !important;
+}
+
+/* Ô lịch thường trong suốt; ô có trạng thái (tập/nghỉ/thất bại) vẫn giữ màu riêng. */
+.cal-day {
+  background-color: transparent;
+}
+
+/* Màn toàn màn hình cũng trong suốt; giao diện phía sau được ẩn đi để chữ không chồng lên nhau. */
+.dayscreen,
+.rankscreen,
+.reading-screen,
+.drill-screen,
+.article-reader,
+.shop-screen,
+.oracle-screen,
+.bodyscreen,
+.settings-panel,
+.settings-overlay,
+.tp-overlay,
+.reading-top,
+.dayscreen-bg {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.dayscreen,
+.reading-screen,
+.drill-screen,
+.article-reader,
+.shop-screen,
+.oracle-screen,
+.bodyscreen,
+.tp-card {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.tp-card {
+  background: transparent;
+}
+
+body:has(.dayscreen, .rankscreen, .reading-screen, .drill-screen, .article-reader, .shop-screen, .oracle-screen, .bodyscreen, .settings-overlay, .tp-overlay)
+  .app
+  > :not(.dayscreen):not(.settings-overlay) {
+  visibility: hidden;
+}
+
+/* Màn đang mở luôn hiện (kể cả khi nằm trong phần bị ẩn, vd. bảng rank trong thẻ Hero). */
+.dayscreen,
+.rankscreen,
+.settings-overlay,
+.bodycheck-overlay,
+.mviewer,
+.skinpick,
+.reading-confirm,
+.shame-overlay {
+  visibility: visible;
+}
+
+body:has(.reading-screen, .drill-screen, .article-reader) .dayscreen {
+  visibility: hidden;
+}
+
+/* Bài đọc chồng lên bài test: ẩn bài test phía sau. */
+body:has(.article-reader) .reading-screen {
+  visibility: hidden;
+}
+
+/* Sao băng sáng và dài hơn. */
+.shooting-star {
+  height: 2.5px;
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0), rgba(124, 247, 255, 0.7) 70%, #fff);
+  box-shadow: 0 0 10px rgba(124, 247, 255, 0.9), 0 0 20px rgba(167, 139, 250, 0.5);
 }

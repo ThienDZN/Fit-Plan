@@ -1,10 +1,11 @@
-export type Intensity = 0 | 1 | 2; // 0 = Giảm tạ, 1 = Giữ nguyên tạ, 2 = Tăng tạ
+export type Intensity = 0 | 1 | 2; // 0 = Giảm cường độ, 1 = Giữ nguyên, 2 = Tăng cường độ
 
 export interface Session {
   a: number; // chỉ số trong bảng hoạt động
   min: number; // thời lượng phút
   lv: Intensity;
-  weightKg?: number; // tạ của buổi này (tuỳ chọn, dữ liệu cũ không có)
+  /** Tạ của buổi (bản ≤ 4.2). Bản 4.5 bỏ ô nhập tạ; giữ trường để đọc dữ liệu cũ. */
+  weightKg?: number;
 }
 
 export type Oil = 'none' | 'low' | 'high';
@@ -51,6 +52,8 @@ export interface Settings {
   aiModel?: string;
   /** Âm thanh của app (mặc định bật). */
   sound?: boolean;
+  /** Kỹ năng Dịch câu (Nhãn Thần Lv6) tự hiện lên màn hình (mặc định bật). */
+  autoTranslate?: boolean;
 }
 
 /** Một lần mua trong shop. */
@@ -171,6 +174,30 @@ export interface Store {
   mascotStage: number;
   /** Shop tinh thạch không gian. */
   shop: ShopState;
+  /** Hiện kim không gian: tiền nâng cấp Nhãn Thần (bản 4.5). */
+  hienKim: HienKimState;
+}
+
+/**
+ * Hiện kim không gian (bản 4.5): khối vuông vàng trong suốt, dùng để nâng
+ * cấp Nhãn Thần. Kiếm từ quà mỗi ngày, Khiêu chiến, Thách đấu và kỹ năng
+ * Dịch câu; level The Hacker News trong tuần nhân thêm hệ số.
+ */
+export interface HienKimState {
+  /** Số dư hiện tại (không bao giờ âm). */
+  balance: number;
+  /** Ngày đã nhận quà miễn phí gần nhất 'YYYY-MM-DD'. */
+  freeDay: string;
+  /** Số lượt Khiêu chiến đã chơi theo ngày. */
+  plays: Record<string, number>;
+  /** Số lượt Thách đấu theo ngày. */
+  duels: Record<string, number>;
+  /** Tổng hiện kim kiếm được theo ngày (cho thống kê, dự báo). */
+  earned: Record<string, number>;
+  /** Hiện kim từ kỹ năng Dịch câu theo ngày (có trần mỗi ngày). */
+  skill: Record<string, number>;
+  /** Level The Hacker News đã qua theo tuần: thứ Hai -> id bài. Sang tuần mới tự reset. */
+  weekly: Record<string, string[]>;
 }
 
 /** Một từ cần học trong bài đọc. `form` là dạng xuất hiện trong bài nếu khác từ gốc. */

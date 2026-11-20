@@ -4,7 +4,8 @@ import { configureSound, sfx } from './audio/sfx';
 import { SkinContext } from './components/cosmetics';
 import FxLayer, { CrystalIcon } from './components/FxLayer';
 import { emitReward } from './components/fxBus';
-import MusicPanel, { MusicMini } from './components/MusicPanel';
+import HienKimIcon from './components/HienKimIcon';
+import { claimDaily, earnedLastWeek } from './core/hienkim';
 import { crystalBalance } from './core/shop';
 import Hero from './components/Hero';
 import EvolveOverlay from './components/EvolveOverlay';
@@ -18,10 +19,11 @@ import { RANK_PALETTES } from './components/rankPalette';
 import RecapCard from './components/RecapCard';
 import SettingsCard from './components/SettingsCard';
 import StarParallax from './components/StarParallax';
+import SkyFx from './components/SkyFx';
 import SwipeTabs from './components/SwipeTabs';
 import TabBar, { type AppTab } from './components/TabBar';
 import { todayKey, weekdayOf } from './core/dates';
-import { evolution, masteredLastWeek } from './core/mascot';
+import { evolution, TRANSLATE_STAGE } from './core/mascot';
 import { RANKS, rankFor } from './core/rank';
 import { loadReading } from './core/reading';
 import { dayKind, kgForDay, lastWeekRecap, streakOf, totalBurn } from './core/summary';
@@ -38,9 +40,15 @@ const DayScreen = lazy(loadDayScreen);
 const StatsCard = lazy(() => import('./components/StatsCard'));
 const ToeicScreen = lazy(() => import('./components/ToeicScreen'));
 const ShopScreen = lazy(() => import('./components/ShopScreen'));
+const MascotScreen = lazy(() => import('./components/MascotScreen'));
+const TranslatePopup = lazy(() => import('./components/TranslatePopup'));
+
+/** Kỹ năng Dịch câu tự hiện: lần đầu sau 45 giây, rồi mỗi 15 phút. */
+const TRANSLATE_FIRST_MS = 45 * 1000;
+const TRANSLATE_EVERY_MS = 15 * 60 * 1000;
 
 const initialNow = new Date();
-const TABS: readonly AppTab[] = ['gymmer', 'stats', 'toeic', 'music'];
+const TABS: readonly AppTab[] = ['gymmer', 'stats', 'toeic', 'mascot'];
 
 export default function App() {
   const {
@@ -54,7 +62,9 @@ export default function App() {
     deleteWord,
     saveReading,
     markMastered,
+    unmarkMastered,
     evolveMascot,
+    updateHienKim,
     buyItem,
     equipItem,
     spendBodyTicket,
@@ -162,7 +172,31 @@ export default function App() {
   const showRecap = weekday >= 1 && weekday <= 3 && recap.trained + recap.rested > 0;
 
   const masteredCount = Object.keys(store.mastered).length;
-  const evo = useMemo(() => evolution(store.mascotStage, masteredCount), [store.mascotStage, masteredCount]);
+  // Bản 4.5: tiến hóa bằng hiện kim không gian.
+  const hkBalance = store.hienKim.balance;
+  const evo = useMemo(() => evolution(store.mascotStage, hkBalance), [store.mascotStage, hkBalance]);
+
+  // Quà hiện kim mỗi ngày: tự nhận khi mở app (một lần/ngày).
+  useEffect(() => {
+    updateHienKim((h) => claimDaily(h, today));
+  }, [updateHienKim, today]);
+
+  // Số dư hiện kim tăng -> báo "+N hiện kim".
+  const [hkToast, setHkToast] = useState<{ n: number; key: number } | null>(null);
+  const hkRef = useRef<number | null>(null);
+  useEffect(() => {
+    const prev = hkRef.current;
+    hkRef.current = hkBalance;
+    if (prev != null && hkBalance > prev) {
+      sfx('coin');
+      setHkToast({ n: hkBalance - prev, key: Date.now() });
+    }
+  }, [hkBalance]);
+  useEffect(() => {
+    if (!hkToast) return;
+    const t = window.setTimeout(() => setHkToast(null), 2600);
+    return () => window.clearTimeout(t);
+  }, [hkToast]);
   const [levelCount, setLevelCount] = useState(10);
   useEffect(() => {
     loadReading()
@@ -180,7 +214,7 @@ export default function App() {
     words: store.toeicWords,
     passed: Object.values(store.reading).filter((r) => r.passed).length,
     levels: levelCount,
-    lastWeek: masteredLastWeek(store.mastered, openedAt),
+    lastWeek: earnedLastWeek(store.hienKim, today),
     recap,
     kg: kgForDay(store, today),
     goalKg: store.settings.goal,
@@ -188,6 +222,7 @@ export default function App() {
     rankName: rankFor(totalBurn(store)).current.name,
   };
   const [chatOpen, setChatOpen] = useState(false);
+
 
   const [evolvedTo, setEvolvedTo] = useState<number | null>(null);
   const evolve = useCallback(() => {
@@ -203,6 +238,27 @@ export default function App() {
     },
     [equipItem, wornSkin],
   );
+
+  // Kỹ năng Lv6 Dịch câu: Nhãn Thần tự bật câu đố lên màn hình (tắt được ở tab Nhãn Thần).
+  const autoTranslate = evo.index >= TRANSLATE_STAGE && store.settings.autoTranslate !== false;
+  const [translateOpen, setTranslateOpen] = useState(false);
+  const busyRef = useRef(false);
+  const busy = chatOpen || showSettings || showShop || openDay != null || evolvedTo != null || translateOpen;
+  useEffect(() => {
+    busyRef.current = busy;
+  }, [busy]);
+  useEffect(() => {
+    if (!autoTranslate) return;
+    let next = Date.now() + TRANSLATE_FIRST_MS;
+    const id = window.setInterval(() => {
+      if (Date.now() < next || document.hidden) return;
+      // Đang mở hộp thoại / màn khác (bài test, Thách đấu…) thì đợi lần sau.
+      if (busyRef.current || document.querySelector('[aria-modal="true"]')) return;
+      next = Date.now() + TRANSLATE_EVERY_MS;
+      setTranslateOpen(true);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, [autoTranslate]);
 
   const kg = kgForDay(store, selectedDate);
 
@@ -238,8 +294,8 @@ export default function App() {
   return (
     <SkinContext.Provider value={store.shop.equipped.skin}>
       <StarParallax />
+      <SkyFx />
       <FxLayer effects={store.shop.equipped.effects} />
-      <MusicMini />
       {!chatOpen && (
         <MascotFloat
           ctx={mascotCtx}
@@ -259,22 +315,48 @@ export default function App() {
       )}
       {needsProfile(store) && <ProfileSetup onSave={saveProfile} />}
       {evolvedTo != null && <EvolveOverlay stage={evolvedTo} onClose={() => setEvolvedTo(null)} />}
+      {translateOpen && (
+        <Suspense fallback={null}>
+          <TranslatePopup
+            words={store.toeicWords}
+            hk={store.hienKim}
+            today={today}
+            onHk={updateHienKim}
+            onClose={() => setTranslateOpen(false)}
+          />
+        </Suspense>
+      )}
 
       <div className="app" style={rankStyle}>
         <header className="app-header">
           <TabBar tab={tab} onChange={setTab} />
-          <button
-            type="button"
-            className="crystal-chip"
-            onClick={() => {
-              sfx('open');
-              setShowShop(true);
-            }}
-            aria-label={`${STR.shop.open}: ${balance} ${STR.shop.currency}`}
-          >
-            <CrystalIcon size={18} />
-            <span>{Math.max(0, balance).toLocaleString('vi-VN')}</span>
-          </button>
+          {/* Hai ví xếp chồng: tinh thạch (shop) và hiện kim (tab Nhãn Thần). */}
+          <div className="wallet-stack">
+            <button
+              type="button"
+              className="crystal-chip"
+              onClick={() => {
+                sfx('open');
+                setShowShop(true);
+              }}
+              aria-label={`${STR.shop.open}: ${balance} ${STR.shop.currency}`}
+            >
+              <CrystalIcon size={14} />
+              <span>{Math.max(0, balance).toLocaleString('vi-VN')}</span>
+            </button>
+            <button
+              type="button"
+              className="hk-chip"
+              onClick={() => {
+                sfx('open');
+                setTab('mascot');
+              }}
+              aria-label={`${STR.hk.name}: ${hkBalance}`}
+            >
+              <HienKimIcon size={14} />
+              <span>{hkBalance.toLocaleString('vi-VN')}</span>
+            </button>
+          </div>
           <button
             type="button"
             className="gear-btn"
@@ -342,17 +424,33 @@ export default function App() {
                   reading={store.reading}
                   mastered={store.mastered}
                   onMastered={markMastered}
-                  evo={evo}
-                  onEvolve={evolve}
+                  onForget={unmarkMastered}
                   onDelete={deleteWord}
                   onSeed={seedWords}
                   onSaveReading={saveReading}
+                  hk={store.hienKim}
+                  today={today}
+                  onHk={updateHienKim}
+                  aiBaseUrl={store.settings.aiBaseUrl}
+                  aiModel={store.settings.aiModel}
+                />
+              </Suspense>
+            ),
+            mascot: (
+              <Suspense fallback={null}>
+                <MascotScreen
+                  evo={evo}
+                  hk={store.hienKim}
+                  today={today}
+                  mastered={masteredCount}
+                  onEvolve={evolve}
+                  autoTranslate={store.settings.autoTranslate !== false}
+                  onAutoTranslate={(on) => updateSettings({ autoTranslate: on })}
                   ownedSkins={store.shop.owned}
                   onPickSkin={pickSkin}
                 />
               </Suspense>
             ),
-            music: <MusicPanel />,
           }}
         />
 
@@ -419,6 +517,14 @@ export default function App() {
               onClose={() => setShowShop(false)}
             />
           </Suspense>
+        )}
+
+        {hkToast && (
+          <div key={hkToast.key} className="reward-toast hk-toast" role="status">
+            <HienKimIcon size={22} />
+            <strong>+{hkToast.n}</strong>
+            <span>{STR.hk.short}</span>
+          </div>
         )}
 
         {vocabToast && (

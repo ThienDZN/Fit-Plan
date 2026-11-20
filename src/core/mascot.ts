@@ -11,21 +11,25 @@ export type MascotSkill =
 
 export interface MascotStage {
   name: string;
-  /** Số từ đã test đúng cần có để đạt dạng này. */
-  min: number;
+  /** Giá nâng cấp lên dạng này, tính bằng hiện kim không gian (bản 4.5). */
+  cost: number;
   skill: MascotSkill;
 }
 
+/** Bản 4.5: tiến hóa bằng hiện kim không gian thay cho số từ đã test đúng. */
 export const MASCOT_STAGES: MascotStage[] = [
-  { name: 'Nhãn Thần Sơ Khai', min: 0, skill: 'roast' },
-  { name: 'Nhãn Thần Thức Tỉnh', min: 30, skill: 'quiz' },
-  { name: 'Nhãn Thần Cơ Giáp', min: 80, skill: 'stats' },
-  { name: 'Nhãn Thần Dị Tinh', min: 150, skill: 'tips' },
-  { name: 'Nhãn Thần Ngân Hà', min: 250, skill: 'quotes' },
-  { name: 'Tam Nhãn', min: 400, skill: 'forecast' },
-  { name: 'Nhãn Thần Thiên Luân', min: 600, skill: 'report' },
-  { name: 'Nhãn Thần Tối Thượng', min: 900, skill: 'supreme' },
+  { name: 'Nhãn Thần Sơ Khai', cost: 0, skill: 'roast' },
+  { name: 'Nhãn Thần Thức Tỉnh', cost: 60, skill: 'quiz' },
+  { name: 'Nhãn Thần Cơ Giáp', cost: 150, skill: 'stats' },
+  { name: 'Nhãn Thần Dị Tinh', cost: 280, skill: 'tips' },
+  { name: 'Nhãn Thần Ngân Hà', cost: 450, skill: 'quotes' },
+  { name: 'Tam Nhãn', cost: 700, skill: 'forecast' },
+  { name: 'Nhãn Thần Thiên Luân', cost: 1000, skill: 'report' },
+  { name: 'Nhãn Thần Tối Thượng', cost: 1400, skill: 'supreme' },
 ];
+
+/** Dạng (chỉ số) mở kỹ năng Dịch câu: Lv6 = Tam Nhãn. */
+export const TRANSLATE_STAGE = 5;
 
 export interface Evolution {
   index: number;
@@ -33,14 +37,15 @@ export interface Evolution {
   next: MascotStage | null;
   /** 0..1 tiến độ tới dạng kế tiếp. */
   progress: number;
-  /** Số từ còn thiếu để tiến hóa. */
+  /** Số hiện kim còn thiếu để tiến hóa. */
   toNext: number;
   skills: MascotSkill[];
   /** Đủ nguyên liệu nhưng chưa bấm Nâng cấp. */
   canEvolve: boolean;
 }
 
-export function evolution(stage: number, mastered: number): Evolution {
+/** Tình trạng tiến hóa với số dư hiện kim `balance`. */
+export function evolution(stage: number, balance: number): Evolution {
   const index = Math.max(0, Math.min(MASCOT_STAGES.length - 1, Math.floor(stage)));
   const cur = MASCOT_STAGES[index];
   const next = MASCOT_STAGES[index + 1] ?? null;
@@ -48,10 +53,10 @@ export function evolution(stage: number, mastered: number): Evolution {
     index,
     stage: cur,
     next,
-    progress: next ? Math.max(0, Math.min(1, (mastered - cur.min) / (next.min - cur.min))) : 1,
-    toNext: next ? Math.max(0, next.min - mastered) : 0,
+    progress: next ? Math.max(0, Math.min(1, balance / next.cost)) : 1,
+    toNext: next ? Math.max(0, next.cost - balance) : 0,
     skills: MASCOT_STAGES.slice(0, index + 1).map((s) => s.skill),
-    canEvolve: !!next && mastered >= next.min,
+    canEvolve: !!next && balance >= next.cost,
   };
 }
 
@@ -63,7 +68,7 @@ export function masteredLastWeek(mastered: Record<string, number>, now: number):
   return Object.values(mastered).filter((ts) => ts >= from).length;
 }
 
-/** Số ngày dự kiến để gom đủ `need` từ với tốc độ `perWeek` từ/tuần. */
+/** Số ngày dự kiến để gom đủ `need` hiện kim với tốc độ `perWeek` hiện kim/tuần. */
 export function daysToEvolve(need: number, perWeek: number): number | null {
   if (need <= 0 || perWeek <= 0) return null;
   return Math.ceil(need / (perWeek / 7));

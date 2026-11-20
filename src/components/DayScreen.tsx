@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { ACTIVITIES } from '../config';
 import { parseDateKey } from '../core/dates';
 import { sessionKcal } from '../core/formulas';
-import { baseKcalFor, burnForDay, lastWeightFor } from '../core/summary';
+import { baseKcalFor, burnForDay } from '../core/summary';
 import type { Day, Settings, Store } from '../core/types';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
@@ -146,7 +146,6 @@ export default function DayScreen({
         <WorkoutCard
           day={day}
           kg={kg}
-          prevWeight={(activityId) => lastWeightFor(store, dateKey, activityId)}
           onChange={(next) => onChangeDay(() => next)}
         />
 
