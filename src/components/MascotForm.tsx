@@ -1,7 +1,7 @@
-import { useContext, useId } from 'react';
+import { useContext, useId, type CSSProperties } from 'react';
 import { SkinContext } from './cosmetics';
 import { SKIN_PALETTES, type PupilShape } from './skins';
-import { activeFx, ART_SKINS, moreCount, orbitCount } from './levelConfig';
+import { activeFx, ART_SKINS, moreCount, OCEAN_SKIN, orbitCount } from './levelConfig';
 import { SkinArt } from './skinArt';
 import { LevelFx } from './levelFx';
 import {
@@ -135,6 +135,17 @@ interface Props {
  * 1 hào quang + vành, 2 giáp kim loại + ăng-ten, 3 tinh thể xanh,
  * 4 vành thứ hai + vệ tinh, 5 mắt trên vành, 6 vành dọc + gai, 7 vàng tối thượng.
  */
+/** Bong bóng quanh bọt nước: x (% khung), d (cỡ theo khung 200), độ cao nổi k (tỉ lệ khung), nhịp (giây). */
+const OCEAN_BUBBLES = [
+  { x: 36, d: 7, k: 0.5, dur: 7.2, wob: 2.6, off: 0 },
+  { x: 58, d: 10, k: 0.62, dur: 9.4, wob: 3.1, off: 2.4 },
+  { x: 47, d: 5, k: 0.42, dur: 6.1, wob: 2.2, off: 4.1 },
+  { x: 66, d: 8, k: 0.55, dur: 8.3, wob: 2.9, off: 5.6 },
+  { x: 30, d: 11, k: 0.7, dur: 10.6, wob: 3.4, off: 7.2 },
+  { x: 52, d: 6, k: 0.46, dur: 6.8, wob: 2.4, off: 1.3 },
+  { x: 72, d: 9, k: 0.6, dur: 9.0, wob: 3.0, off: 6.4 },
+];
+
 export default function MascotForm({
   stage: rawStage,
   size = 52,
@@ -152,6 +163,46 @@ export default function MascotForm({
   const alien = stage >= 3;
   const supreme = stage >= 7;
   const sk = skinClass ? SKIN_PALETTES[skinClass] : undefined;
+
+  // Nhãn Thần Đại Dương: toàn bộ ngoại hình là art SVG của người dùng, mỗi cấp một file.
+  // Màn lớn dùng SVG động (animation nằm sẵn trong file); icon nhỏ / ảnh tĩnh dùng
+  // ảnh render sẵn để không phải chạy hàng chục animation cùng lúc.
+  if (skinClass === OCEAN_SKIN) {
+    const live = !still && !silhouette && size >= 90;
+    const file = live ? `lv${stage + 1}.svg` : `lv${stage + 1}-poster.webp`;
+    const img = (
+      <img
+        src={`${import.meta.env.BASE_URL}skin-ocean/${file}`}
+        width={size}
+        height={size}
+        alt=""
+        aria-hidden="true"
+        draggable={false}
+        className={`mascot-form ocean-art stage-${stage}${silhouette ? ' silhouette' : ''}${still ? ' still' : ''}${alive ? ' alive' : ''} ${OCEAN_SKIN}`}
+      />
+    );
+    if (!live) return img;
+    // Bong bóng nổi lên quanh bọt nước rồi nở ra, vỡ tan (chỉ khi con Nhãn Thần đang "sống").
+    return (
+      <span className="ocean-wrap" style={{ '--size': `${size}px` } as CSSProperties}>
+        {img}
+        {OCEAN_BUBBLES.map((b, i) => (
+          <span
+            key={i}
+            className="oa-bubble"
+            style={{
+              left: `${b.x}%`,
+              width: `${(b.d * size) / 200}px`,
+              height: `${(b.d * size) / 200}px`,
+              animationDuration: `${b.dur}s, ${b.wob}s`,
+              animationDelay: `${-b.off}s, ${-b.off / 2}s`,
+              '--k': b.k,
+            } as CSSProperties}
+          />
+        ))}
+      </span>
+    );
+  }
   const lidColors = sk?.lid ?? (alien ? ['#84f04a', '#eaffb0', '#22c37a'] : ['#7cf7ff', '#ffffff', '#ff4fd8']);
   const accent = sk?.accent ?? (alien ? '#84f04a' : '#7cf7ff');
   const coreStops = sk?.core ?? [stage >= 4 ? '#ffe6fa' : '#ff9ce6', '#9d4edd', '#12062e'];

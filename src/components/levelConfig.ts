@@ -141,6 +141,16 @@ export const LEVEL_STEPS: Record<string, LevelStep[]> = {
     { label: 'Tia tinh vân xoay.', fx: [{ kind: 'rays', style: 'thin', color: '#a78bfa' }] },
     { label: 'Vành thiên hà tối thượng.', fx: [{ kind: 'halo', color: '#c4b5fd' }, { kind: 'ripple', color: '#818cf8' }] },
   ],
+  // Nhãn Thần Đại Dương: ngoại hình tiến hoá nằm sẵn trong art từng cấp, nên không chồng thêm hiệu ứng.
+  'skin-ocean': [
+    { label: 'Bọt nước kép, cá nhỏ kéo đến.', fx: [] },
+    { label: 'Vành đai đầu tiên.', fx: [] },
+    { label: 'Hai mặt trăng bọt nước hộ vệ.', fx: [] },
+    { label: 'Dòng hải lưu cuộn quanh, đàn cá.', fx: [] },
+    { label: 'Thiên hà thức tỉnh trong lòng cầu.', fx: [] },
+    { label: 'Vỏ cầu kép, cá đuối thần.', fx: [] },
+    { label: 'Hào quang tinh tú, cá voi hộ mệnh.', fx: [] },
+  ],
   'skin-thunder': [
     { label: 'Thêm trống sấm thứ ba trên vòng.', fx: [{ kind: 'more' }] },
     { label: 'Sét nối giữa các trống.', fx: [] },
@@ -172,6 +182,9 @@ export function orbitCount(skin: string | undefined, stage: number): number {
 
 /** Skin được vẽ lại toàn bộ thân (skinArt.tsx), không dùng thân tròn + vạch mặc định. */
 export const ART_SKINS = new Set(['holo', 'robot']);
+
+/** Skin vẽ bằng ảnh SVG riêng theo cấp (public/skin-ocean/lvN.svg), MascotForm không tự vẽ. */
+export const OCEAN_SKIN = 'skin-ocean';
 
 /** Số bước "more" đã mở ở cấp `stage`. */
 export function moreCount(skin: string | undefined, stage: number): number {

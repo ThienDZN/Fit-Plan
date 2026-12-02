@@ -1,3 +1,4 @@
+import { personalTargetsFor, settingsFor } from '../core/targets';
 import { useEffect, useRef } from 'react';
 import { ACTIVITIES } from '../config';
 import { parseDateKey } from '../core/dates';
@@ -153,7 +154,8 @@ export default function DayScreen({
           day={day}
           baseKcal={baseKcal}
           kg={kg}
-          settings={settings}
+          settings={settingsFor(store, dateKey)}
+          personal={personalTargetsFor(store, dateKey)}
           onChange={(next) => onChangeDay(() => next)}
         />
 

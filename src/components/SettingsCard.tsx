@@ -3,11 +3,14 @@ import { APP_VERSION, DEFAULTS } from '../config';
 import { ACTIVITY_FACTORS } from '../core/bodyCheck';
 import type { ActivityLevel, Gender, Settings } from '../core/types';
 import { isNative, requestNotifyPermission } from '../native/device';
+import type { PersonalTargets } from '../core/targets';
 import { STR } from '../strings';
 import AiSettings from './AiSettings';
 
 interface Props {
   settings: Settings;
+  /** Mục tiêu đang tự tính theo chỉ số cơ thể (null = chưa có lần đo hoặc đã tắt). */
+  personal?: PersonalTargets | null;
   currentKg: number;
   onUpdate: (patch: Partial<Settings>) => void;
   onExport: () => void;
@@ -19,6 +22,7 @@ interface Props {
 
 export default function SettingsCard({
   settings,
+  personal,
   currentKg,
   onUpdate,
   onExport,
@@ -36,6 +40,15 @@ export default function SettingsCard({
       return;
     }
     onUpdate({ remind: on });
+  };
+
+  const toggleStudy = async (on: boolean) => {
+    setDeviceMsg(null);
+    if (on && !(await requestNotifyPermission())) {
+      setDeviceMsg(STR.settings.remindDenied);
+      return;
+    }
+    onUpdate({ studyRemind: on });
   };
 
   const backupNow = async () => {
@@ -164,11 +177,23 @@ export default function SettingsCard({
             onChange={(e) => onUpdate({ goal: Number(e.target.value) })}
           />
         </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={settings.autoTargets !== false}
+            onChange={(e) => onUpdate({ autoTargets: e.target.checked })}
+          />
+          <span>
+            <strong>{STR.settings.autoTargets}</strong>
+            <em>{STR.settings.autoTargetsHint}</em>
+          </span>
+        </label>
         <label className="field">
           <span>{STR.settings.sug}</span>
           <input
             type="number"
-            value={settings.sug}
+            value={personal ? personal.sugarMax : settings.sug}
+            disabled={!!personal}
             onChange={(e) => onUpdate({ sug: Number(e.target.value) })}
           />
         </label>
@@ -176,7 +201,8 @@ export default function SettingsCard({
           <span>{STR.settings.protMin}</span>
           <input
             type="number"
-            value={settings.protMin}
+            value={personal ? personal.protMin : settings.protMin}
+            disabled={!!personal}
             onChange={(e) => onUpdate({ protMin: Number(e.target.value) })}
           />
         </label>
@@ -186,7 +212,8 @@ export default function SettingsCard({
             type="number"
             min={0}
             step={500}
-            value={settings.stepGoal ?? DEFAULTS.stepGoal}
+            value={personal ? personal.stepGoal : (settings.stepGoal ?? DEFAULTS.stepGoal)}
+            disabled={!!personal}
             onChange={(e) => onUpdate({ stepGoal: Number(e.target.value) })}
           />
         </label>
@@ -222,6 +249,18 @@ export default function SettingsCard({
           <span>
             <strong>{STR.settings.remind}</strong>
             <em>{native ? STR.settings.remindHint : STR.settings.nativeOnly}</em>
+          </span>
+        </label>
+        <label className="toggle-row">
+          <input
+            type="checkbox"
+            checked={settings.studyRemind !== false}
+            disabled={!native}
+            onChange={(e) => void toggleStudy(e.target.checked)}
+          />
+          <span>
+            <strong>{STR.settings.studyRemind}</strong>
+            <em>{native ? STR.settings.studyRemindHint : STR.settings.nativeOnly}</em>
           </span>
         </label>
         <label className="toggle-row">

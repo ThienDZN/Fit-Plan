@@ -241,7 +241,8 @@ export default function RewardsPanel({
           onWrong={game.mode === 'duel' ? (en) => onForget([en]) : undefined}
           onFinish={({ correct, total }) => {
             if (game.mode === 'practice') {
-              const r = practiceReward(correct, total, mult);
+              // Làm xong lượt nào cũng có phần thưởng cố định, cộng thêm thưởng đúng câu.
+              const r = practiceReward(correct, total, mult) + HK.practiceDone;
               onHk((h) => recordPractice(h, today, r));
               return r;
             }

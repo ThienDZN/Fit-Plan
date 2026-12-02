@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { memo, useEffect, useRef } from 'react';
 
 /** Biên độ dịch tối đa của lớp sao (px). */
 const RANGE = 16;
@@ -12,7 +12,7 @@ const reducedMotion = () =>
  * Lớp sao trôi nhẹ theo độ nghiêng điện thoại (deviceorientation),
  * hoặc theo chuột trên máy tính. Tắt khi người dùng chọn giảm chuyển động.
  */
-export default function StarParallax() {
+function StarParallax() {
   const layer = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -67,3 +67,5 @@ export default function StarParallax() {
     </div>
   );
 }
+
+export default memo(StarParallax);

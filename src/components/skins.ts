@@ -124,4 +124,14 @@ export const SKIN_PALETTES: Record<string, SkinPalette> = {
     deco: 'thunder',
     pupil: 'bolt',
   },
+  /** Nhãn Thần Đại Dương: ngoại hình là art SVG riêng theo cấp (public/skin-ocean), bảng màu chỉ dùng cho hiệu ứng tiến hoá. */
+  'skin-ocean': {
+    core: ['#f0fdff', '#4fd8e0', '#03222b'],
+    lid: ['#9ff3f5', '#ffffff', '#7aa8ff'],
+    ring: ['#d6f6f8', '#4fd8e0', '#a78bfa'],
+    accent: '#4fd8e0',
+    aura: '#4fd8e0',
+    slit: '#021317',
+    body: '#03141a',
+  },
 };

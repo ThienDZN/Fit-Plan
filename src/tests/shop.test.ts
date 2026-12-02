@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { addDays } from '../core/dates';
 import { legacyStreakCrystals, rescuableDay, streakBonus, streakClaimable, streakOf } from '../core/summary';
 import {
   SHOP_ITEMS,
+  STREAK_SKIN,
   buy,
+  eventDaysLeft,
+  eventPhase,
+  grantStreakSkin,
+  streakSkinProgress,
   rescueStreak,
   canBuy,
   crystalBalance,
@@ -10,7 +16,6 @@ import {
   crystalsForDay,
   isEquipped,
   toggleEquip,
-  spendTicket,
 } from '../core/shop';
 import type { Day, Store } from '../core/types';
 import { emptyStore, migrate } from '../storage/storage';
@@ -62,7 +67,8 @@ describe('tinh thạch không gian', () => {
       expect(item.price, item.id).toBeLessThanOrEqual(200);
     }
     expect(SHOP_ITEMS.find((i) => i.id === 'ticket-streak')?.price).toBe(450);
-    expect(SHOP_ITEMS.find((i) => i.id === 'ticket-body')?.price).toBe(120);
+    // Vé cập nhật cơ thể đã bỏ (cập nhật được bất cứ lúc nào).
+    expect(SHOP_ITEMS.find((i) => i.id === 'ticket-body')).toBeUndefined();
   });
 
   it('không đủ tiền / đã có thì không mua được', () => {
@@ -85,15 +91,13 @@ describe('tinh thạch không gian', () => {
     expect(shop.equipped.effects).toEqual(['fx-trail']);
   });
 
-  it('vé cập nhật cơ thể: mỗi tháng mua 1 lần, dùng thì trừ vé', () => {
-    const s = richStore(31);
-    expect(canBuy(s, 'ticket-body', '2026-11-10')).toBeNull();
-    s.shop = buy(s.shop, 'ticket-body', '2026-11-10', 1);
-    expect(s.shop.tickets).toBe(1);
-    expect(canBuy(s, 'ticket-body', '2026-11-28')).toBe('monthly');
-    expect(canBuy(s, 'ticket-body', '2026-12-01')).toBeNull();
-    expect(spendTicket(s.shop)?.tickets).toBe(0);
-    expect(spendTicket({ ...s.shop, tickets: 0 })).toBeNull();
+  it('vé cứu chuỗi: không đủ tinh thạch thì chặn; đã mua trong tháng thì chờ tháng sau; giữ tối đa 1 vé', () => {
+    const s = richStore(31); // < 450 tinh thạch
+    expect(canBuy(s, 'ticket-streak', '2026-11-10')).toBe('funds');
+    s.shop = { ...s.shop, purchases: [...s.shop.purchases, { id: 'ticket-streak', price: 0, date: '2026-11-10', ts: 1 }] };
+    expect(canBuy(s, 'ticket-streak', '2026-11-28')).toBe('monthly');
+    s.shop = { ...s.shop, streakTickets: 1 };
+    expect(canBuy(s, 'ticket-streak', '2026-12-02')).toBe('holding');
   });
 
   it('dữ liệu cũ không có shop thì tạo shop rỗng', () => {
@@ -208,5 +212,81 @@ describe('thưởng chuỗi và vé cứu chuỗi', () => {
     s.days['2026-11-08'] = train();
     s.days['2026-11-09'] = train();
     expect(rescuableDay(s, '2026-11-09')).toBeNull();
+  });
+});
+
+describe('sự kiện nhận skin Nhãn Thần Đại Dương (4/12 12:00 → hết 14/12)', () => {
+  const at = (key: string, h = 15) => {
+    const [y, m, d] = key.split('-').map(Number);
+    return new Date(y, m - 1, d, h, 0, 0);
+  };
+  /** Store có các ngày chốt liên tiếp từ `from` tới `to` (khoá YYYY-MM-DD). */
+  const withDays = (from: string, to: string): Store => {
+    const s = emptyStore();
+    for (let k = from; k <= to; k = addDays(k, 1)) s.days[k] = day();
+    return s;
+  };
+
+  it('mốc giờ: trước 12:00 ngày 4/12 là sắp mở, tới hết ngày 14/12 là đang diễn ra', () => {
+    expect(eventPhase(at('2026-12-03', 23))).toBe('upcoming');
+    expect(eventPhase(at('2026-12-04', 11))).toBe('upcoming');
+    expect(eventPhase(at('2026-12-04', 12))).toBe('live');
+    expect(eventPhase(at('2026-12-14', 23))).toBe('live');
+    expect(eventPhase(at('2026-12-15', 0))).toBe('ended');
+    expect(eventDaysLeft('2026-12-04')).toBe(11);
+    expect(eventDaysLeft('2026-12-14')).toBe(1);
+  });
+
+  it('chưa mở: chưa tính chuỗi dù đang có chuỗi dài; trong sự kiện không mua được', () => {
+    const s = withDays('2026-11-01', '2026-12-03');
+    const p = streakSkinProgress(s, '2026-12-03', at('2026-12-03', 20));
+    expect(p).toMatchObject({ phase: 'upcoming', current: 0, ready: false });
+    expect(canBuy(richStore(25), STREAK_SKIN.id, '2026-12-05', at('2026-12-05'))).toBe('streak');
+    expect(canBuy(richStore(25), STREAK_SKIN.id, '2026-12-03', at('2026-12-03'))).toBe('streak');
+  });
+
+  it('chuỗi chỉ tính từ ngày 4/12, ngày trước đó không cộng dồn', () => {
+    const s = withDays('2026-11-20', '2026-12-08'); // chuỗi dài nhưng sự kiện mới 5 ngày (4–8)
+    const p = streakSkinProgress(s, '2026-12-08', at('2026-12-08'));
+    expect(p.current).toBe(5);
+    expect(p.ready).toBe(false);
+  });
+
+  it('đủ 10 ngày liên tiếp trong sự kiện thì ready', () => {
+    const s = withDays('2026-12-04', '2026-12-13');
+    const p = streakSkinProgress(s, '2026-12-13', at('2026-12-13'));
+    expect(p).toMatchObject({ current: 10, ready: true, phase: 'live' });
+  });
+
+  it('đứt chuỗi trong sự kiện thì mất tiến độ (chuỗi về lại từ đầu)', () => {
+    const s = withDays('2026-12-04', '2026-12-08');
+    s.days['2026-12-10'] = day(); // bỏ 9/12
+    s.days['2026-12-11'] = day();
+    const p = streakSkinProgress(s, '2026-12-11', at('2026-12-11'));
+    expect(p.current).toBe(2);
+    expect(p.ready).toBe(false);
+  });
+
+  it('hết sự kiện mà chưa đủ thì không nhận được, skin quay lại shop với giá thường', () => {
+    const s = withDays('2026-12-04', '2026-12-12'); // 9 ngày
+    const p = streakSkinProgress(s, '2026-12-14', at('2026-12-15', 9));
+    expect(p).toMatchObject({ phase: 'ended', ready: false, daysLeft: 0 });
+    const rich = richStore(25);
+    expect(canBuy(rich, STREAK_SKIN.id, '2026-12-16', at('2026-12-16'))).toBeNull();
+  });
+
+  it('trao skin: sở hữu, tự trang bị, lịch sử giá 0, không trừ tinh thạch, không nhân đôi, giữ khi đứt chuỗi', () => {
+    const s = withDays('2026-12-04', '2026-12-13');
+    const before = crystalBalance(s);
+    s.shop = grantStreakSkin(s.shop, '2026-12-13', 5);
+    expect(s.shop.owned).toContain(STREAK_SKIN.id);
+    expect(isEquipped(s.shop, STREAK_SKIN.id)).toBe(true);
+    expect(s.shop.purchases.at(-1)).toMatchObject({ id: STREAK_SKIN.id, price: 0 });
+    expect(crystalBalance(s)).toBe(before);
+    expect(grantStreakSkin(s.shop, '2026-12-13', 6)).toBe(s.shop);
+    const p = streakSkinProgress(s, '2026-12-20', at('2026-12-20'));
+    expect(p.owned).toBe(true);
+    expect(p.ready).toBe(false);
+    expect(canBuy(s, STREAK_SKIN.id, '2026-12-20', at('2026-12-20'))).toBe('owned');
   });
 });

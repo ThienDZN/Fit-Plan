@@ -2,6 +2,7 @@ import { activityById } from '../config';
 import { addDays, parseDateKey } from './dates';
 import { out, sessionKcal } from './formulas';
 import { baseKcalFor, burnForDay, dayKind, kgForDay, streakOf, type DayKind } from './summary';
+import { settingsFor } from './targets';
 import { checkTasks } from './tasks';
 import type { Store } from './types';
 
@@ -95,7 +96,7 @@ export function overview(store: Store, todayKey: string, range: OverviewRange): 
     if (day?.res != null) {
       reported++;
       if (day.res === 'ok') passed++;
-      for (const t of checkTasks(day, kg, store.settings, baseKcalFor(store, key))) {
+      for (const t of checkTasks(day, kg, settingsFor(store, key), baseKcalFor(store, key))) {
         if (!t.applies) continue;
         const cur = taskDone[t.id] ?? [0, 0];
         taskDone[t.id] = [cur[0] + (t.done ? 1 : 0), cur[1] + 1];

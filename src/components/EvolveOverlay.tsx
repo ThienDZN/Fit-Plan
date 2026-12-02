@@ -5,6 +5,7 @@ import { MASCOT_STAGES } from '../core/mascot';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import { SkinContext } from './cosmetics';
+import { OCEAN_SKIN } from './levelConfig';
 import MascotForm from './MascotForm';
 import { SKIN_PALETTES } from './skins';
 
@@ -21,6 +22,8 @@ interface Fx {
   pieces: CSSProperties[];
   sparks: CSSProperties[];
   dust: CSSProperties[];
+  /** Bong bóng nổi lên toàn màn (chỉ dùng cho skin Đại Dương). */
+  bubbles: CSSProperties[];
 }
 
 function makeFx(): Fx {
@@ -79,7 +82,18 @@ function makeFx(): Fx {
       animationDuration: `${1.6 + Math.random() * 1.4}s`,
     } as CSSProperties;
   });
-  return { streaks, pieces, sparks, dust };
+  const bubbles = Array.from({ length: 18 }, () => {
+    const size = 6 + Math.random() * 18;
+    return {
+      left: `${3 + Math.random() * 94}%`,
+      width: `${size.toFixed(1)}px`,
+      height: `${size.toFixed(1)}px`,
+      animationDuration: `${5 + Math.random() * 5}s`,
+      animationDelay: `${(Math.random() * 5).toFixed(2)}s`,
+      '--drift': `${(Math.random() * 40 - 20).toFixed(0)}px`,
+    } as CSSProperties;
+  });
+  return { streaks, pieces, sparks, dust, bubbles };
 }
 
 /**
@@ -96,6 +110,7 @@ export default function EvolveOverlay({ stage, onClose }: { stage: number; onClo
   const info = MASCOT_STAGES[stage];
   const skin = useContext(SkinContext);
   const sk = skin ? SKIN_PALETTES[skin] : undefined;
+  const ocean = skin === OCEAN_SKIN;
   const [fx] = useState(makeFx);
   const [canClose, setCanClose] = useState(false);
 
@@ -113,18 +128,110 @@ export default function EvolveOverlay({ stage, onClose }: { stage: number; onClo
 
   const style = {
     '--ev-main': sk?.accent ?? '#7cf7ff',
-    '--ev-glow': sk?.aura ?? '#9d4edd',
+    '--ev-glow': sk?.aura ?? '#3fa5b4',
     '--ev-light': sk?.lid[1] ?? '#e8fbff',
     '--ev-charge': `${CHARGE_END}s`,
     '--ev-lock': `${LOCK}s`,
   } as CSSProperties;
 
   return createPortal(
-    <div className="evo2" role="dialog" aria-modal="true" aria-label={STR.evolve.evolved} style={style}>
+    <div className={`evo2${ocean ? ' evo-ocean' : ''}`} role="dialog" aria-modal="true" aria-label={STR.evolve.evolved} style={style}>
       <div className="evo2-rays" aria-hidden="true" />
       <div className="evo2-vignette" aria-hidden="true" />
 
+      {ocean && (
+        <div className="evo-ocean-fx" aria-hidden="true">
+          <div className="evo-sunrays" />
+          <div className="evo-caustics" />
+          {fx.bubbles.map((b, i) => (
+            <span key={i} className="evo-bub" style={b} />
+          ))}
+          <img className="evo-jelly" src={`${import.meta.env.BASE_URL}sua-cong-nghe.svg`} alt="" draggable={false} />
+        </div>
+      )}
+
       <div className="evo2-stage">
+        {ocean ? (
+          /* Khung kính hiện đại: viền chuyển màu xoay, góc HUD, tiêu đề nhỏ, thẻ cấp độ và kỹ năng. */
+          <div className="evo-panel">
+            <i className="evo-corner tl" aria-hidden="true" />
+            <i className="evo-corner tr" aria-hidden="true" />
+            <i className="evo-corner bl" aria-hidden="true" />
+            <i className="evo-corner br" aria-hidden="true" />
+            <div className="evo-head" aria-hidden="true">
+              <span>{STR.evolve.title}</span>
+              <span className="evo-live">● {STR.evolve.ocean}</span>
+            </div>
+          <div className="evo2-center" aria-hidden="true">
+            {/* Pha 1: tụ lực */}
+            <div className="evo2-ring r1" />
+            <div className="evo2-ring r2" />
+            <div className="evo2-ring r3" />
+            <div className="evo2-streaks">
+              {fx.streaks.map((s, i) => (
+                <span key={i} style={s} />
+              ))}
+            </div>
+            <svg className="evo2-arcs" viewBox="-110 -110 220 220">
+              <polyline points="-70,-30 -52,-38 -58,-18 -38,-26 -44,-6" />
+              <polyline points="66,24 50,34 56,14 36,22 42,2" />
+              <polyline points="-20,72 -8,52 -26,56 -12,36" />
+              <polyline points="18,-74 6,-54 24,-58 10,-38" />
+            </svg>
+            <div className="evo2-old">
+              <MascotForm stage={Math.max(0, stage - 1)} size={SIZE} still hollow />
+            </div>
+
+            {/* Pha 2: lắp ráp */}
+            <div className="evo2-assembly">
+              {fx.pieces.map((s, i) => (
+                <div key={i} className="evo2-piece" style={s}>
+                  <MascotForm stage={stage} size={SIZE} still hollow />
+                </div>
+              ))}
+              <div className="evo2-sparks">
+                {fx.sparks.map((s, i) => (
+                  <span key={i} style={s} />
+                ))}
+              </div>
+            </div>
+
+            {/* Pha 3: bùng nổ năng lượng */}
+            <div className="evo2-core" />
+            <div className="evo2-shock s1" />
+            <div className="evo2-shock s2" />
+            <div className="evo2-dust">
+              {fx.dust.map((s, i) => (
+                <span key={i} style={s} />
+              ))}
+            </div>
+            <div className="evo2-new">
+              <MascotForm stage={stage} size={SIZE} hollow />
+            </div>
+          </div>
+            <div className="evo-card">
+              <span className="evo-kicker">{STR.evolve.evolved}</span>
+              <div className="evo-lv">
+                <small>{STR.evolve.lv}</small>
+                <b>{stage + 1}</b>
+              </div>
+              <h2 className="evo-name">{info.name}</h2>
+              <div className="evo-pips" aria-hidden="true">
+                {MASCOT_STAGES.map((_, i) => (
+                  <i key={i} className={i < stage ? 'on' : i === stage ? 'on cur' : ''} />
+                ))}
+              </div>
+              <p className="evo-skill">
+                <b>{STR.evolve.newSkill}</b>
+                {STR.evolve.skills[info.skill]}
+              </p>
+              <button type="button" className="evo-ok" onClick={onClose} disabled={!canClose}>
+                {STR.evolve.ok}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
         <div className="evo2-center" aria-hidden="true">
           {/* Pha 1: tụ lực */}
           <div className="evo2-ring r1" />
@@ -172,7 +279,6 @@ export default function EvolveOverlay({ stage, onClose }: { stage: number; onClo
             <MascotForm stage={stage} size={SIZE} hollow />
           </div>
         </div>
-
         <div className="evo2-text">
           <strong className="evolve-title">{STR.evolve.evolved}</strong>
           <span className="evolve-name">{STR.evolve.becomes(info.name)}</span>
@@ -183,6 +289,8 @@ export default function EvolveOverlay({ stage, onClose }: { stage: number; onClo
             {STR.evolve.ok}
           </button>
         </div>
+          </>
+        )}
       </div>
       <div className="evo2-flash" aria-hidden="true" />
     </div>,

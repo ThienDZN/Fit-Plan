@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { sfx } from '../audio/sfx';
+import { sfx, stoneDrop } from '../audio/sfx';
 import { STR } from '../strings';
 import { onPreview, onReward, recentTap } from './fxBus';
 
@@ -18,20 +18,22 @@ import { onPreview, onReward, recentTap } from './fxBus';
  */
 
 /** Viên tinh thạch không gian (lục giác dài, có mặt cắt). */
+/**
+ * Tinh thạch: tinh thể tím kéo dài có vết nứt hồng phát sáng (file SVG riêng của
+ * người dùng, public/icon-tinh-thach.svg). Dùng như ảnh để id gradient trong file
+ * không đụng id của icon khác trên trang.
+ */
 export function CrystalIcon({ size = 16 }: { size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true" className="crystal-icon">
-      <path d="M12 1.5 19 7.5 12 22.5 5 7.5Z" fill="url(#crystal-g)" />
-      <path d="M5 7.5h14M12 1.5 9.2 7.5 12 22.5 14.8 7.5Z" fill="none" stroke="#eafff4" strokeOpacity="0.6" strokeWidth="0.9" />
-      <defs>
-        {/* Bản 4.5: tinh thạch đổi sang xanh ngọc lục bảo, tách hẳn khỏi hiện kim vàng. */}
-        <linearGradient id="crystal-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#c6ffe4" />
-          <stop offset="0.5" stopColor="#10d9a0" />
-          <stop offset="1" stopColor="#0b7a8f" />
-        </linearGradient>
-      </defs>
-    </svg>
+    <img
+      src={`${import.meta.env.BASE_URL}icon-tinh-thach.svg`}
+      width={size}
+      height={size}
+      alt=""
+      aria-hidden="true"
+      draggable={false}
+      className="crystal-icon"
+    />
   );
 }
 
@@ -143,28 +145,93 @@ function usePlasmaTrail(canvasRef: React.RefObject<HTMLCanvasElement | null>, on
 }
 
 /**
- * Sóng chạm: mỗi lần chạm tạo một vòng sáng lan ra rồi tự xoá.
- * Ghi thẳng DOM + Web Animations (transform/opacity), không vẽ lại React.
+ * Sóng chạm = viên đá rơi xuống nước: tại chỗ chạm có tia sáng va chạm, một tia nước nhỏ vọt
+ * lên rồi rơi, vòng "vương miện" những giọt nước bắn ra theo đường parabol, và 4 vòng sóng
+ * elip (nhìn nghiêng mặt nước) lan dần, mờ dần theo thứ tự. Nét sóng giữ mảnh khi lan rộng
+ * (vector-effect: non-scaling-stroke). Chỉ dùng transform/opacity qua Web Animations.
  */
-function useTapRipple(layerRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function useStoneDrop(layerRef: React.RefObject<HTMLDivElement | null>, on: boolean) {
   useEffect(() => {
     const layer = layerRef.current;
     if (!on || !layer || typeof Element === 'undefined' || !('animate' in Element.prototype) || reduceMotion()) return;
     const onDown = (e: PointerEvent) => {
-      for (let k = 0; k < 2; k++) {
-        const ring = document.createElement('span');
-        ring.style.left = `${Math.round(e.clientX)}px`;
-        ring.style.top = `${Math.round(e.clientY)}px`;
-        layer.appendChild(ring);
-        const a = ring.animate(
+      const x = Math.round(e.clientX);
+      const y = Math.round(e.clientY);
+      const W = 360;
+      const H = 210;
+
+      // --- Sóng: 4 vòng elip, vòng đầu sáng nhất.
+      const svg = document.createElementNS(SVG_NS, 'svg');
+      svg.setAttribute('class', 'sd-rings');
+      svg.setAttribute('width', String(W));
+      svg.setAttribute('height', String(H));
+      svg.setAttribute('viewBox', `${-W / 2} ${-H / 2} ${W} ${H}`);
+      svg.style.left = `${x}px`;
+      svg.style.top = `${y}px`;
+      layer.appendChild(svg);
+      for (let i = 0; i < 4; i++) {
+        const ring = document.createElementNS(SVG_NS, 'ellipse');
+        ring.setAttribute('rx', String(W / 2 - 6));
+        ring.setAttribute('ry', String((H / 2 - 4) * 0.98));
+        ring.setAttribute('class', 'sd-ring');
+        svg.appendChild(ring);
+        ring.animate(
           [
-            { transform: 'translate(-50%, -50%) scale(0.15)', opacity: 0.95 },
-            { transform: 'translate(-50%, -50%) scale(1)', opacity: 0 },
+            { transform: 'scale(0.06)', opacity: 1 - i * 0.08, offset: 0 },
+            { opacity: 0.95 - i * 0.12, offset: 0.5 },
+            { transform: 'scale(1)', opacity: 0, offset: 1 },
           ],
-          { duration: 620 + k * 220, delay: k * 90, easing: 'cubic-bezier(0.2, 0.7, 0.3, 1)', fill: 'both' },
+          { duration: 1100 + i * 100, delay: i * 150, easing: 'cubic-bezier(0.12, 0.6, 0.3, 1)', fill: 'both' },
         );
-        a.onfinish = () => ring.remove();
       }
+      // Tia sáng lúc đá chạm nước.
+      const flash = document.createElementNS(SVG_NS, 'ellipse');
+      flash.setAttribute('rx', '20');
+      flash.setAttribute('ry', '10');
+      flash.setAttribute('class', 'sd-flash');
+      svg.appendChild(flash);
+      flash.animate(
+        [
+          { transform: 'scale(0.4)', opacity: 1 },
+          { transform: 'scale(1.6)', opacity: 0 },
+        ],
+        { duration: 260, easing: 'ease-out', fill: 'both' },
+      );
+      window.setTimeout(() => svg.remove(), 1600);
+
+      // --- Nước bắn: vòng vương miện (parabol) + một tia giữa.
+      const splash = (cls: string, w: number, h: number, vx: number, vy: number, T: number) => {
+        const d = document.createElement('span');
+        d.className = cls;
+        d.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+        layer.appendChild(d);
+        const G = 190; // "trọng lực" px/s²
+        const frames = Array.from({ length: 9 }, (_, k) => {
+          const t = k / 8;
+          const sec = t * T;
+          const px = vx * sec;
+          const py = -(vy * sec - 0.5 * G * sec * sec) * 0.8; // 0.8: nhìn nghiêng nên thấp hơn
+          const fade = t > 0.82 ? Math.max(0, 1 - (t - 0.82) / 0.18) : 1;
+          return {
+            transform: `translate(calc(-50% + ${px.toFixed(1)}px), calc(-50% + ${py.toFixed(1)}px)) scale(${(1 - t * 0.35).toFixed(2)})`,
+            opacity: fade,
+            offset: t,
+          };
+        });
+        const a = d.animate(frames, { duration: T * 1000, easing: 'linear', fill: 'both' });
+        a.onfinish = () => d.remove();
+      };
+      const n = 12;
+      for (let i = 0; i < n; i++) {
+        const ang = (i / n) * Math.PI * 2 + Math.random() * 0.4;
+        const sp = 30 + Math.random() * 30;
+        const size = 3.6 + Math.random() * 3.6;
+        splash('sd-drop', size, size * 1.25, Math.cos(ang) * sp, 52 + Math.random() * 34 + Math.abs(Math.sin(ang)) * 10, 0.62 + Math.random() * 0.22);
+      }
+      splash('sd-jet', 4.5, 17, 0, 130, 0.85);
+      stoneDrop();
     };
     window.addEventListener('pointerdown', onDown, { passive: true });
     return () => {
@@ -284,7 +351,7 @@ export default function FxLayer({ effects }: { effects: string[] }) {
   const rippleRef = useRef<HTMLDivElement>(null);
 
   usePlasmaTrail(canvasRef, trailOn);
-  useTapRipple(rippleRef, rippleOn);
+  useStoneDrop(rippleRef, rippleOn);
 
   useEffect(
     () =>

@@ -1,32 +1,30 @@
+import UiIcon from './UiIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   ACTIVITY_FACTORS,
   BODY_FIELDS,
-  checkedInMonth,
-  daysUntilWindow,
-  inCheckWindow,
-  monthKeyOf,
+  checkDay,
+  latestCheck,
   recommendedKcal,
   smmPct,
-  windowLabel,
   type BodyFieldKey,
 } from '../core/bodyCheck';
-import { parseDateKey } from '../core/dates';
+import { measuredAt, parseBodySheet, type SheetReading } from '../core/bodySheet';
 import { averageWeight, energyPlan, forecastGoal, tdeeInputFrom, weeklyWeights } from '../core/energy';
-import type { ActivityLevel, BodyCheck, Store } from '../core/types';
+import type { ActivityLevel, BodyCheck, SegmentRatings, Store } from '../core/types';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
+import { addDays as addDaysKey } from '../core/dates';
 
 interface Props {
   store: Store;
-  /** Ngày đang xem, dùng để biết tháng nào và đã tới cửa sổ cập nhật chưa. */
+  /** Hôm nay 'YYYY-MM-DD'. */
   todayKey: string;
   /** Cân nặng đang dùng để tính (kg). */
   kg: number;
-  onSave: (monthKey: string, check: BodyCheck) => void;
-  /** Ngoài 3 ngày cuối tháng thì phải dùng vé (mua trong shop) mới cập nhật được. */
-  onSpendTicket?: () => void;
+  /** Lưu theo khoá ngày đo 'YYYY-MM-DD'. */
+  onSave: (dateKey: string, check: BodyCheck) => void;
 }
 
 /** Giá trị rỗng cho một bản ghi mới. */
@@ -57,9 +55,10 @@ function fmtDate(key: string): string {
 /**
  * "Tình trạng cơ thể" dưới ngày ở đầu trang.
  * Bấm vào thẻ mở màn hình chi tiết: chỉ số cơ thể, năng lượng & thâm hụt.
- * Nút cập nhật nằm cuối màn hình, chỉ bấm được trong 3 ngày cuối tháng.
+ * Nút cập nhật nằm cuối màn hình, bấm được BẤT CỨ LÚC NÀO. Trong form có thể chụp/chọn ảnh phiếu đo
+ * để app tự đọc số liệu và ngày giờ đo (OCR chạy trên máy), rồi người dùng kiểm tra và lưu.
  */
-export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTicket }: Props) {
+export default function BodyCheckCard({ store, todayKey, kg, onSave }: Props) {
   const [open, setOpen] = useState(false);
   const [form, setForm] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -75,19 +74,18 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
   const [note, setNote] = useState('');
   const [deficit, setDeficit] = useState(450);
 
-  const d = parseDateKey(todayKey);
-  const monthKey = monthKeyOf(todayKey);
-  const saved = checkedInMonth(store.bodyChecks, todayKey);
-  const inWindow = inCheckWindow(todayKey);
-  const tickets = store.shop?.tickets ?? 0;
-  // Ngoài cửa sổ cập nhật vẫn mở được nếu còn vé cập nhật cơ thể.
-  const canUpdate = inWindow || tickets > 0;
-  const daysLeft = daysUntilWindow(todayKey);
-  const range = windowLabel(d.getFullYear(), d.getMonth());
-
+  const latest = latestCheck(store.bodyChecks);
+  const saved = latest?.check ?? null;
+  const savedDay = latest ? checkDay(latest.key, latest.check) : null;
   const recommended = recommendedKcal(saved);
-  // Nhắc đỏ khi đã tới cửa sổ cập nhật mà tháng này chưa ghi.
-  const needsAttention = inWindow && saved == null;
+  // Nhắc đỏ khi chưa có bản ghi nào, hoặc bản ghi gần nhất đã hơn ~1 tháng.
+  const needsAttention = savedDay == null || savedDay < addDaysKey(todayKey, -31);
+
+  // Ngày giờ đo (mặc định hôm nay), đọc từ phiếu nếu có.
+  const [date, setDate] = useState(todayKey);
+  const [time, setTime] = useState('');
+  const [seg, setSeg] = useState<SegmentRatings | undefined>(undefined);
+  const [scan, setScan] = useState<{ state: 'idle' | 'reading' | 'done' | 'none' | 'error'; pct: number; read?: SheetReading }>({ state: 'idle', pct: 0 });
 
   // Năng lượng & thâm hụt, dùng chung công thức với thẻ ngoài trang chính.
   const input = tdeeInputFrom(store.settings, kg);
@@ -123,11 +121,6 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
   }, [open, form]);
 
   const openForm = () => {
-    if (!canUpdate) {
-      setNoticeOk(false);
-      setNotice(`${STR.bodyCheck.notYet} ${STR.bodyCheck.windowIs} ${range}.`);
-      return;
-    }
     const base = saved ?? EMPTY;
     const next = { ...draft };
     for (const f of BODY_FIELDS) {
@@ -136,8 +129,45 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
     }
     setDraft(next);
     setActivity(base.activity);
-    setNote(base.note);
+    setNote('');
+    setDate(todayKey);
+    setTime('');
+    setSeg(undefined);
+    setScan({ state: 'idle', pct: 0 });
     setForm(true);
+  };
+
+  /** Đọc ảnh phiếu: OCR trên máy → phân tích → điền form (ngày giờ đo cũng lấy từ phiếu). */
+  const readSheet = async (file: File | null | undefined) => {
+    if (!file) return;
+    setScan({ state: 'reading', pct: 0 });
+    try {
+      const { ocrImage } = await import('../native/ocr');
+      const text = await ocrImage(file, {
+        onProgress: (p) => setScan((s) => (s.state === 'reading' ? { ...s, pct: Math.round(p * 100) } : s)),
+        enough: (t) => parseBodySheet(t).found >= 4,
+      });
+      const read = parseBodySheet(text);
+      if (read.found === 0 && !read.date) {
+        setScan({ state: 'none', pct: 100, read });
+        return;
+      }
+      setDraft((prev) => ({
+        kg: read.kg != null ? String(read.kg) : prev.kg,
+        smm: read.smm != null ? String(read.smm) : prev.smm,
+        fatPct: read.fatPct != null ? String(read.fatPct) : prev.fatPct,
+        bmi: read.bmi != null ? String(read.bmi) : prev.bmi,
+        bmr: read.bmr != null ? String(read.bmr) : prev.bmr,
+      }));
+      if (read.date) {
+        setDate(read.date);
+        setTime(read.time ?? '');
+      }
+      setSeg(read.seg);
+      setScan({ state: 'done', pct: 100, read });
+    } catch {
+      setScan({ state: 'error', pct: 0 });
+    }
   };
 
   const num = (raw: string): number => {
@@ -152,8 +182,14 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
       setNotice(STR.bodyCheck.needWeight);
       return;
     }
-    if (!inWindow) onSpendTicket?.();
-    onSave(monthKey, {
+    if (date > todayKey) {
+      setNoticeOk(false);
+      setNotice(STR.bodyCheck.futureDate);
+      return;
+    }
+    // Có giờ trên phiếu thì lấy đúng giờ đó; không thì hôm nay lấy giờ hiện tại, ngày khác lấy giữa trưa.
+    const ts = time ? measuredAt(date, time) : date === todayKey ? Date.now() : measuredAt(date);
+    onSave(date, {
       kg: kgNum,
       smm: num(draft.smm),
       fatPct: num(draft.fatPct),
@@ -161,7 +197,10 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
       bmr: num(draft.bmr),
       activity,
       note: note.trim(),
-      ts: Date.now(),
+      ts,
+      date,
+      ...(time ? { time } : {}),
+      ...(seg ? { seg } : {}),
     });
     setForm(false);
     setNoticeOk(true);
@@ -212,11 +251,7 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
           {saved.note && <p className="bodycheck-note">{saved.note}</p>}
         </>
       ) : (
-        <p className="bodycheck-info muted">
-          {inWindow
-            ? `${STR.bodyCheck.dueNow} ${range}`
-            : `${STR.bodyCheck.notYet} ${daysLeft} ${STR.bodyCheck.daysLeft}`}
-        </p>
+        <p className="bodycheck-info muted">{STR.bodyCheck.dueNow}</p>
       )}
 
       {notice && !open && (
@@ -303,9 +338,10 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
                     </p>
                   )}
                   {saved.note && <p className="bodycheck-note">{saved.note}</p>}
-                  {saved.ts > 0 && (
+                  {savedDay && (
                     <p className="muted bodyscreen-ts">
-                      {STR.bodyCheck.updateAt} {fmtDate(new Date(saved.ts).toISOString().slice(0, 10))}
+                      {STR.bodyCheck.updateAt} {fmtDate(savedDay)}
+                      {saved.time ? ` ${saved.time}` : ''}
                     </p>
                   )}
                 </section>
@@ -442,22 +478,10 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
                   {notice}
                 </p>
               )}
-              <button
-                type="button"
-                className={`btn bodyscreen-cta${canUpdate ? ' ready' : ' locked'}`}
-                onClick={openForm}
-                data-locked={!canUpdate}
-              >
+              <button type="button" className="btn bodyscreen-cta ready" onClick={openForm}>
                 {saved ? STR.bodyCheck.update : STR.bodyCheck.add}
               </button>
-              {!inWindow && tickets > 0 && (
-                <p className="muted bodyscreen-locked">{STR.bodyCheck.ticketUse(tickets)}</p>
-              )}
-              {!canUpdate && (
-                <p className="muted bodyscreen-locked">
-                  {STR.bodyCheck.notYet} {STR.bodyCheck.windowIs} {range}
-                </p>
-              )}
+              <p className="muted bodyscreen-locked">{STR.bodyCheck.anytime}</p>
             </div>
           </div>,
           document.body,
@@ -483,6 +507,66 @@ export default function BodyCheckCard({ store, todayKey, kg, onSave, onSpendTick
                 >
                   ×
                 </button>
+              </div>
+
+              {/* Nhập nhanh từ ảnh phiếu đo: chụp hoặc chọn ảnh, OCR chạy trên máy */}
+              <div className="bc-scan">
+                <div className="bc-group-title">{STR.bodyCheck.scanTitle}</div>
+                <div className="bc-scan-actions">
+                  <label className={`btn btn-ghost btn-sm bc-scan-btn${scan.state === 'reading' ? ' busy' : ''}`} title={STR.bodyCheck.scanCamera} aria-label={STR.bodyCheck.scanCamera}>
+                    <UiIcon name="camera" size={24} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      hidden
+                      disabled={scan.state === 'reading'}
+                      onChange={(e) => {
+                        void readSheet(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                  <label className={`btn btn-ghost btn-sm bc-scan-btn${scan.state === 'reading' ? ' busy' : ''}`} title={STR.bodyCheck.scanPick} aria-label={STR.bodyCheck.scanPick}>
+                    <UiIcon name="image" size={24} />
+                    <input
+                      type="file"
+                      accept="image/*"
+                      hidden
+                      disabled={scan.state === 'reading'}
+                      onChange={(e) => {
+                        void readSheet(e.target.files?.[0]);
+                        e.target.value = '';
+                      }}
+                    />
+                  </label>
+                </div>
+                <p className="muted bc-scan-hint" role="status">
+                  {scan.state === 'reading'
+                    ? STR.bodyCheck.scanReading(scan.pct)
+                    : scan.state === 'done' && scan.read
+                      ? STR.bodyCheck.scanDone(scan.read.found, scan.read.date ? `${fmtDate(scan.read.date)}${scan.read.time ? ` ${scan.read.time}` : ''}` : null)
+                      : scan.state === 'none'
+                        ? STR.bodyCheck.scanNone
+                        : scan.state === 'error'
+                          ? STR.bodyCheck.scanError
+                          : STR.bodyCheck.scanHint}
+                </p>
+              </div>
+
+              <div className="bc-grid bc-when">
+                <label className="bc-field">
+                  <span>{STR.bodyCheck.measuredDate}</span>
+                  <span className="bc-input">
+                    <input type="date" value={date} max={todayKey} onChange={(e) => setDate(e.target.value || todayKey)} />
+                  </span>
+                </label>
+                <label className="bc-field">
+                  <span>{STR.bodyCheck.measuredTime}</span>
+                  <span className="bc-input">
+                    <input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                  </span>
+                </label>
               </div>
 
               <p className="bodycheck-hint">{STR.bodyCheck.formHint}</p>

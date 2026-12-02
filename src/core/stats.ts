@@ -257,7 +257,7 @@ export function bodySeries(checks: Record<string, BodyCheck>, metric: Exclude<Me
             })();
       return {
         key: mKey,
-        label: `T${Number(mKey.slice(5, 7))}`,
+        label: mKey.length >= 10 ? `${Number(mKey.slice(8, 10))}/${Number(mKey.slice(5, 7))}` : `T${Number(mKey.slice(5, 7))}`,
         kg: value,
         delta: prev == null || value <= 0 ? null : Math.round((value - prev) * 10) / 10,
       };

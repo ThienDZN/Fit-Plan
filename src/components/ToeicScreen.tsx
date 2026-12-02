@@ -1,8 +1,9 @@
+import UiIcon from './UiIcon';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
 import { mondayOf } from '../core/dates';
-import { HK, multiplier, passWeekly } from '../core/hienkim';
+import { HK, multiplier, passWeekly, readingDoneReward, recordReadingDone } from '../core/hienkim';
 import { formatClock, loadReading, scoreAnswers, timeLimitSec, wrongNumbers } from '../core/reading';
 import type { HienKimState, ReadingProgress, ReadingTopic, ReadingVocab, VocabWord } from '../core/types';
 import { daysToReset, fallbackWeek, mergeWeek, weekCurrent } from '../core/weekly';
@@ -63,6 +64,7 @@ function ReadingTest({
   lesson,
   mode,
   nextLevel,
+  reward = 0,
   onSave,
   onNext,
   onClose,
@@ -70,6 +72,8 @@ function ReadingTest({
   lesson: ReadingTopic;
   mode: 'test' | 'review';
   nextLevel: number | null;
+  /** Hiện kim nhận được vì làm xong bài (0 = đã hết lượt thưởng hôm nay). */
+  reward?: number;
   onSave: (score: number, total: number) => void;
   onNext: () => void;
   onClose: () => void;
@@ -195,6 +199,11 @@ function ReadingTest({
               {score}/{total}
             </span>
             <p>{STR.reading.passedText(nextLevel)}</p>
+            {reward > 0 && (
+              <p className="reading-reward">
+                <HienKimIcon size={16} /> {STR.reading.doneReward(reward)}
+              </p>
+            )}
           </section>
         )}
         {phase === 'fail' && (
@@ -203,6 +212,11 @@ function ReadingTest({
             <strong>{STR.reading.failed}</strong>
             <span>{STR.reading.failedText(score, total)}</span>
             <p>{STR.reading.wrongList(wrong)}</p>
+            {reward > 0 && (
+              <p className="reading-reward">
+                <HienKimIcon size={16} /> {STR.reading.doneReward(reward)}
+              </p>
+            )}
           </section>
         )}
         {phase === 'review' && <h3 className="reading-review-title">{STR.reading.reviewTitle}</h3>}
@@ -329,6 +343,7 @@ function ReadingHub({
   onSaveWords,
   onToggleWord,
   onPassed,
+  onDone,
 }: {
   progress: Record<string, ReadingProgress>;
   savedWords: Set<string>;
@@ -341,7 +356,10 @@ function ReadingHub({
   /** Bấm "Học": chuyển từ vào sổ từ vựng để ôn (biến khỏi danh sách bài). */
   onToggleWord: (v: ReadingVocab) => void;
   onPassed: (topic: ReadingTopic) => void;
+  /** Làm xong một bài (bất kể điểm): trả về số hiện kim thưởng cố định. */
+  onDone: (topic: ReadingTopic) => number;
 }) {
+  const [doneReward, setDoneReward] = useState(0);
   const week = mondayOf(today);
   const [cache, setCache] = useState<WeekCache | null>(null);
   const [failed, setFailed] = useState(false);
@@ -490,7 +508,7 @@ function ReadingHub({
               onClick={() => select(t.id)}
               aria-label={`Lv ${t.level}${ok ? ` · ${STR.reading.passedTag}` : open ? '' : ` · ${STR.reading.locked}`}`}
             >
-              {ok ? '✓' : open ? t.level : '🔒'}
+              {ok ? '✓' : open ? t.level : <UiIcon name="lock" size={14} />}
             </button>
           );
         })}
@@ -603,7 +621,9 @@ function ReadingHub({
           lesson={selected}
           mode={testMode}
           nextLevel={next?.level ?? null}
+          reward={doneReward}
           onSave={(score, total) => {
+            setDoneReward(onDone(selected));
             onSave(selected.id, score, total);
             if (score === total) onPassed(selected);
           }}
@@ -713,6 +733,11 @@ function ToeicScreen({
             saveWords(topic.vocab);
             onMastered(topic.vocab.map((v) => v.en));
             onHk((h) => passWeekly(h, today, topic.id));
+          }}
+          onDone={() => {
+            const r = readingDoneReward(hk, today);
+            if (r > 0) onHk((h) => recordReadingDone(h, today));
+            return r;
           }}
         />
       ) : (

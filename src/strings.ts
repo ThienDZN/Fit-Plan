@@ -44,6 +44,20 @@ export const STR = {
   },
 
   bodyCheck: {
+    /** Nhập nhanh từ ảnh phiếu đo (OCR chạy trên máy). */
+    scanTitle: 'Nhập nhanh từ ảnh phiếu đo',
+    scanHint: 'Ảnh chỉ được đọc ngay trên máy, không gửi đi đâu. Chụp thẳng, đủ sáng, thấy rõ cả ngày giờ đo.',
+    scanCamera: 'Chụp ảnh phiếu',
+    scanPick: 'Chọn ảnh từ máy',
+    scanReading: (pct: number) => `Đang đọc ảnh… ${pct}%`,
+    scanDone: (n: number, when: string | null) =>
+      `Đã đọc ${n}/5 chỉ số${when ? ` · ngày đo ${when}` : ' · không thấy ngày đo, đang dùng hôm nay'}. Kiểm tra lại rồi bấm Lưu.`,
+    scanNone: 'Chưa đọc được số liệu nào. Thử chụp lại rõ hơn, hoặc nhập tay bên dưới.',
+    scanError: 'Không đọc được ảnh trên máy này. Hãy nhập tay bên dưới.',
+    measuredDate: 'Ngày đo',
+    measuredTime: 'Giờ đo (nếu có)',
+    futureDate: 'Ngày đo không được ở tương lai.',
+    anytime: 'Cập nhật bất cứ lúc nào. Mỗi lần đo được xếp đúng ngày trên biểu đồ thống kê.',
     title: 'Tình trạng cơ thể',
     add: 'Cập nhật',
     update: 'Cập nhật lại',
@@ -139,6 +153,9 @@ export const STR = {
   },
 
   task: {
+    /** Mục tiêu đường/protein/bước chân tính theo chỉ số cơ thể. */
+    personalNote: (sugar: number, prot: number, steps: number, when: string, overfat: boolean) =>
+      `Mục tiêu theo chỉ số cơ thể (đo ${when}): đường ≤ ${sugar} g, protein ≥ ${prot} g, ${steps.toLocaleString('vi-VN')} bước${overfat ? ' · đang thừa mỡ nên siết đường và tăng protein, bước chân' : ''}.`,
     title: 'Nhiệm vụ ngày',
     subtitle: 'Mỗi nhiệm vụ hoàn thành được 1–3 tinh thạch khi xác nhận',
     listTitle: 'Nhiệm vụ hôm nay',
@@ -195,6 +212,13 @@ export const STR = {
     muscle: 'Tỉ lệ cơ',
     smm: 'Khối cơ',
     pick: 'Chọn giai đoạn',
+    /** Chú giải màu các phần cơ thể. */
+    levels: { good: 'Ổn', watch: 'Cần chú ý', warn: 'Nên cải thiện', urgent: 'Giảm mỡ gấp' },
+    parts: { torso: 'Thân (bụng, ngực)', armL: 'Tay trái', armR: 'Tay phải', legL: 'Chân trái', legR: 'Chân phải' },
+    reasons: { fat: 'mỡ cao', muscle: 'thiếu cơ', both: 'mỡ cao, thiếu cơ' },
+    allGood: 'Tất cả các phần đều ổn, giữ nhịp này nhé.',
+    legendTitle: 'Phần cần cải thiện',
+    legendHint: 'Màu theo số đo: xanh = ổn, vàng = chú ý, cam = nên cải thiện, đỏ = giảm mỡ gấp.',
     bmi: 'BMI',
     bmr: 'BMR',
   },
@@ -405,12 +429,16 @@ export const STR = {
     goal: 'Cân nặng mục tiêu (kg)',
     sug: 'Giới hạn đường (g/ngày)',
     protMin: 'Protein tối thiểu (g)',
+    autoTargets: 'Tự tính mục tiêu theo chỉ số cơ thể',
+    autoTargetsHint: 'Đường, protein và bước chân mỗi ngày tính từ lần đo gần nhất (cân nặng, % mỡ, khối cơ, BMR). Tắt để tự nhập số riêng.',
     stepGoal: 'Mục tiêu bước chân / ngày',
     soundHint: 'Tiếng bấm nút, chốt nhiệm vụ, lên rank và giọng Nhãn Thần.',
     alarm: 'Giờ nhắc tập / báo cáo',
     remind: 'Thông báo nhắc tập',
     remindHint: 'Đến giờ trên mà chưa xác nhận buổi tập thì điện thoại báo.',
     remindDenied: 'Chưa được cấp quyền thông báo. Bật lại trong Cài đặt Android.',
+    studyRemind: 'Nhắc ôn TOEIC',
+    studyRemindHint: 'Nhắc 4 lần mỗi ngày (kèm từ cần ôn) và báo khi có bài đọc mới, kể cả khi bạn không mở app.',
     autoBackup: 'Tự sao lưu mỗi tuần',
     autoBackupHint: 'Lưu file JSON vào Documents/FitPlan, giữ 4 bản mới nhất.',
     backupNow: 'Sao lưu ngay',
@@ -510,6 +538,7 @@ export const STR = {
 
   notify: {
     title: 'FitPlan · Nhãn Thần',
+    studyTitle: 'FitPlan · Ôn TOEIC',
   },
 
   /** Lời thoại của Nhãn Thần theo tình trạng trong ngày. */
@@ -681,6 +710,8 @@ export const STR = {
 
   evolve: {
     title: 'Tiến hóa Nhãn Thần',
+    ocean: 'ĐẠI DƯƠNG',
+    lv: 'LV',
     material: (n: number) => `Đã thuộc ${n} từ`,
     cost: (n: number) => `Giá nâng cấp: ${n.toLocaleString('vi-VN')} hiện kim`,
     toNext: (need: number, name: string) => `Còn thiếu ${need.toLocaleString('vi-VN')} hiện kim để tiến hóa thành ${name}`,
@@ -743,9 +774,18 @@ export const STR = {
       owned: 'Mày có món này rồi.',
       monthly: 'Vé này mỗi tháng chỉ mua được 1 lần.',
       holding: 'Mày đang giữ 1 vé cứu chuỗi rồi, dùng hết mới mua tiếp.',
+      streak: 'Skin này đang là phần thưởng sự kiện, chưa mua được. Tích chuỗi kỷ luật 10 ngày liên tiếp trong sự kiện (12:00 ngày 4/12 đến hết 14/12) để nhận miễn phí. Đứt chuỗi là phải tích lại.',
       unknown: 'Món này không tồn tại.',
     },
     bought: (name: string) => `Đã mua: ${name}`,
+    /** Sự kiện nhận skin miễn phí (4/12 12:00 → hết 14/12). */
+    eventTitle: 'Sự kiện: nhận skin miễn phí',
+    eventUpcoming: 'Sự kiện mở lúc 12:00 ngày 4/12. Tích chuỗi kỷ luật 10 ngày liên tiếp (chỉ tính từ khi mở) để nhận skin miễn phí.',
+    eventLive: (cur: number, target: number, left: number) =>
+      `Đang diễn ra, kết thúc hết ngày 14/12 (còn ${left} ngày). Chuỗi trong sự kiện ${Math.min(cur, target)}/${target}. Đứt chuỗi là mất tiến độ, phải tích lại từ đầu.`,
+    eventEnded: 'Sự kiện nhận skin miễn phí đã kết thúc. Skin quay lại shop, mua bằng tinh thạch.',
+    eventSoon: 'Mở 12:00 · 4/12',
+    streakProgress: (cur: number, target: number) => `${Math.min(cur, target)}/${target} ngày`,
     soundToggle: 'Âm thanh app',
     items: {
       'voice-radar': { name: 'Tín hiệu radar', desc: 'Nhãn Thần nói bằng tiếng bíp radar ngắn, gọn.' },
@@ -756,11 +796,13 @@ export const STR = {
       'voice-chime': { name: 'Hộp nhạc', desc: 'Từng chữ là một nốt chuông, nói xong thành cả giai điệu.' },
       'voice-alien': { name: 'Sóng ngoài hành tinh', desc: 'Tiếng rung uốn éo như tín hiệu UFO.' },
       'voice-whale': { name: 'Cá voi vũ trụ', desc: 'Trầm, trượt dài như cá voi hát giữa không gian.' },
+      'voice-wave': { name: 'Sóng đại dương', desc: 'Mỗi chữ là một đợt sóng vỗ nhẹ, xì nước rồi tan trên cát.' },
+      'voice-bubble': { name: 'Bong bóng sâu', desc: 'Từng chữ là một bong bóng nổi lên từ đáy đại dương, “bloop”.' },
       'fx-burst': { name: 'Nổ tinh thạch', desc: 'Mỗi lần nhận thưởng, tinh thạch văng tung toé rồi rơi xuống.' },
       'fx-trail': { name: 'Vệt plasma', desc: 'Dải sáng đổi màu bám theo ngón tay khi vuốt màn hình.' },
       'fx-meteor': { name: 'Mưa sao băng', desc: 'Sao băng đầu sáng thỉnh thoảng bay chéo qua nền app.' },
       'fx-aurora': { name: 'Cực quang', desc: 'Dải sáng xanh – tím uốn lượn chậm ở nền trên cùng.' },
-      'fx-ripple': { name: 'Sóng chạm', desc: 'Mỗi lần chạm, một vòng sóng năng lượng lan ra từ đầu ngón tay.' },
+      'fx-ripple': { name: 'Sóng chạm', desc: 'Mỗi lần chạm như ném viên đá xuống nước: sóng lan thành nhiều vòng, nước bắn tung toé, kèm tiếng “tõm”.' },
       'fx-fireflies': { name: 'Bụi tinh vân', desc: 'Đốm sáng xanh – hồng lơ lửng, trôi chậm lên trên nền app.' },
       'fx-scan': { name: 'Quét radar', desc: 'Thỉnh thoảng một vạch radar sáng quét từ trên xuống cả màn hình.' },
       'skin-ember': { name: 'Hỏa Nhãn', desc: 'Lõi dung nham, nhật hoa cháy âm ỉ, vết nứt dung nham và tàn lửa bay lên.' },
@@ -776,6 +818,10 @@ export const STR = {
       'skin-galaxy': {
         name: 'Thiên Hà Nhãn',
         desc: 'Thân là thiên hà xoắn ốc; các hành tinh quay quanh như Mặt Trời, lên cấp thêm tới 6 hành tinh.',
+      },
+      'skin-ocean': {
+        name: 'Nhãn Thần Đại Dương',
+        desc: 'Con mắt trong bọt nước vũ trụ: lên cấp có đàn cá, sứa, vành đai, hai mặt trăng, thiên hà, cá đuối thần và cá voi hộ mệnh. Mỗi cấp một ngoại hình riêng.',
       },
       'skin-thunder': { name: 'Thần Sét Nhãn', desc: 'Thần sấm: vòng trống tam tomoe sau lưng, tia điện quanh viền; lên cấp có gậy vàng và cột sét.' },
       'ticket-body': {
@@ -879,6 +925,12 @@ export const STR = {
     maxed: 'Đã qua mọi mốc',
     milestone: (n: number) => `Mốc ${n} ngày liên tiếp!`,
     milestoneHint: 'Huy hiệu kỷ luật mới đã mở khoá.',
+    /** Dòng trong ô Chuỗi: tiến độ sự kiện nhận skin mới nhất. */
+    skinHint: (cur: number, target: number) =>
+      `Sự kiện skin Đại Dương: chuỗi ${Math.min(cur, target)}/${target} ngày. Đứt chuỗi là mất.`,
+    skinSoon: 'Sự kiện nhận skin Đại Dương mở lúc 12:00 ngày 4/12: tích chuỗi 10 ngày.',
+    skinOwned: 'Đã nhận skin Nhãn Thần Đại Dương',
+    skinUnlocked: 'Hoàn thành sự kiện! Chuỗi 10 ngày, mày vừa nhận skin Nhãn Thần Đại Dương và đã được trang bị.',
   },
 
   recap: {
@@ -1038,9 +1090,18 @@ export const STR = {
     close: 'Đóng bài',
     vocabHint: 'Chạm vào từ được tô sáng để xem nghĩa.',
     words: (n: number) => `${n.toLocaleString('vi-VN')} từ`,
+    keyPoints: 'Ý chính',
+    fullText: 'Đọc toàn bài',
+    showKeyPoints: 'Xem ý chính',
+    /** Bài dài: tóm tắt còn bao nhiêu từ, tiết kiệm bao nhiêu phút. */
+    shortened: (short: number, full: number, minSaved: number) =>
+      `Rút gọn từ ${full.toLocaleString('vi-VN')} còn ${short.toLocaleString('vi-VN')} từ · đỡ ~${minSaved} phút đọc`,
+    keyHint: 'Bài rất dài nên app lọc ra những câu quan trọng nhất. Đọc xong ý chính, bấm “Đọc toàn bài” nếu muốn xem đầy đủ.',
   },
 
   reading: {
+    /** Thưởng cố định khi làm xong một bài, bất kể điểm. */
+    doneReward: (n: number) => `+${n} hiện kim vì đã làm xong bài`,
     tabVocab: 'Tiền thưởng',
     tabReading: 'The Hacker News',
     title: 'The Hacker News',

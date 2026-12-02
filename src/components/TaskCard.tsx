@@ -3,6 +3,7 @@ import { sfx } from '../audio/sfx';
 import { plan, stepGoalOf, stepsKcal } from '../core/formulas';
 import { evaluate } from '../core/report';
 import { checkTasks, taskCrystals } from '../core/tasks';
+import type { PersonalTargets } from '../core/targets';
 import type { Day, Oil, Settings } from '../core/types';
 import { STR } from '../strings';
 import { CrystalIcon } from './FxLayer';
@@ -13,6 +14,8 @@ interface Props {
   settings: Settings;
   /** Calo nền: calo khuyến nghị từ "Tình trạng cơ thể", không có thì lấy settings.base. */
   baseKcal?: number;
+  /** Mục tiêu tính theo chỉ số cơ thể (null = dùng số trong Cài đặt). */
+  personal?: PersonalTargets | null;
   onChange: (day: Day) => void;
 }
 
@@ -52,7 +55,7 @@ function NumField({
   );
 }
 
-export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Props) {
+export default function TaskCard({ day, kg, settings, baseKcal, personal, onChange }: Props) {
   const [error, setError] = useState<string | null>(null);
   // Chế độ sửa: mở khi bấm "Sửa đổi" sau khi đã xác nhận.
   const [editing, setEditing] = useState(false);
@@ -111,6 +114,17 @@ export default function TaskCard({ day, kg, settings, baseKcal, onChange }: Prop
         <div>
           <h2 className="card-title">{STR.task.title}</h2>
           <p className="task-sub">{STR.task.subtitle}</p>
+          {personal && (
+            <p className="task-personal">
+              {STR.task.personalNote(
+                personal.sugarMax,
+                personal.protMin,
+                personal.stepGoal,
+                `${Number(personal.basis.date.slice(8, 10))}/${Number(personal.basis.date.slice(5, 7))}`,
+                personal.basis.overfat,
+              )}
+            </p>
+          )}
         </div>
         {reported && (
           <span className={`task-badge ${evaluation?.ok ? 'ok' : 'fail'}`}>

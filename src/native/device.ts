@@ -3,6 +3,7 @@ import { Capacitor } from '@capacitor/core';
 import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { addDays } from '../core/dates';
+import { GENERIC_SLOTS, STUDY_ID_BASE, STUDY_SLOTS, WEEKLY_ARTICLE_LINE, isStudyId, planStudyNotes } from '../core/studyReminder';
 import { dayKind } from '../core/summary';
 import type { Store } from '../core/types';
 import { STR } from '../strings';
@@ -48,6 +49,53 @@ export async function scheduleReminders(store: Store, todayKey: string, now = ne
   if (list.length) await LocalNotifications.schedule({ notifications: list });
 }
 
+/**
+ * Lên lịch nhắc ôn TOEIC (xem core/studyReminder.ts): 2 nhắc lặp hằng ngày + nhắc bài đọc mới thứ Hai
+ * (hệ điều hành tự bắn, không cần mở app) + 2 nhắc/ngày nêu từ cụ thể cho 7 ngày tới.
+ * Gọi lại khi sổ từ vựng/trạng thái thuộc đổi để nội dung luôn mới.
+ */
+export async function scheduleStudyReminders(store: Store, todayKey: string, now = new Date()): Promise<void> {
+  if (!isNative()) return;
+  const pending = (await LocalNotifications.getPending()).notifications.filter((n) => isStudyId(n.id));
+  if (pending.length) await LocalNotifications.cancel({ notifications: pending.map((n) => ({ id: n.id })) });
+  if (store.settings.studyRemind === false) return;
+  // Lần đầu: hỏi quyền thông báo (Android 13+). Từ chối thì thôi, không hỏi lại mỗi lần mở app.
+  const perm = await LocalNotifications.checkPermissions();
+  if (perm.display === 'prompt' || perm.display === 'prompt-with-rationale') {
+    if ((await LocalNotifications.requestPermissions()).display !== 'granted') return;
+  } else if (perm.display !== 'granted') {
+    return;
+  }
+
+  const title = STR.notify.studyTitle;
+  const list: LocalNotificationSchema[] = GENERIC_SLOTS.map((g, i) => ({
+    id: STUDY_ID_BASE + 1 + i,
+    title,
+    body: g.body,
+    schedule: { on: { hour: g.hour, minute: g.minute }, repeats: true, allowWhileIdle: true },
+  }));
+  // Thứ Hai (Capacitor: 1 = Chủ nhật) 9:00 báo có bài The Hacker News mới.
+  list.push({
+    id: STUDY_ID_BASE + 10,
+    title,
+    body: WEEKLY_ARTICLE_LINE,
+    schedule: { on: { weekday: 2, hour: 9, minute: 0 }, repeats: true, allowWhileIdle: true },
+  });
+  const [y, m, d] = todayKey.split('-').map(Number);
+  for (const n of planStudyNotes(store, 7)) {
+    const slot = STUDY_SLOTS[n.slot];
+    const at = new Date(y, m - 1, d + n.dayOffset, slot.hour, slot.minute);
+    if (at <= now) continue;
+    list.push({
+      id: STUDY_ID_BASE + 1000 + n.dayOffset * 10 + n.slot,
+      title,
+      body: n.body,
+      schedule: { at, allowWhileIdle: true },
+    });
+  }
+  await LocalNotifications.schedule({ notifications: list });
+}
+
 /** Xin quyền thông báo (Android 13+). Trả true nếu được phép. */
 export async function requestNotifyPermission(): Promise<boolean> {
   if (!isNative()) return false;
@@ -88,7 +136,7 @@ export function backupDue(store: Store, todayKey: string): boolean {
 /** Mở link ngoài: trên app dùng trình duyệt trong app, trên web mở tab mới. */
 export async function openExternal(url: string): Promise<void> {
   if (isNative()) {
-    await Browser.open({ url, toolbarColor: '#0f0725', presentationStyle: 'popover' });
+    await Browser.open({ url, toolbarColor: '#041218', presentationStyle: 'popover' });
   } else {
     window.open(url, '_blank', 'noopener,noreferrer');
   }

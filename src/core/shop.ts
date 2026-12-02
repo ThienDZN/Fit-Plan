@@ -1,5 +1,7 @@
 import { stepGoalOf } from './formulas';
-import { baseKcalFor, kgForDay, legacyStreakCrystals, streakBonus, streakOf } from './summary';
+import { addDays } from './dates';
+import { baseKcalFor, kgForDay, legacyStreakCrystals, streakBonus, streakDay, streakOf } from './summary';
+import { settingsFor } from './targets';
 import { taskCrystals } from './tasks';
 import type { Day, Settings, ShopState, Store } from './types';
 
@@ -35,7 +37,7 @@ export function legacyEarned(store: Store, before: string): number {
 
 /** Tinh thạch nhiệm vụ của một ngày theo luật mới. */
 export function crystalsForDay(store: Store, dateKey: string, day: Day): number {
-  return taskCrystals(day, kgForDay(store, dateKey), store.settings, baseKcalFor(store, dateKey));
+  return taskCrystals(day, kgForDay(store, dateKey), settingsFor(store, dateKey), baseKcalFor(store, dateKey));
 }
 
 export function crystalsEarned(store: Store): number {
@@ -84,6 +86,8 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'voice-chime', kind: 'voice', price: 120 },
   { id: 'voice-alien', kind: 'voice', price: 140 },
   { id: 'voice-whale', kind: 'voice', price: 160 },
+  { id: 'voice-wave', kind: 'voice', price: 120 },
+  { id: 'voice-bubble', kind: 'voice', price: 110 },
   { id: 'fx-burst', kind: 'effect', price: 120 },
   { id: 'fx-trail', kind: 'effect', price: 140 },
   { id: 'fx-meteor', kind: 'effect', price: 150 },
@@ -100,7 +104,7 @@ export const SHOP_ITEMS: ShopItem[] = [
   { id: 'skin-robot', kind: 'skin', price: 180 },
   { id: 'skin-galaxy', kind: 'skin', price: 200 },
   { id: 'skin-thunder', kind: 'skin', price: 200 },
-  { id: 'ticket-body', kind: 'ticket', price: 120 },
+  { id: 'skin-ocean', kind: 'skin', price: 200 },
   { id: 'ticket-streak', kind: 'ticket', price: 450 },
 ];
 
@@ -120,7 +124,7 @@ export function emptyShop(): ShopState {
 }
 
 /** Đã mua vé `id` trong tháng của `dateKey` chưa (mỗi loại vé mỗi tháng mua 1 lần). */
-export function ticketBoughtThisMonth(shop: ShopState, dateKey: string, id = 'ticket-body'): boolean {
+export function ticketBoughtThisMonth(shop: ShopState, dateKey: string, id = 'ticket-streak'): boolean {
   const month = dateKey.slice(0, 7);
   return shop.purchases.some((p) => p.id === id && p.date.slice(0, 7) === month);
 }
@@ -128,13 +132,113 @@ export function ticketBoughtThisMonth(shop: ShopState, dateKey: string, id = 'ti
 /** Vé cứu chuỗi giữ tối đa bao nhiêu vé chưa dùng. */
 export const MAX_STREAK_TICKETS = 1;
 
-export type BuyBlock = 'owned' | 'funds' | 'monthly' | 'holding' | 'unknown';
+/**
+ * SỰ KIỆN nhận skin mới nhất (Nhãn Thần Đại Dương) miễn phí.
+ *
+ * - Mở lúc 12:00 ngày 4/12/2026, kết thúc hết ngày 14/12/2026 (người dùng còn trọn ngày 14).
+ * - Cần chuỗi kỷ luật 10 ngày liên tiếp TÍNH TRONG THỜI GIAN SỰ KIỆN (ngày trước 4/12 không tính).
+ *   Đủ 10 ngày thì tự nhận ngay. Đứt chuỗi thì mất tiến độ và phải tích lại; hết sự kiện mà chưa
+ *   đủ thì không nhận được miễn phí nữa.
+ * - Trong lúc chờ và trong sự kiện skin không mua bằng tinh thạch; sau sự kiện skin quay lại
+ *   shop với giá thường. Đã nhận rồi thì giữ vĩnh viễn.
+ * Mốc giờ tính theo giờ máy người dùng.
+ */
+export const STREAK_SKIN = { id: 'skin-ocean', days: 10 } as const;
+
+/** Khoá ngày bắt đầu/kết thúc sự kiện (đầu và cuối đều tính). */
+export const EVENT_START_KEY = '2026-12-04';
+export const EVENT_END_KEY = '2026-12-14';
+/** Giờ mở sự kiện ở ngày bắt đầu. */
+export const EVENT_OPEN_HOUR = 12;
+
+export type EventPhase = 'upcoming' | 'live' | 'ended';
+
+const keyToDate = (key: string, h = 0, m = 0, sec = 0, ms = 0): Date => {
+  const [y, mo, d] = key.split('-').map(Number);
+  return new Date(y, mo - 1, d, h, m, sec, ms);
+};
+
+/** Mở lúc 12:00 ngày bắt đầu; hết lúc 23:59:59 ngày kết thúc. */
+export function eventPhase(now: Date = new Date()): EventPhase {
+  if (now < keyToDate(EVENT_START_KEY, EVENT_OPEN_HOUR)) return 'upcoming';
+  if (now > keyToDate(EVENT_END_KEY, 23, 59, 59, 999)) return 'ended';
+  return 'live';
+}
+
+/** Số ngày còn lại tính cả hôm nay (0 nếu sự kiện đã hết). */
+export function eventDaysLeft(todayKey: string): number {
+  const end = keyToDate(EVENT_END_KEY).getTime();
+  const today = keyToDate(todayKey).getTime();
+  return Math.max(0, Math.round((end - today) / 86400000) + 1);
+}
+
+export interface StreakSkinProgress {
+  phase: EventPhase;
+  /** Chuỗi liên tiếp tính trong sự kiện. */
+  current: number;
+  target: number;
+  owned: boolean;
+  /** Đang trong sự kiện, đủ chuỗi mà chưa nhận (sẽ được trao tự động). */
+  ready: boolean;
+  /** Số ngày còn lại của sự kiện (tính cả hôm nay). */
+  daysLeft: number;
+}
+
+/** Số ngày chốt liên tiếp (tính tới hôm nay, hoặc hôm qua nếu hôm nay chưa chốt), không lùi quá `floorKey`. */
+function streakSince(store: Store, todayKey: string, floorKey: string): number {
+  const saved = new Set(store.shop?.streakSaves ?? []);
+  let cursor = streakDay(store.days[todayKey]) ? todayKey : addDays(todayKey, -1);
+  let n = 0;
+  while (cursor >= floorKey) {
+    if (saved.has(cursor)) {
+      // Ngày đã dùng vé cứu chuỗi: đi tiếp, không cộng.
+    } else if (streakDay(store.days[cursor])) {
+      n++;
+    } else {
+      break;
+    }
+    cursor = addDays(cursor, -1);
+  }
+  return n;
+}
+
+export function streakSkinProgress(store: Store, todayKey: string, now: Date = new Date()): StreakSkinProgress {
+  const phase = eventPhase(now);
+  const owned = store.shop.owned.includes(STREAK_SKIN.id);
+  const current = phase === 'upcoming' ? 0 : streakSince(store, todayKey, EVENT_START_KEY);
+  return {
+    phase,
+    current,
+    target: STREAK_SKIN.days,
+    owned,
+    ready: phase === 'live' && !owned && current >= STREAK_SKIN.days,
+    daysLeft: phase === 'ended' ? 0 : eventDaysLeft(todayKey),
+  };
+}
+
+/** Trao skin sự kiện (miễn phí, tự trang bị); không đổi gì nếu đã có. Ghi vào lịch sử với giá 0. */
+export function grantStreakSkin(shop: ShopState, dateKey: string, ts: number): ShopState {
+  if (shop.owned.includes(STREAK_SKIN.id)) return shop;
+  const item = itemById(STREAK_SKIN.id);
+  if (!item) return shop;
+  const owned = [...shop.owned, STREAK_SKIN.id];
+  return {
+    ...shop,
+    purchases: [...shop.purchases, { id: item.id, price: 0, date: dateKey, ts }],
+    owned,
+    equipped: equip(shop.equipped, item, true),
+  };
+}
+
+export type BuyBlock = 'owned' | 'funds' | 'monthly' | 'holding' | 'streak' | 'unknown';
 
 /** Lý do không mua được, hoặc null nếu mua được. */
-export function canBuy(store: Store, id: string, dateKey: string): BuyBlock | null {
+export function canBuy(store: Store, id: string, dateKey: string, now: Date = new Date()): BuyBlock | null {
   const item = itemById(id);
   if (!item) return 'unknown';
   if (item.kind !== 'ticket' && store.shop.owned.includes(id)) return 'owned';
+  // Skin sự kiện: chờ và trong sự kiện chỉ nhận bằng chuỗi, không mua được; hết sự kiện mới mua như thường.
+  if (id === STREAK_SKIN.id && eventPhase(now) !== 'ended') return 'streak';
   if (item.kind === 'ticket' && ticketBoughtThisMonth(store.shop, dateKey, id)) return 'monthly';
   if (id === 'ticket-streak' && store.shop.streakTickets >= MAX_STREAK_TICKETS) return 'holding';
   if (crystalBalance(store) < item.price) return 'funds';
@@ -180,7 +284,3 @@ export function rescueStreak(shop: ShopState, dateKey: string): ShopState | null
   return { ...shop, streakTickets: shop.streakTickets - 1, streakSaves: [...shop.streakSaves, dateKey] };
 }
 
-/** Dùng một vé cập nhật cơ thể; trả về shop mới hoặc null nếu hết vé. */
-export function spendTicket(shop: ShopState): ShopState | null {
-  return shop.tickets > 0 ? { ...shop, tickets: shop.tickets - 1 } : null;
-}

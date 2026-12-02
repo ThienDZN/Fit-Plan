@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULTS } from '../config';
 import { mondayOf } from '../core/dates';
 import { energyPlan, tdeeInputFrom } from '../core/energy';
@@ -151,7 +151,7 @@ function ChartBox({
 }
 
 /** Trang Thống kê: 3 biểu đồ ngang — cân nặng, % cơ, % mỡ. */
-export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
+function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
   const [range, setRange] = useState<StatsRange>('week');
   const [showTable, setShowTable] = useState(false);
   // null = đang đóng; 'new' = thêm bản ghi mới; chuỗi ngày = sửa bản ghi đó.
@@ -391,7 +391,7 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
         )}
       </section>
 
-      <BodyShapeCard checks={store.bodyChecks} heightCm={store.settings.heightCm} />
+      <BodyShapeCard checks={store.bodyChecks} heightCm={store.settings.heightCm} gender={store.settings.gender} />
 
       <div className="stats-log">
         <span className="stats-log-label">
@@ -415,3 +415,5 @@ export default function StatsCard({ store, todayKey, kg, onSetWeight }: Props) {
     </section>
   );
 }
+
+export default memo(StatsCard);

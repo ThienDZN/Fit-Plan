@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
+import { gradeParts, LEVEL_COLOR, severity, type PartName } from '../core/bodyGrade';
 import { bodyShapeOf, partPath } from '../core/bodyShape';
-import type { BodyCheck } from '../core/types';
+import type { BodyCheck, Gender } from '../core/types';
 import { STR } from '../strings';
 
 interface Props {
@@ -8,6 +9,8 @@ interface Props {
   checks: Record<string, BodyCheck>;
   /** Chiều cao dự phòng khi bản ghi không có. */
   heightCm?: number;
+  /** Giới tính, để chọn ngưỡng % mỡ/cơ khi tô màu các phần. */
+  gender?: Gender;
 }
 
 const W = 100;
@@ -21,10 +24,10 @@ function sorted(checks: Record<string, BodyCheck>): { key: string; check: BodyCh
     .map(([key, check]) => ({ key, check }));
 }
 
-/** 'YYYY-MM' -> 'T10/2026' */
+/** 'YYYY-MM' -> 'T10/2026'; khoá ngày 'YYYY-MM-DD' -> '2/12/2026'. */
 function monthLabel(key: string): string {
-  const [y, m] = key.split('-');
-  return `T${Number(m)}/${y}`;
+  const [y, m, d] = key.split('-');
+  return d ? `${Number(d)}/${Number(m)}/${y}` : `T${Number(m)}/${y}`;
 }
 
 /**
@@ -33,7 +36,7 @@ function monthLabel(key: string): string {
  * Trượt qua lại giữa các tháng đã có bản ghi InBody để thấy dáng đổi
  * thế nào theo % mỡ và % cơ.
  */
-export default function BodyShapeCard({ checks, heightCm }: Props) {
+export default function BodyShapeCard({ checks, heightCm, gender }: Props) {
   const list = useMemo(() => sorted(checks), [checks]);
   const [at, setAt] = useState(() => Math.max(0, list.length - 1));
 
@@ -54,6 +57,8 @@ export default function BodyShapeCard({ checks, heightCm }: Props) {
   const current = list[idx];
   const shape = bodyShapeOf(current.check, heightCm);
   const paths = shape.parts.map((part) => ({ name: part.name, d: partPath(part, W, H) }));
+  const grades = gradeParts(current.check, gender ?? 'male');
+  const bad = (Object.keys(grades) as PartName[]).filter((n) => grades[n].level !== 'good');
 
   // So với bản ghi trước để hiện mũi tên thay đổi
   const prev = idx > 0 ? bodyShapeOf(list[idx - 1].check, heightCm) : null;
@@ -76,8 +81,8 @@ export default function BodyShapeCard({ checks, heightCm }: Props) {
         >
           <defs>
             <linearGradient id="bskin" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#7c3aed" stopOpacity="0.55" />
-              <stop offset="55%" stopColor="#ff8a2b" stopOpacity="0.45" />
+              <stop offset="0%" stopColor="#2f8fa0" stopOpacity="0.55" />
+              <stop offset="55%" stopColor="#4fd8e0" stopOpacity="0.45" />
               <stop offset="100%" stopColor="#38e8ff" stopOpacity="0.35" />
             </linearGradient>
             <clipPath id="bclip">
@@ -87,11 +92,22 @@ export default function BodyShapeCard({ checks, heightCm }: Props) {
             </clipPath>
           </defs>
 
-          {/* ba mảnh rời: thân, chân trái, chân phải */}
-          <g fill="url(#bskin)" stroke="#a78bfa" strokeWidth="0.75" strokeOpacity="0.9">
-            {paths.map((p) => (
-              <path key={p.name} d={p.d} />
-            ))}
+          {/* các mảnh: phần ổn giữ màu xanh, phần cần cải thiện tô vàng/cam/đỏ theo mức */}
+          <g strokeWidth="0.75" strokeOpacity="0.9">
+            {paths.map((p) => {
+              const level = grades[p.name as PartName]?.level ?? 'good';
+              const color = level === 'good' ? null : LEVEL_COLOR[level];
+              return (
+                <path
+                  key={p.name}
+                  d={p.d}
+                  className={`bs-part lv-${level}`}
+                  fill={color ?? 'url(#bskin)'}
+                  fillOpacity={color ? 0.78 : 1}
+                  stroke={color ?? '#6fbccb'}
+                />
+              );
+            })}
           </g>
 
           {/* vạch chia mỡ/cơ: vẽ đè trong bóng để thấy khối */}
@@ -103,7 +119,7 @@ export default function BodyShapeCard({ checks, heightCm }: Props) {
                 x2={W}
                 y1={(H / 13) * (i + 1)}
                 y2={(H / 13) * (i + 1)}
-                stroke="#0b0618"
+                stroke="#030c11"
                 strokeWidth="0.8"
               />
             ))}
@@ -160,6 +176,35 @@ export default function BodyShapeCard({ checks, heightCm }: Props) {
       </div>
 
       <p className="bodyshape-note">{shape.note}</p>
+
+      {/* Chú giải: phần nào cần cải thiện và vì sao */}
+      <div className="bodyshape-legend" aria-label={STR.shape.legendTitle}>
+        {bad.length === 0 ? (
+          <p className="bs-allgood">{STR.shape.allGood}</p>
+        ) : (
+          <>
+            <p className="bs-legend-title">{STR.shape.legendTitle}</p>
+            <ul>
+              {bad
+                .sort((x, y) => severity(grades[y].level) - severity(grades[x].level))
+                .map((n) => {
+                  const g = grades[n];
+                  return (
+                    <li key={n} className={`lv-${g.level}`}>
+                      <i aria-hidden="true" />
+                      <b>{STR.shape.parts[n]}</b>
+                      <span>
+                        {STR.shape.levels[g.level]}
+                        {g.reason ? ` · ${STR.shape.reasons[g.reason]}` : ''}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          </>
+        )}
+        <p className="muted bs-legend-hint">{STR.shape.legendHint}</p>
+      </div>
 
       {/* Chọn giai đoạn */}
       {list.length > 1 && (

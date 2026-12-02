@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { spend } from '../core/hienkim';
 import { evolution } from '../core/mascot';
 import { nextProgress } from '../core/reading';
-import { buy, canBuy, claimStreak, rescueStreak, spendTicket, toggleEquip, type BuyBlock } from '../core/shop';
+import { buy, canBuy, claimStreak, grantStreakSkin, rescueStreak, streakSkinProgress, toggleEquip, type BuyBlock } from '../core/shop';
 import type { BodyCheck, BodyGoal, Day, HienKimState, Measurement, Settings, Store, VocabWord } from '../core/types';
 import { applyProfile, type ProfileInput } from '../core/profile';
 import { createDay } from '../storage/seed';
@@ -37,12 +37,12 @@ export interface StoreApi {
   buyItem: (id: string, dateKey: string) => BuyBlock | null;
   /** Bật/tắt món đã sở hữu. */
   equipItem: (id: string, on: boolean) => void;
-  /** Dùng một vé cập nhật Tình trạng cơ thể. */
-  spendBodyTicket: () => void;
   /** Dùng vé cứu chuỗi cho ngày vừa làm đứt chuỗi. */
   applyStreakSave: (dateKey: string) => void;
   /** Nhận thưởng chuỗi của ngày `dateKey` (mỗi ngày một lần). */
   claimStreakBonus: (dateKey: string) => void;
+  /** Trao skin Nhãn Thần Đại Dương nếu chuỗi đã đủ ngày; trả true nếu vừa trao. */
+  grantStreakSkinIfReady: (dateKey: string) => boolean;
   /** Lưu thông tin cơ thể ban đầu (màn nhập bắt buộc khi chưa có thông tin). */
   saveProfile: (p: ProfileInput) => void;
   clearAll: () => void;
@@ -181,13 +181,6 @@ export function useStore(): StoreApi {
     setStore((s) => ({ ...s, shop: toggleEquip(s.shop, id, on) }));
   }, []);
 
-  const spendBodyTicket = useCallback(() => {
-    setStore((s) => {
-      const shop = spendTicket(s.shop);
-      return shop ? { ...s, shop } : s;
-    });
-  }, []);
-
   const applyStreakSave = useCallback((dateKey: string) => {
     setStore((s) => {
       const shop = rescueStreak(s.shop, dateKey);
@@ -201,6 +194,15 @@ export function useStore(): StoreApi {
       return shop ? { ...s, shop } : s;
     });
   }, []);
+
+  const grantStreakSkinIfReady = useCallback(
+    (dateKey: string): boolean => {
+      if (!streakSkinProgress(store, dateKey).ready) return false;
+      setStore((s) => (streakSkinProgress(s, dateKey).ready ? { ...s, shop: grantStreakSkin(s.shop, dateKey, Date.now()) } : s));
+      return true;
+    },
+    [store],
+  );
 
   const saveProfile = useCallback((p: ProfileInput) => {
     setStore((s) => applyProfile(s, p));
@@ -234,9 +236,9 @@ export function useStore(): StoreApi {
     updateHienKim,
     buyItem,
     equipItem,
-    spendBodyTicket,
     applyStreakSave,
     claimStreakBonus,
+    grantStreakSkinIfReady,
     saveProfile,
     clearAll,
     importJson,

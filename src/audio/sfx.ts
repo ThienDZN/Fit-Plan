@@ -29,7 +29,9 @@ export type VoiceId =
   | 'voice-chime'
   | 'voice-alien'
   | 'voice-pixel'
-  | 'voice-whale';
+  | 'voice-whale'
+  | 'voice-wave'
+  | 'voice-bubble';
 
 /** Thang ngũ cung cho Hộp nhạc: chữ nào cũng ra nốt hợp nhau. */
 const MUSIC_BOX = [1047, 1175, 1319, 1568, 1760, 2093];
@@ -449,6 +451,16 @@ function blip(a: AudioContext, v: string | undefined, k: number) {
       tone(a, { freq: 150 * jitter, to: 230 * jitter, type: 'sine', dur: 0.35, gain: 0.12, attack: 0.06 });
       tone(a, { freq: 300 * jitter, to: 460 * jitter, type: 'sine', dur: 0.3, gain: 0.03, attack: 0.06 });
       break;
+    case 'voice-wave':
+      // Sóng vỗ: tiếng xì nước đục (nhiễu lọc thấp) dâng rồi tan + tiếng ì trầm của biển.
+      noise(a, 0.3, 0.1, 0, 520 + k * 520, 'lowpass');
+      tone(a, { freq: 110 * jitter, to: 84 * jitter, type: 'sine', dur: 0.3, gain: 0.07, attack: 0.07 });
+      break;
+    case 'voice-bubble':
+      // Bong bóng nổi: nốt sine trượt lên nhanh ("bloop"), đôi khi vỡ thành hai bóng.
+      tone(a, { freq: 360 * jitter, to: 900 * jitter, type: 'sine', dur: 0.09, gain: 0.11, attack: 0.004 });
+      if (k > 0.55) tone(a, { freq: 520 * jitter, to: 1250 * jitter, type: 'sine', dur: 0.07, gain: 0.07, delay: 0.045, attack: 0.004 });
+      break;
     default:
       tone(a, { freq: 820 * jitter, to: 700 * jitter, type: 'sine', dur: 0.05, gain: 0.06 });
   }
@@ -473,4 +485,15 @@ export function previewVoice(id: string) {
       if (b) blip(b, id, Math.random());
     }, i * 110);
   }
+}
+
+/** Tiếng viên đá rơi xuống nước (hiệu ứng Sóng chạm): "tõm" trầm, nước bắn, rồi một bong bóng nổi. */
+export function stoneDrop() {
+  const a = audio();
+  if (!a) return;
+  const k = Math.random();
+  tone(a, { freq: 560 + k * 140, to: 150, type: 'sine', dur: 0.17, gain: 0.11, attack: 0.003 });
+  noise(a, 0.22, 0.05, 0, 1400, 'lowpass');
+  noise(a, 0.1, 0.022, 0.015, 3200, 'highpass');
+  tone(a, { freq: 300 + k * 80, to: 760 + k * 120, type: 'sine', dur: 0.08, gain: 0.05, delay: 0.09 + k * 0.03, attack: 0.004 });
 }

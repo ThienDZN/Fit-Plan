@@ -1,9 +1,12 @@
+import UiIcon from './UiIcon';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { previewVoice, sfx } from '../audio/sfx';
 import { DAILY_TASKS } from '../core/tasks';
 import {
   canBuy,
+  STREAK_SKIN,
+  streakSkinProgress,
   crystalBalance,
   isEquipped,
   SHOP_ITEMS,
@@ -17,6 +20,7 @@ import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import { SkinContext } from './cosmetics';
 import { CrystalIcon } from './FxLayer';
+import ShopIcon from './ShopIcon';
 import { previewEffect } from './fxBus';
 import MascotForm from './MascotForm';
 import MascotViewer from './MascotViewer';
@@ -101,7 +105,10 @@ export default function ShopScreen({ store, todayKey, onBuy, onEquip, onClose }:
         <button type="button" className="reading-close" onClick={onClose} aria-label="Đóng shop">
           ×
         </button>
-        <strong>{STR.shop.title}</strong>
+        <strong className="shop-title">
+          <ShopIcon size={30} />
+          {STR.shop.title}
+        </strong>
         <span className="shop-balance" aria-label={`${STR.shop.balance}: ${balance} ${STR.shop.currency}`}>
           <CrystalIcon size={18} />
           {Math.max(0, balance).toLocaleString('vi-VN')}
@@ -148,6 +155,7 @@ export default function ShopScreen({ store, todayKey, onBuy, onEquip, onClose }:
                 const owned = item.kind !== 'ticket' && shop.owned.includes(item.id);
                 const on = owned && isEquipped(shop, item.id);
                 const block = canBuy(store, item.id, todayKey);
+                const skinProg = streakSkinProgress(store, todayKey);
                 const monthly = item.kind === 'ticket' && ticketBoughtThisMonth(shop, todayKey, item.id);
                 return (
                   <article key={item.id} className={`shop-item kind-${kind}${on ? ' on' : ''}`}>
@@ -157,7 +165,22 @@ export default function ShopScreen({ store, todayKey, onBuy, onEquip, onClose }:
                     <div className="shop-info">
                       <strong>{info?.name}</strong>
                       <p>{info?.desc}</p>
-                      {item.id === 'ticket-body' && <em>{STR.shop.tickets(shop.tickets)}</em>}
+                      {item.id === STREAK_SKIN.id && !owned && (
+                        <>
+                          <em>
+                            {skinProg.phase === 'upcoming'
+                              ? STR.shop.eventUpcoming
+                              : skinProg.phase === 'live'
+                                ? STR.shop.eventLive(skinProg.current, skinProg.target, skinProg.daysLeft)
+                                : STR.shop.eventEnded}
+                          </em>
+                          {skinProg.phase === 'live' && (
+                            <span className="shop-streakbar" aria-hidden="true">
+                              <span style={{ width: `${Math.min(100, (skinProg.current / skinProg.target) * 100)}%` }} />
+                            </span>
+                          )}
+                        </>
+                      )}
                       {item.id === 'ticket-streak' && <em>{STR.shop.streakTickets(shop.streakTickets)}</em>}
                     </div>
                     <div className="shop-actions">
@@ -201,6 +224,10 @@ export default function ShopScreen({ store, todayKey, onBuy, onEquip, onClose }:
                           aria-pressed={on}
                         >
                           {on ? STR.shop.equipped : STR.shop.equip}
+                        </button>
+                      ) : item.id === STREAK_SKIN.id && skinProg.phase !== 'ended' ? (
+                        <button type="button" className="btn btn-sm shop-buy blocked" onClick={() => setMsg({ text: STR.shop.block.streak, ok: false })}>
+                          {skinProg.phase === 'upcoming' ? STR.shop.eventSoon : (<><UiIcon name="flame" size={14} />{STR.shop.streakProgress(skinProg.current, skinProg.target)}</>)}
                         </button>
                       ) : (
                         <button

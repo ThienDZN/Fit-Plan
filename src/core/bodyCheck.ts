@@ -1,50 +1,39 @@
-import { parseDateKey } from './dates';
 import type { ActivityLevel, BodyCheck } from './types';
 
 /**
- * "Tình trạng cơ thể" chỉ cập nhật được vào 3 ngày cuối mỗi tháng.
- * Tháng 10 có 31 ngày → 29, 30, 31. Tháng 2 có 28 ngày → 26, 27, 28.
+ * "Tình trạng cơ thể" cập nhật được BẤT CỨ LÚC NÀO (bản 5: bỏ giới hạn 3 ngày cuối tháng).
+ * Mỗi lần đo lưu theo NGÀY ĐO (khoá 'YYYY-MM-DD', lấy từ phiếu nếu có); các bản ghi cũ theo tháng
+ * ('YYYY-MM') vẫn đọc được. Biểu đồ thống kê xếp theo ngày đo thật.
  */
-export const CHECK_WINDOW = 3;
-
-/** Số ngày của tháng (monthIndex 0-based). */
-export function daysInMonth(year: number, monthIndex: number): number {
-  return new Date(year, monthIndex + 1, 0).getDate();
-}
-
-/** Ngày đầu tiên được phép cập nhật trong tháng. */
-export function windowStartDay(year: number, monthIndex: number): number {
-  return Math.max(1, daysInMonth(year, monthIndex) - CHECK_WINDOW + 1);
-}
 
 /** Khóa 'YYYY-MM' của một ngày. */
 export function monthKeyOf(dateKey: string): string {
   return dateKey.slice(0, 7);
 }
 
-/** Ngày `dateKey` có nằm trong 3 ngày cuối tháng không. */
-export function inCheckWindow(dateKey: string): boolean {
-  const d = parseDateKey(dateKey);
-  return d.getDate() >= windowStartDay(d.getFullYear(), d.getMonth());
-}
-
-/** Còn mấy ngày nữa tới cửa sổ cập nhật của tháng chứa `dateKey`. */
-export function daysUntilWindow(dateKey: string): number {
-  const d = parseDateKey(dateKey);
-  const start = windowStartDay(d.getFullYear(), d.getMonth());
-  return Math.max(0, start - d.getDate());
-}
-
-/** Nhãn khoảng ngày cập nhật, ví dụ "29, 30, 31". */
-export function windowLabel(year: number, monthIndex: number): string {
-  const last = daysInMonth(year, monthIndex);
-  const first = windowStartDay(year, monthIndex);
-  return Array.from({ length: last - first + 1 }, (_, i) => first + i).join(', ');
-}
-
-/** Bản ghi tình trạng cơ thể của tháng chứa `dateKey` (null nếu chưa ghi). */
+/** Bản ghi MỚI NHẤT trong tháng chứa `dateKey` (null nếu chưa ghi). Hiểu cả khoá tháng lẫn khoá ngày. */
 export function checkedInMonth<T>(checks: Record<string, T>, dateKey: string): T | null {
-  return checks[monthKeyOf(dateKey)] ?? null;
+  const month = monthKeyOf(dateKey);
+  let best: string | null = null;
+  for (const k of Object.keys(checks)) {
+    if (k.startsWith(month) && checks[k] != null && (best == null || k > best)) best = k;
+  }
+  return best == null ? null : checks[best];
+}
+
+/** Bản ghi mới nhất toàn bộ lịch sử (theo ngày đo), kèm khoá. */
+export function latestCheck<T>(checks: Record<string, T>): { key: string; check: T } | null {
+  let best: string | null = null;
+  for (const k of Object.keys(checks)) {
+    if (checks[k] != null && (best == null || k > best)) best = k;
+  }
+  return best == null ? null : { key: best, check: checks[best] };
+}
+
+/** Ngày hiển thị của một bản ghi: ngày đo nếu có, khoá ngày, không thì giữa tháng. */
+export function checkDay(key: string, check: { date?: string }): string {
+  if (check.date) return check.date;
+  return key.length >= 10 ? key.slice(0, 10) : `${key}-15`;
 }
 
 export type BodyFieldKey = 'kg' | 'smm' | 'fatPct' | 'bmi' | 'bmr';

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { sfx } from '../audio/sfx';
+import type { StreakSkinProgress } from '../core/shop';
 import { type Streak } from '../core/summary';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
@@ -16,6 +17,8 @@ interface ChipProps {
   /** Hôm nay đã nhận thưởng chuỗi chưa. */
   claimed?: boolean;
   onClaim?: () => void;
+  /** Tiến độ nhận skin mới nhất bằng chuỗi (ẩn nếu không truyền). */
+  skin?: StreakSkinProgress;
 }
 
 /** Ngọn lửa chuỗi kỷ luật: số ngày tập liên tiếp, kỷ lục và mốc kế tiếp. */
@@ -27,6 +30,7 @@ export default function StreakChip({
   claimable = 0,
   claimed = false,
   onClaim,
+  skin,
 }: ChipProps) {
   const pct = streak.next ? Math.min(100, (streak.current / streak.next) * 100) : 100;
   return (
@@ -68,6 +72,15 @@ export default function StreakChip({
           </button>
         ) : (
           <span className="streak-bonus">{claimed ? STR.streak.claimed : STR.streak.claimHint}</span>
+        )}
+        {skin && (skin.owned || skin.phase !== 'ended') && (
+          <span className={`streak-skin${skin.owned ? ' owned' : ''}`}>
+            {skin.owned
+              ? STR.streak.skinOwned
+              : skin.phase === 'upcoming'
+                ? STR.streak.skinSoon
+                : STR.streak.skinHint(skin.current, skin.target)}
+          </span>
         )}
         {rescueDay &&
           (tickets > 0 ? (

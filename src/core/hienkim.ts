@@ -10,6 +10,8 @@ import type { HienKimState } from './types';
  * - Thách đấu: tốn vé vào cửa; đúng ≥ 80% mới có thưởng lớn (× hệ số).
  * - Kỹ năng Dịch câu (Nhãn Thần Lv6): mỗi câu đúng +1, tối đa 15/ngày.
  * - Mỗi level The Hacker News qua trong tuần: hệ số +0,5 (tuần mới reset).
+ * - Làm xong MỖI bài (đọc hoặc Khiêu chiến) đều nhận một lượng cố định, dù điểm cao hay thấp:
+ *   bài đọc +8 (tối đa 5 bài/ngày), mỗi lượt Khiêu chiến +3 (cộng thêm thưởng đúng câu).
  *
  * Mọi hàm thuần: nhận state cũ, trả state mới (hoặc null nếu không làm được).
  */
@@ -27,13 +29,18 @@ export const HK = {
   duelMinWords: 8,
   skillPerCorrect: 1,
   skillDailyCap: 15,
+  /** Làm xong một bài đọc The Hacker News (bất kể điểm). */
+  readingDone: 8,
+  readingDailyCap: 5,
+  /** Làm xong một lượt Khiêu chiến (bất kể điểm), cộng vào thưởng đúng câu. */
+  practiceDone: 3,
   levelBonus: 0.5,
   weeklyLevels: 5,
   practiceCounts: [5, 10, 15, 20] as const,
 } as const;
 
 export function emptyHienKim(): HienKimState {
-  return { balance: 0, freeDay: '', plays: {}, duels: {}, earned: {}, skill: {}, weekly: {} };
+  return { balance: 0, freeDay: '', plays: {}, duels: {}, earned: {}, skill: {}, reads: {}, weekly: {} };
 }
 
 const add = (rec: Record<string, number>, key: string, n: number) => ({ ...rec, [key]: (rec[key] ?? 0) + n });
@@ -133,6 +140,18 @@ export function duelReward(correct: number, total: number, mult: number): number
   return Math.round((HK.duelReward + bonus) * mult);
 }
 
+/** Thưởng hoàn thành một bài đọc hôm nay: cố định, 0 nếu đã đủ trần ngày. */
+export function readingDoneReward(hk: HienKimState, today: string): number {
+  return (hk.reads?.[today] ?? 0) < HK.readingDailyCap ? HK.readingDone : 0;
+}
+
+/** Ghi nhận một bài đọc đã làm xong và cộng thưởng cố định. */
+export function recordReadingDone(hk: HienKimState, today: string): HienKimState {
+  const r = readingDoneReward(hk, today);
+  if (r === 0) return hk;
+  return { ...earn(hk, today, r), reads: add(hk.reads ?? {}, today, 1) };
+}
+
 /** Thưởng một câu đúng của kỹ năng Dịch câu; trả về [state, số nhận được]. */
 export function skillCorrect(hk: HienKimState, today: string): [HienKimState, number] {
   const got = hk.skill[today] ?? 0;
@@ -178,6 +197,7 @@ export function migrateHienKim(raw: unknown): HienKimState {
     duels: nums(r.duels),
     earned: nums(r.earned),
     skill: nums(r.skill),
+    reads: nums(r.reads),
     weekly,
   };
 }

@@ -16,7 +16,7 @@ interface Props {
 /** Chất liệu của từng rank quyết định cách huy hiệu được lắp ráp. */
 const MATERIAL: RankMaterial[] = ['metal', 'metal', 'metal', 'metal', 'crystal', 'arcane', 'fire', 'legend'];
 
-/** Số mảnh ghép và nhịp khớp (giây). */
+/** Số nhóm gai lắp ráp và nhịp khớp (giây). */
 const PIECES = 8;
 const SNAP0 = 0.4;
 const STEP = 0.13;
@@ -25,32 +25,13 @@ const LOCK = SNAP0 + (PIECES - 1) * STEP + 0.2;
 const SPARKS_PER_SNAP = 6;
 
 interface Fx {
-  pieces: CSSProperties[];
   sparks: CSSProperties[];
   embers: CSSProperties[];
 }
 
-/** Toạ độ ngẫu nhiên của mảnh ghép và hạt, tạo một lần khi mở màn. */
+/** Toạ độ ngẫu nhiên của tia lửa và than hồng, tạo một lần khi mở màn. */
 function makeFx(): Fx {
-  const pieces = Array.from({ length: PIECES }, (_, i) => {
-    const a0 = (i / PIECES) * 360;
-    const a1 = ((i + 1) / PIECES) * 360;
-    const p = (deg: number) => {
-      const r = (deg * Math.PI) / 180;
-      return `${50 + Math.cos(r) * 75}% ${50 + Math.sin(r) * 75}%`;
-    };
-    const mid = (((a0 + a1) / 2) * Math.PI) / 180;
-    const d = 230 + Math.random() * 90;
-    const snap = SNAP0 + i * STEP;
-    return {
-      clipPath: `polygon(50% 50%, ${p(a0)}, ${p((a0 + a1) / 2)}, ${p(a1)})`,
-      '--fx': `${Math.cos(mid) * d}px`,
-      '--fy': `${Math.sin(mid) * d}px`,
-      '--fr': `${Math.round(Math.random() * 360 - 180)}deg`,
-      animationDelay: `${snap - 0.42}s, ${LOCK + 0.05}s`,
-    } as CSSProperties;
-  });
-  // Mỗi lần một mảnh khớp: vài tia bắn ra từ mép mảnh đó.
+  // Mỗi lần một nhóm gai khớp: vài tia bắn ra từ phía đó.
   const sparks: CSSProperties[] = [];
   for (let i = 0; i < PIECES; i++) {
     const mid = ((i + 0.5) / PIECES) * Math.PI * 2;
@@ -73,12 +54,12 @@ function makeFx(): Fx {
     animationDelay: `${LOCK + Math.random() * 2.5}s`,
     animationDuration: `${2.8 + Math.random() * 2}s`,
   })) as CSSProperties[];
-  return { pieces, sparks, embers };
+  return { sparks, embers };
 }
 
 /**
- * Màn lên rank: huy hiệu rank mới được lắp ráp từ 8 mảnh theo chất liệu
- * của rank (rèn kim loại, kết tinh, ma pháp, lửa, huyền thoại), khớp xong
+ * Màn lên rank: huy hiệu rank mới được lắp ráp thật từng bộ phận — viên ngọc
+ * hiện trước, 8 nhóm gai pha lê bay vào khớp đúng nhịp âm thanh/rung, khớp xong
  * thì khoá lại bằng chớp sáng và sóng xung kích rồi hiện tên rank.
  * Chỉ dùng transform/opacity cho chuyển động để máy yếu vẫn mượt.
  * Chạm để đóng; tự đóng sau 6,5 giây.
@@ -156,13 +137,8 @@ export default function RankUpOverlay({ name, rank, onClose }: Props) {
           </svg>
           <div className="rk-wave" aria-hidden="true" />
           <div className="rk-assembly" aria-hidden="true">
-            {fx.pieces.map((s, i) => (
-              <div key={i} className="rk-piece" style={s}>
-                <RankBadge rank={rank} size={136} className="rank-still" />
-              </div>
-            ))}
-            <div className="rk-whole">
-              <RankBadge rank={rank} size={136} />
+            <div className="rk-built">
+              <RankBadge rank={rank} size={136} assemble={{ t0: SNAP0, step: STEP, groups: PIECES }} />
             </div>
             <div className="rk-sparks">
               {fx.sparks.map((s, i) => (

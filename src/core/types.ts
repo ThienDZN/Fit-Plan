@@ -42,6 +42,10 @@ export interface Settings {
   alarm: string; // "HH:mm"
   /** Bật thông báo nhắc tập lúc `alarm` nếu chưa xác nhận buổi tập (chỉ app Android). */
   remind?: boolean;
+  /** Nhắc ôn TOEIC nhiều lần mỗi ngày, kể cả khi không mở app (chỉ app Android). Mặc định bật. */
+  studyRemind?: boolean;
+  /** Tự tính mục tiêu đường/protein/bước chân theo chỉ số cơ thể (mặc định bật). Tắt thì dùng số tự nhập. */
+  autoTargets?: boolean;
   /** Tự ghi file sao lưu JSON mỗi tuần vào Documents/FitPlan (chỉ app Android). */
   autoBackup?: boolean;
   /** Ngày ghi bản sao lưu gần nhất, 'YYYY-MM-DD'. */
@@ -108,6 +112,15 @@ export type ActivityLevel = 'sedentary' | 'light' | 'moderate' | 'active' | 'ver
  * Tình trạng cơ thể, nhập theo mẫu giấy InBody.
  * Mọi chỉ số đều tuỳ chọn: 0 nghĩa là "không đo / bỏ trống".
  */
+/** Phần cơ thể được đánh giá riêng (theo phiếu InBody). */
+export type BodyPartKey = 'armR' | 'armL' | 'trunk' | 'legR' | 'legL';
+
+/**
+ * Đánh giá từng phần theo phiếu InBody, tính bằng % so với chuẩn (100 = chuẩn).
+ * `fat`: mỡ của phần đó (càng cao càng cần giảm); `lean`: cơ nạc (càng thấp càng cần tập).
+ */
+export type SegmentRatings = Partial<Record<BodyPartKey, { fat?: number; lean?: number }>>;
+
 export interface BodyCheck {
   kg: number; // Weight (kg) — bắt buộc
   smm: number; // SMM: khối cơ xương (kg)
@@ -116,7 +129,13 @@ export interface BodyCheck {
   bmr: number; // Basal Metabolic Rate (kcal) — lấy từ giấy
   activity: ActivityLevel; // mức vận động, để tính calo khuyến nghị
   note: string; // Cảm nhận
-  ts: number; // Thời điểm lưu (ms)
+  ts: number; // Thời điểm đo (ms): giờ ghi trên phiếu nếu có, không thì lúc lưu
+  /** Ngày đo 'YYYY-MM-DD' (ngày trên phiếu hoặc ngày nhập). Bản cũ không có: dùng khoá 'YYYY-MM'. */
+  date?: string;
+  /** Giờ đo 'HH:mm' nếu phiếu có. */
+  time?: string;
+  /** Đánh giá từng phần (từ phiếu) để tô màu dáng người. */
+  seg?: SegmentRatings;
 }
 
 /**
@@ -196,6 +215,8 @@ export interface HienKimState {
   earned: Record<string, number>;
   /** Hiện kim từ kỹ năng Dịch câu theo ngày (có trần mỗi ngày). */
   skill: Record<string, number>;
+  /** Số bài đọc làm xong theo ngày (mỗi bài xong được thưởng cố định, có trần mỗi ngày). */
+  reads?: Record<string, number>;
   /** Level The Hacker News đã qua theo tuần: thứ Hai -> id bài. Sang tuần mới tự reset. */
   weekly: Record<string, string[]>;
 }

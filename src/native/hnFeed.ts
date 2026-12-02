@@ -1,4 +1,5 @@
 import { domainOf } from '../data/security';
+import { detailQuestions, leadOf, mainIdeaQuestion } from '../core/comprehension';
 import { shuffle } from '../core/quiz';
 import type { ReadingQuestion, ReadingTopic, ReadingVocab } from '../core/types';
 import { WEEK_LEVELS } from '../core/weekly';
@@ -12,7 +13,8 @@ import { askAiLong, fetchText, type AiConfig } from './ai';
  * - Tải từng bài, tách phần thân bài (#articlebody).
  * - Có AI (đã cài trong Cài đặt) thì nhờ AI soạn từ vựng + câu hỏi; không
  *   có thì tự soạn: lấy các từ bảo mật có trong kho từ của app xuất hiện
- *   trong bài, hỏi nghĩa của từ trong đúng câu của bài.
+ *   trong bài làm từ vựng; câu hỏi chủ yếu kiểm tra HIỂU BÀI (ý chính + chi
+ *   tiết đúng theo bài), chỉ kèm tối đa 2 câu nghĩa từ trong ngữ cảnh.
  */
 export const RSS_URL = 'https://feeds.feedburner.com/TheHackersNews';
 
@@ -103,10 +105,11 @@ function sentenceWith(text: string, term: string): string | null {
 }
 
 /**
- * Soạn bài không cần AI: từ trong kho xuất hiện trong bài làm từ vựng,
- * câu hỏi là "nghĩa của từ trong câu này". Null nếu bài có quá ít từ.
+ * Soạn bài không cần AI: từ trong kho xuất hiện trong bài làm từ vựng.
+ * Câu hỏi: 1 câu ý chính (cần câu mở đầu của ≥ 3 bài khác làm nhiễu) + tới 4 câu chi tiết
+ * "câu nào đúng theo bài" + tối đa 2 câu nghĩa từ trong ngữ cảnh. Null nếu bài quá ít nội dung.
  */
-export function buildOffline(item: FeedItem, a: Article, dict: ReadingVocab[]): ReadingTopic | null {
+export function buildOffline(item: FeedItem, a: Article, dict: ReadingVocab[], otherLeads: string[] = []): ReadingTopic | null {
   const text = a.paragraphs.map((p) => p.text).join(' ');
   const found: { v: ReadingVocab; term: string }[] = [];
   const seen = new Set<string>();
@@ -118,13 +121,20 @@ export function buildOffline(item: FeedItem, a: Article, dict: ReadingVocab[]): 
     seen.add(key);
     found.push({ v, term });
   }
-  if (found.length < 5) return null;
+  if (found.length < 3) return null;
   // Ưu tiên cụm nhiều chữ và từ dài (khó hơn, đậm chất bảo mật).
   found.sort((x, y) => y.v.en.length - x.v.en.length);
   const vocab = found.slice(0, 14);
+
   const questions: ReadingQuestion[] = [];
+  const main = mainIdeaQuestion(a.paragraphs, otherLeads);
+  if (main) questions.push(main);
+  questions.push(...detailQuestions(a.paragraphs, 4));
+  // Câu hiểu bài là chính; bài ít chi tiết thì bù thêm câu từ vựng để đủ ~5 câu.
+  const vocabLimit = Math.max(2, 5 - questions.length);
+  let vocabQs = 0;
   for (const { v, term } of vocab) {
-    if (questions.length >= 6) break;
+    if (vocabQs >= vocabLimit) break;
     const s = sentenceWith(text, term);
     if (!s) continue;
     const wrong = shuffle(
@@ -139,6 +149,7 @@ export function buildOffline(item: FeedItem, a: Article, dict: ReadingVocab[]): 
       answer: options.indexOf(v.vi),
       explain: `“${v.en}” (${v.pos}) ${v.ipa} = ${v.vi}`,
     });
+    vocabQs++;
   }
   if (questions.length < 4) return null;
   return {
@@ -185,7 +196,10 @@ From the news article below, produce STRICT JSON only (no prose) with this shape
 {"topic": "<2-3 word category, e.g. Vulnerability, Malware, Data Breach>",
  "vocab": [{"en": "<base form>", "form": "<form used in article if different>", "pos": "n|v|adj|adv|phrase", "ipa": "/.../", "vi": "<Vietnamese meaning in this context>"}],
  "questions": [{"q": "<English comprehension question>", "options": ["A","B","C","D"], "answer": <0-3>, "explain": "<short Vietnamese explanation>"}]}
-Rules: 10-14 vocab items that a B1 learner needs to understand the article (security terms + TOEIC business words). Exactly 6 questions about facts in the article, one clearly correct option each.`;
+Rules: 10-14 vocab items that a B1 learner needs to understand the article (security terms + TOEIC business words).
+Exactly 6 questions that test UNDERSTANDING OF THE ARTICLE, one clearly correct option each, in this order:
+1 main idea ("What is the article mainly about?"), 4 about specific facts, causes, numbers or consequences stated in the article (the learner must have read it to answer), 1 vocabulary-in-context.
+Never ask only "which word is a synonym of X"; wrong options must be plausible but contradicted by the article.`;
 
 async function buildWithAi(item: FeedItem, a: Article, ai: AiConfig): Promise<ReadingTopic | null> {
   const body = a.paragraphs.map((p) => p.text).join('\n').slice(0, 7000);
@@ -200,18 +214,28 @@ async function buildWithAi(item: FeedItem, a: Article, ai: AiConfig): Promise<Re
 
 /**
  * Soạn 5 bài mới nhất. Bài nào tải/soạn hỏng thì bỏ qua và lấy bài kế.
+ * Tải dư vài bài trước để câu hỏi "ý chính" có ý chính của các bài khác làm phương án nhiễu.
  * Ném lỗi nếu không tải được RSS.
  */
 export async function fetchLatestTopics(dict: ReadingVocab[], ai: AiConfig | null): Promise<ReadingTopic[]> {
-  const items = parseRss(await fetchText(RSS_URL)).slice(0, 12);
-  const out: ReadingTopic[] = [];
+  const items = parseRss(await fetchText(RSS_URL)).slice(0, 14);
+  const loaded: { item: FeedItem; a: Article }[] = [];
   for (const item of items) {
+    if (loaded.length >= WEEK_LEVELS + 3) break;
+    try {
+      loaded.push({ item, a: await loadArticle(item.link) });
+    } catch {
+      // Bài lỗi: bỏ qua.
+    }
+  }
+  const leads = loaded.map((x) => leadOf(x.a.paragraphs));
+  const out: ReadingTopic[] = [];
+  for (const [i, { item, a }] of loaded.entries()) {
     if (out.length >= WEEK_LEVELS) break;
     try {
-      const a = await loadArticle(item.link);
       let t: ReadingTopic | null = null;
       if (ai) t = await buildWithAi(item, a, ai).catch(() => null);
-      t ??= buildOffline(item, a, dict);
+      t ??= buildOffline(item, a, dict, leads.filter((_, j) => j !== i));
       if (t) out.push(t);
     } catch {
       // Bài lỗi: bỏ qua.
@@ -222,6 +246,8 @@ export async function fetchLatestTopics(dict: ReadingVocab[], ai: AiConfig | nul
 
 /** Bộ 5 bài của tuần, lưu riêng ngoài store (dữ liệu bài khá nặng). */
 export interface WeekCache {
+  /** Phiên bản cách soạn câu hỏi; bản cũ hơn bị bỏ để soạn lại (câu hỏi hiểu bài). */
+  v?: number;
   week: string;
   source: 'feed' | 'bundled';
   at: number;
@@ -229,11 +255,13 @@ export interface WeekCache {
 }
 
 const CACHE_KEY = 'fitplan.hnWeek';
+/** 2: câu hỏi hiểu bài (ý chính + chi tiết); 3: phương án nhiễu cùng dạng số, câu hỏi không trùng nhau. */
+export const CACHE_VERSION = 3;
 
 export function loadWeekCache(): WeekCache | null {
   try {
     const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as WeekCache | null;
-    return raw && typeof raw.week === 'string' && Array.isArray(raw.topics) ? raw : null;
+    return raw && raw.v === CACHE_VERSION && typeof raw.week === 'string' && Array.isArray(raw.topics) ? raw : null;
   } catch {
     return null;
   }
@@ -241,7 +269,7 @@ export function loadWeekCache(): WeekCache | null {
 
 export function saveWeekCache(c: WeekCache): void {
   try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(c));
+    localStorage.setItem(CACHE_KEY, JSON.stringify({ ...c, v: CACHE_VERSION }));
   } catch {
     // Hết chỗ: lần sau tải lại.
   }

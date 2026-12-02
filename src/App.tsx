@@ -5,8 +5,10 @@ import { SkinContext } from './components/cosmetics';
 import FxLayer, { CrystalIcon } from './components/FxLayer';
 import { emitReward } from './components/fxBus';
 import HienKimIcon from './components/HienKimIcon';
+import ShopIcon from './components/ShopIcon';
 import { claimDaily, earnedLastWeek } from './core/hienkim';
 import { crystalBalance } from './core/shop';
+import { personalTargetsFor } from './core/targets';
 import Hero from './components/Hero';
 import EvolveOverlay from './components/EvolveOverlay';
 import MascotFloat, { type MascotContext } from './components/Mascot';
@@ -26,13 +28,18 @@ import { todayKey, weekdayOf } from './core/dates';
 import { evolution, TRANSLATE_STAGE } from './core/mascot';
 import { RANKS, rankFor } from './core/rank';
 import { loadReading } from './core/reading';
-import { dayKind, kgForDay, lastWeekRecap, streakOf, totalBurn } from './core/summary';
+import { burnForDay, dayKind, kgForDay, lastWeekRecap, streakOf, totalBurn } from './core/summary';
 import type { VocabWord } from './core/types';
 import { useBackHandler } from './hooks/useBackHandler';
 import { useStore } from './hooks/useStore';
-import { backupDue, scheduleReminders, writeBackup } from './native/device';
+import { backupDue, scheduleReminders, scheduleStudyReminders, writeBackup } from './native/device';
 import { createDay } from './storage/seed';
 import { STR } from './strings';
+
+/** kcal đốt trong ngày để cá voi nền đạt sức sống tối đa. */
+const WHALE_FULL_KCAL = 500;
+/** Tổng phút tập đã xác nhận hôm nay để cá voi nền thật sự bơi (uốn mình, quẫy đuôi). */
+const WHALE_SWIM_MIN = 30;
 
 // Màn hình phụ tách chunk riêng: mở app nhanh hơn, tải khi cần.
 const loadDayScreen = () => import('./components/DayScreen');
@@ -67,9 +74,9 @@ export default function App() {
     updateHienKim,
     buyItem,
     equipItem,
-    spendBodyTicket,
     applyStreakSave,
     claimStreakBonus,
+    grantStreakSkinIfReady,
     saveProfile,
     clearAll,
     importJson,
@@ -82,6 +89,7 @@ export default function App() {
   const [viewYear, setViewYear] = useState(() => initialNow.getFullYear());
   const [viewMonth, setViewMonth] = useState(() => initialNow.getMonth());
   const [vocabToast, setVocabToast] = useState<VocabWord | null>(null);
+  const [skinToast, setSkinToast] = useState(false);
   const [openDay, setOpenDay] = useState<string | null>(null);
   const settingsPanelRef = useRef<HTMLDivElement>(null);
   const today = todayKey(initialNow);
@@ -135,6 +143,20 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [vocabToast]);
 
+  // Chuỗi đủ 10 ngày: tự nhận skin Nhãn Thần Đại Dương (đứt chuỗi trước đó thì không có gì).
+  useEffect(() => {
+    if (grantStreakSkinIfReady(today)) {
+      sfx('success');
+      setSkinToast(true);
+    }
+  }, [store, today, grantStreakSkinIfReady]);
+
+  useEffect(() => {
+    if (!skinToast) return;
+    const t = window.setTimeout(() => setSkinToast(false), 9000);
+    return () => window.clearTimeout(t);
+  }, [skinToast]);
+
   // Lên lịch lại thông báo nhắc tập mỗi khi dữ liệu đổi (gộp trong 0,8 giây).
   useEffect(() => {
     const t = window.setTimeout(() => {
@@ -142,6 +164,16 @@ export default function App() {
     }, 800);
     return () => window.clearTimeout(t);
   }, [store, today]);
+
+  // Nhắc ôn TOEIC: lập lại khi sổ từ vựng, trạng thái thuộc hoặc cài đặt đổi (không phải mỗi lần store đổi).
+  useEffect(() => {
+    const t = window.setTimeout(() => {
+      scheduleStudyReminders(store, today).catch(() => {});
+    }, 1200);
+    return () => window.clearTimeout(t);
+    // Cố ý chỉ phụ thuộc phần dữ liệu ảnh hưởng nội dung nhắc.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [store.toeicWords, store.mastered, store.settings.studyRemind, today]);
 
   // Tự sao lưu tuần: chỉ kiểm tra một lần lúc mở app.
   const backupChecked = useRef(false);
@@ -291,10 +323,16 @@ export default function App() {
     }
   }, [earned]);
 
+  // Cá voi nền khoẻ dần theo kcal đã đốt hôm nay; đủ WHALE_FULL_KCAL là sung sức nhất.
+  const todayDay = store.days[today];
+  const whaleVigor = todayDay ? Math.min(1, burnForDay(store, today, todayDay) / WHALE_FULL_KCAL) : 0;
+
+  const whaleSwim = !!todayDay?.work && todayDay.ss.reduce((m, s) => m + s.min, 0) >= WHALE_SWIM_MIN;
+
   return (
     <SkinContext.Provider value={store.shop.equipped.skin}>
       <StarParallax />
-      <SkyFx />
+      <SkyFx vigor={whaleVigor} swim={whaleSwim} />
       <FxLayer effects={store.shop.equipped.effects} />
       {!chatOpen && (
         <MascotFloat
@@ -359,6 +397,17 @@ export default function App() {
           </div>
           <button
             type="button"
+            className="shop-btn"
+            onClick={() => {
+              sfx('open');
+              setShowShop(true);
+            }}
+            aria-label={STR.shop.open}
+          >
+            <ShopIcon size={44} />
+          </button>
+          <button
+            type="button"
             className="gear-btn"
             onClick={() => setShowSettings(true)}
             aria-label={STR.cards.settings}
@@ -392,7 +441,6 @@ export default function App() {
                   todayKey={today}
                   kg={kg}
                   onBodyCheck={setBodyCheck}
-                  onSpendTicket={spendBodyTicket}
                   onRescueStreak={applyStreakSave}
                   onClaimStreak={() => claimStreakBonus(today)}
                 />
@@ -496,6 +544,7 @@ export default function App() {
               </div>
               <SettingsCard
                 settings={store.settings}
+                personal={personalTargetsFor(store, today)}
                 currentKg={kg}
                 onUpdate={updateSettings}
                 onExport={exportJson}
@@ -527,6 +576,11 @@ export default function App() {
           </div>
         )}
 
+        {skinToast && (
+          <button type="button" className="skin-unlock-toast" onClick={() => setSkinToast(false)} role="status">
+            <strong>{STR.streak.skinUnlocked}</strong>
+          </button>
+        )}
         {vocabToast && (
           <div className="vocab-toast" role="status">
             <span className="muted">{STR.toeic.randomWord}</span>

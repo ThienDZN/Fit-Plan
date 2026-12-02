@@ -1,20 +1,21 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
-import EarthImpact from './EarthImpact';
+import { memo, useEffect, useRef, useState, type CSSProperties } from 'react';
+import LiveBackground from './LiveBackground';
+import OceanFx from './OceanFx';
 
 /**
  * Hiệu ứng nền (bản 4.5), nằm sau toàn bộ giao diện (giao diện trong suốt):
- *  - Sao băng lướt qua liên tục, thỉnh thoảng một chùm 2–3 vệt.
- *  - Tàu vũ trụ bay ngang: chiến đấu cơ, tàu chở hàng ở xa (bóng tối, đèn sáng).
- *  - Đoàn tàu bóng đêm: thân tàu tối như bóng đen, cửa sổ vàng ấm, chạy ngang trời.
- *  - Lớp không gian tĩnh: tinh vân trôi chậm, sao nhấp nháy, sao Hoả (ảnh thật).
- *  - Mỗi lần mở app: Trái Đất hiện ra, rồi bị thiên thạch đâm nổ tung (EarthImpact).
- * Tự vẽ bằng SVG theo kiểu dáng chung của tàu khoa học viễn tưởng.
+ *  - Sao băng mảnh, nhanh, đuôi thon (thường 1 vệt, đôi khi chùm 2–3), trắng teal / vàng ấm.
+ *  - Tàu chở hàng ngoài hành tinh ở xa bay ngang rất chậm.
+ *  - Cá voi vũ trụ thỉnh thoảng bơi chậm ngang trời.
+ *  - Nền động: video hố đen teal (LiveBackground), sao nhấp nháy phủ lên trên.
+ *  - Đại dương vũ trụ (OceanFx): sứa phát sáng, phù du, tia sáng xuyên nước.
  * Tắt khi người dùng chọn giảm chuyển động; ngưng khi app chạy nền.
  */
-type FlyerKind = 'train' | 'fighter' | 'cruiser';
+type FlyerKind = 'cruiser' | 'whale';
 
 interface Star {
   id: number;
+  gold: boolean;
   style: CSSProperties;
 }
 
@@ -22,281 +23,281 @@ interface Flyer {
   id: number;
   kind: FlyerKind;
   dir: 1 | -1;
+  /** Sức sống của cá voi lúc xuất hiện (0–1), theo kcal đã đốt hôm nay. */
+  vigor: number;
+  /** Cá voi có bơi (uốn mình, quẫy đuôi) không: chỉ khi hôm nay đã tập đủ lâu. */
+  swim: boolean;
   style: CSSProperties;
 }
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 
 const rnd = (a: number, b: number) => a + Math.random() * (b - a);
 const pick = <T,>(list: T[]): T => list[Math.floor(Math.random() * list.length)];
 const reducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/** Sao băng: lần đầu sau 0,8 giây, rồi mỗi 1,2–3,5 giây. */
-const STAR_FIRST = 800;
-const STAR_GAP: [number, number] = [1200, 3500];
-/** Tàu vũ trụ: lần đầu sau 4 giây, rồi mỗi 9–20 giây. */
+/** Sao băng: lần đầu sau 1 giây, rồi mỗi 2–5 giây (thỉnh thoảng một chùm 2–3 vệt). */
+const STAR_FIRST = 1000;
+const STAR_GAP: [number, number] = [2000, 5000];
+/** Tối đa bao nhiêu vệt cùng lúc (giữ nhẹ cho WebView Android). */
+const STAR_MAX = 8;
+/** Tàu chở hàng ngoài hành tinh: lần đầu sau 4 giây, rồi mỗi 14–28 giây. */
 const SHIP_FIRST = 4000;
-const SHIP_GAP: [number, number] = [9000, 20000];
-/** Đoàn tàu bóng đêm: lần đầu sau 5 giây, rồi mỗi 25–50 giây. */
-const TRAIN_FIRST = 5000;
-const TRAIN_GAP: [number, number] = [25000, 50000];
+const SHIP_GAP: [number, number] = [14000, 28000];
+/** Cá voi vũ trụ: lần đầu sau 2 giây; bơi xong nghỉ 8–20 giây rồi con khác xuất hiện. */
+const WHALE_FIRST = 2000;
+const WHALE_REST: [number, number] = [8000, 20000];
 
 /** Kích thước gốc (px) và thời gian bay (giây) của từng loại. */
 const SPEC: Record<FlyerKind, { w: number; h: number; dur: [number, number]; scale: [number, number] }> = {
-  train: { w: 640, h: 70, dur: [16, 22], scale: [0.6, 0.9] },
-  fighter: { w: 120, h: 50, dur: [3.5, 5.5], scale: [0.6, 1] },
   cruiser: { w: 260, h: 80, dur: [32, 48], scale: [0.45, 0.7] },
+  whale: { w: 520, h: 175, dur: [28, 40], scale: [0.5, 0.72] },
 };
 
-/** Cửa sổ sáng/tắt cố định cho mỗi toa (tạo một lần để không nhấp nháy khi vẽ lại). */
-const LIT = Array.from({ length: 5 }, () => Array.from({ length: 6 }, () => Math.random() > 0.22));
-
-/**
- * Đoàn tàu bóng đêm: thân tàu đen như bóng in trên trời, viền sáng mảnh,
- * cửa sổ vàng ấm (vài ô tắt đèn), đèn pha phía trước, đèn đỏ ở toa cuối,
- * ống khói nhả bụi sao, dải ray sao mờ bên dưới. Vẽ hướng sang phải.
- */
-function TrainArt() {
-  return (
-    <svg viewBox="0 0 640 70" width="100%" height="100%" aria-hidden="true">
-      <defs>
-        <linearGradient id="nt-hull" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#1a1233" />
-          <stop offset="1" stopColor="#05030c" />
-        </linearGradient>
-        <radialGradient id="nt-win">
-          <stop offset="0" stopColor="#fff1c2" />
-          <stop offset="1" stopColor="#ffb347" />
-        </radialGradient>
-        <linearGradient id="nt-beam" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#fff1c2" stopOpacity="0.55" />
-          <stop offset="1" stopColor="#fff1c2" stopOpacity="0" />
-        </linearGradient>
-        <linearGradient id="nt-rail" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#a78bfa" stopOpacity="0" />
-          <stop offset="0.6" stopColor="#c4b5fd" stopOpacity="0.5" />
-          <stop offset="1" stopColor="#c4b5fd" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-
-      {/* Dải ray sao */}
-      <rect x="0" y="63" width="640" height="1.5" fill="url(#nt-rail)" />
-
-      {/* Toa khách */}
-      {LIT.map((wins, i) => {
-        const x = 4 + i * 92;
-        return (
-          <g key={i}>
-            <path d={`M${x} 60V30c0-6 4-10 10-10h66c6 0 10 4 10 10v30Z`} fill="url(#nt-hull)" />
-            <path d={`M${x + 2} 26c1-4 5-6 10-6h66c5 0 9 2 10 6`} stroke="#8b7bd8" strokeOpacity="0.55" strokeWidth="1" fill="none" />
-            {wins.map((on, w) => (
-              <rect
-                key={w}
-                x={x + 9 + w * 13}
-                y="32"
-                width="8"
-                height="10"
-                rx="1.5"
-                fill={on ? 'url(#nt-win)' : '#140d29'}
-                className={on ? 'nt-win' : undefined}
-                style={on ? { animationDelay: `${(i * 6 + w) * 0.37}s` } : undefined}
-              />
-            ))}
-            <circle cx={x + 18} cy="61" r="3.5" fill="#05030c" stroke="#3b2a73" />
-            <circle cx={x + 72} cy="61" r="3.5" fill="#05030c" stroke="#3b2a73" />
-            <rect x={x + 90} y="46" width="4" height="4" fill="#05030c" />
-          </g>
-        );
-      })}
-      {/* Đèn đỏ toa cuối */}
-      <circle cx="4" cy="48" r="2.4" fill="#ff2d55" className="nt-tail" />
-
-      {/* Đầu máy kiểu tàu hơi nước, bóng tối */}
-      <g transform="translate(464 0)">
-        <path d="M0 60V22h34v-8h10v8h40c18 0 30 10 34 22l8 16Z" fill="url(#nt-hull)" />
-        <path d="M84 22c18 0 30 10 34 22" stroke="#8b7bd8" strokeOpacity="0.6" strokeWidth="1" fill="none" />
-        {/* ống khói */}
-        <path d="M52 22V8h12v14Z" fill="url(#nt-hull)" />
-        <path d="M50 8h16" stroke="#8b7bd8" strokeOpacity="0.6" strokeWidth="1.5" />
-        {/* buồng lái có đèn */}
-        <rect x="8" y="28" width="16" height="12" rx="2" fill="url(#nt-win)" className="nt-win" />
-        <circle cx="124" cy="50" r="3" fill="#fff1c2" />
-        <path d="M126 46 176 34v32Z" fill="url(#nt-beam)" className="nt-beam" />
-        <circle cx="22" cy="61" r="6" fill="#05030c" stroke="#3b2a73" />
-        <circle cx="48" cy="61" r="6" fill="#05030c" stroke="#3b2a73" />
-        <circle cx="74" cy="61" r="6" fill="#05030c" stroke="#3b2a73" />
-        {/* bụi sao từ ống khói */}
-        {[0, 1, 2, 3].map((k) => (
-          <circle key={k} cx="58" cy="6" r={2.5 + k} fill="#e9e3ff" className="nt-puff" style={{ animationDelay: `${k * 0.45}s` }} />
-        ))}
-      </g>
-    </svg>
-  );
-}
-
-/** Chiến đấu cơ: bóng tối thân mũi tên, viền sáng mảnh, đèn định vị, luồng động cơ xanh. */
-function FighterArt() {
-  return (
-    <svg viewBox="0 0 120 50" width="100%" height="100%" aria-hidden="true">
-      <defs>
-        <linearGradient id="sx-jet" x1="1" y1="0" x2="0" y2="0">
-          <stop offset="0" stopColor="#e0faff" />
-          <stop offset="0.3" stopColor="#38e8ff" />
-          <stop offset="1" stopColor="#38e8ff" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <path d="M0 22h30v3H0ZM0 27h30v3H0Z" fill="url(#sx-jet)" className="sx-jet" />
-      <path d="M38 6 62 20H48ZM38 44 62 30H48Z" fill="#0a0618" stroke="#5b4f8a" strokeWidth="0.8" />
-      <path d="M28 18h50c20 0 34 4 42 7-8 3-22 7-42 7H28Z" fill="#0a0618" />
-      <path d="M30 18h48c20 0 34 4 42 7" stroke="#8b7bd8" strokeOpacity="0.7" strokeWidth="0.8" fill="none" />
-      <circle cx="40" cy="7" r="1.6" fill="#ff2d55" className="sx-light" />
-      <circle cx="40" cy="43" r="1.6" fill="#5ef2a8" className="sx-light" />
-      <circle cx="96" cy="25" r="1.4" fill="#fff1c2" />
-    </svg>
-  );
-}
-
 /** Tàu chở hàng ở xa: bóng tối nhiều khoang, đèn cửa sổ li ti, ba động cơ cam, đèn đỉnh ăng-ten. */
-function CruiserArt() {
+const CruiserArt = memo(function CruiserArt() {
   return (
     <svg viewBox="0 0 260 80" width="100%" height="100%" aria-hidden="true">
       <defs>
         <radialGradient id="sx-eng">
           <stop offset="0" stopColor="#fff" />
-          <stop offset="0.5" stopColor="#ff8a2b" />
-          <stop offset="1" stopColor="#ff8a2b" stopOpacity="0" />
+          <stop offset="0.5" stopColor="#4fd8e0" />
+          <stop offset="1" stopColor="#4fd8e0" stopOpacity="0" />
         </radialGradient>
       </defs>
       {[28, 40, 52].map((y) => (
         <circle key={y} cx="10" cy={y} r="8" fill="url(#sx-eng)" className="sx-eng" />
       ))}
-      <path d="M14 22h40l10-10h70l10 10h66c20 0 36 8 46 18-10 10-26 18-46 18H154l-10 10H74L64 58H14Z" fill="#0a0618" />
-      <path d="M64 12h70l10 10h66c20 0 36 8 46 18" stroke="#8b7bd8" strokeOpacity="0.5" strokeWidth="0.8" fill="none" />
+      <path d="M14 22h40l10-10h70l10 10h66c20 0 36 8 46 18-10 10-26 18-46 18H154l-10 10H74L64 58H14Z" fill="#020a0e" />
+      <path d="M64 12h70l10 10h66c20 0 36 8 46 18" stroke="#6fbccb" strokeOpacity="0.5" strokeWidth="0.8" fill="none" />
       {Array.from({ length: 16 }, (_, i) => (
         <rect key={i} x={70 + i * 9} y={i % 3 === 0 ? 30 : 36} width="3" height="2" fill="#ffd27a" opacity={i % 4 === 1 ? 0.25 : 0.85} />
       ))}
-      <path d="M100 12V2" stroke="#3b2a73" strokeWidth="1.2" />
+      <path d="M100 12V2" stroke="#123a48" strokeWidth="1.2" />
       <circle cx="100" cy="2" r="1.8" fill="#ff2d55" className="sx-light" />
     </svg>
   );
-}
+});
 
 /**
- * Tàu vòng xuyến (tự vẽ theo ý tưởng tàu có vòng quay tạo trọng lực nhân tạo):
- * thân trục dài, hai vòng xuyến quay quanh trục, cụm động cơ phía sau, bồn
- * nhiên liệu giữa hai vòng, mũi cảm biến phía trước. Vỏ kim loại trắng xám.
- * Vòng ở gần người xem được vẽ đè lên thân tàu để có chiều sâu.
+ * Cá voi vũ trụ (tự vẽ): cá voi lưng gù bơi sang phải. Lưng xanh đen, bụng sáng
+ * hơn (đổ bóng ngược như cá voi thật), viền sáng teal, u sần trên đầu, rãnh họng,
+ * vây ngực dài mép gợn sóng, đuôi hai thuỳ, đốm phát quang dọc thân, bụi sao sau đuôi.
+ * Bơi: nửa sau thân uốn lên/xuống (SMIL morph path), đuôi bám cuống và quất trễ nhịp;
+ * vây ngực, bụi sao, nhấp nhô dùng CSS.
  */
-/** Một vòng quay hết bao lâu (giây). */
-const RS_PERIOD = 6;
+/** Đốm phát quang dọc thân: [x, y, bán kính]. */
+const WHALE_SPOTS: [number, number, number][] = [
+  [318, 70, 1.4], [296, 66, 1.1], [274, 64, 1.6], [252, 63, 1.1], [230, 64, 1.4], [208, 66, 1],
+  [186, 70, 1.3], [160, 74, 1], [134, 78, 1.2], [108, 82, 0.9], [262, 76, 0.8], [220, 78, 0.9], [178, 82, 0.8],
+];
+/** Bụi sao sau đuôi: [x, y, bán kính, độ trễ giây]. */
+const WHALE_DUST: [number, number, number, number][] = [
+  [30, 84, 1.4, 0], [14, 90, 1, 0.5], [-4, 80, 1.6, 1.1], [-22, 94, 1.1, 0.3], [-40, 86, 1.3, 1.6],
+  [-58, 78, 0.9, 0.8], [-76, 92, 1.2, 2], [-94, 84, 0.8, 1.3], [-108, 96, 1, 2.4], [6, 74, 0.8, 1.9],
+];
 
-function RingShipArt() {
-  const rings = [170, 318];
-  /* Ánh nắng chiếu từ trên-trái: mép trên-trái sáng, dưới-phải chìm vào bóng tối. */
-  const ring = (cx: number, front: boolean) => (
-    <g key={`${cx}-${front}`} clipPath={front ? `url(#rs-front-${cx})` : undefined}>
-      <path
-        d={`M${cx} 16a38 94 0 1 0 0.01 0ZM${cx} 36a23 74 0 1 1-0.01 0Z`}
-        fill="url(#rs-metal)"
-        fillRule="evenodd"
-      />
-      {/* Bóng đổ lên nửa dưới vòng */}
-      <path d={`M${cx} 16a38 94 0 1 0 0.01 0ZM${cx} 36a23 74 0 1 1-0.01 0Z`} fill="url(#rs-shade)" fillRule="evenodd" />
-      {!front && (
-        <>
-          <ellipse cx={cx - 4} cy="110" rx="19" ry="70" fill="url(#rs-inner)" />
-          {/* Cửa sổ khu ở mặt trong vòng, chạy theo vòng quay */}
-          <ellipse cx={cx - 4} cy="110" rx="19" ry="70" fill="none" stroke="#ffcf7a" strokeWidth="3.5" strokeDasharray="5 15" className="rs-spin" opacity="0.9" />
-        </>
-      )}
-      {/* Mảng tấm vỏ tối/sáng xen kẽ trên mép vòng: thấy rõ vòng đang quay */}
-      <ellipse cx={cx} cy="110" rx="31" ry="84" fill="none" stroke="#2c3038" strokeOpacity="0.75" strokeWidth="9" strokeDasharray="10 30" className="rs-spin" />
-      <ellipse cx={cx} cy="110" rx="31" ry="84" fill="none" stroke="#ffffff" strokeOpacity="0.45" strokeWidth="2.5" strokeDasharray="4 36" strokeDashoffset="-20" className="rs-spin" />
-    </g>
-  );
+/** Nhịp quạt đuôi (giây) khi chưa tập → khi đầy sức. Thân, cuống đuôi, đuôi cùng nhịp. */
+const WHALE_STROKE: [number, number] = [3.4, 1.8];
+/** Biên độ uốn cuống đuôi (px trong viewBox) khi chưa tập → khi đầy sức. */
+const WHALE_BEND: [number, number] = [6, 11];
+
+/** Khung xương đường viền thân: [lệnh, toạ độ...]. Điểm có x < 172 sẽ bị uốn. */
+const WHALE_BODY: [string, number[]][] = [
+  ['M', [392, 86]],
+  ['C', [392, 80, 386, 74, 374, 71]],
+  ['C', [352, 66, 320, 60, 285, 57]],
+  ['C', [245, 54, 205, 57, 172, 62]],
+  ['C', [160, 64, 152, 62, 146, 57]],
+  ['C', [142, 54, 138, 56, 134, 62]],
+  ['C', [110, 68, 84, 76, 62, 81]],
+  ['C', [56, 82, 52, 83, 48, 84]],
+  ['L', [48, 89]],
+  ['C', [56, 90, 66, 92, 80, 95]],
+  ['C', [120, 104, 170, 112, 230, 116]],
+  ['C', [280, 120, 330, 118, 360, 108]],
+  ['C', [378, 102, 390, 95, 392, 86]],
+];
+
+/** Đường thân với nửa sau uốn theo biên độ a: càng gần đuôi càng lệch (bậc hai). */
+function whaleBody(a: number): string {
+  const bend = (x: number, y: number) => {
+    if (x >= 172) return y;
+    const t = (172 - x) / 124;
+    return +(y + a * t * t).toFixed(2);
+  };
   return (
-    <svg viewBox="0 0 440 220" width="100%" height="100%" aria-hidden="true">
-      <defs>
-        <linearGradient id="rs-metal" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#3c4049" />
-          <stop offset="0.3" stopColor="#a7abb5" />
-          <stop offset="0.5" stopColor="#e6e8ee" />
-          <stop offset="0.75" stopColor="#8d929d" />
-          <stop offset="1" stopColor="#2f333b" />
-        </linearGradient>
-        <linearGradient id="rs-shade" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0.45" stopColor="#05060a" stopOpacity="0" />
-          <stop offset="1" stopColor="#05060a" stopOpacity="0.7" />
-        </linearGradient>
-        <linearGradient id="rs-hull" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#e9eaef" />
-          <stop offset="0.45" stopColor="#a4a8b2" />
-          <stop offset="1" stopColor="#363a43" />
-        </linearGradient>
-        <radialGradient id="rs-inner" cx="0.3" cy="0.4" r="0.8">
-          <stop offset="0" stopColor="#23262e" />
-          <stop offset="1" stopColor="#08090c" />
-        </radialGradient>
-        <radialGradient id="rs-exhaust">
-          <stop offset="0" stopColor="#ffffff" />
-          <stop offset="0.35" stopColor="#8fc8ff" />
-          <stop offset="1" stopColor="#3a6fff" stopOpacity="0" />
-        </radialGradient>
-        {rings.map((cx) => (
-          <clipPath key={cx} id={`rs-front-${cx}`}>
-            <rect x={cx} y="0" width="60" height="220" />
-          </clipPath>
-        ))}
-      </defs>
-
-      <ellipse cx="24" cy="110" rx="20" ry="9" fill="url(#rs-exhaust)" className="rs-exhaust" opacity="0.8" />
-
-      {rings.map((cx) => ring(cx, false))}
-
-      <rect x="44" y="102" width="330" height="16" rx="6" fill="url(#rs-hull)" />
-      <path d="M30 94h44v32H30Z" fill="url(#rs-hull)" />
-      <path d="M22 100h10v20H22Z" fill="#5d6270" />
-      <path d="M74 90h30v40H74Z" fill="url(#rs-hull)" />
-      <path d="M80 90v40M88 90v40M96 90v40" stroke="#3a3e48" strokeOpacity="0.5" strokeWidth="0.6" />
-      {[88, 132].map((y) => (
-        <rect key={y} x="208" y={y - 6} width="80" height="12" rx="6" fill="url(#rs-hull)" />
-      ))}
-      <rect x="214" y="104" width="68" height="12" rx="6" fill="#b89a5a" opacity="0.8" />
-      {/* Ba nan mỗi vòng quay quanh trục: nhìn ngang nên nan co lại rồi duỗi ra. */}
-      {rings.map((cx) =>
-        [0, 1, 2].map((k) => (
-          <line
-            key={`${cx}-${k}`}
-            x1={cx}
-            y1="110"
-            x2={cx}
-            y2="38"
-            stroke="#8d929d"
-            strokeWidth="2.6"
-            className="rs-spoke"
-            style={{ animationDelay: `${-(k * RS_PERIOD) / 3}s` }}
-          />
-        )),
-      )}
-      <path d="M360 98h40l14 6v12l-14 6h-40Z" fill="url(#rs-hull)" />
-      <path d="M414 106h18M414 114h14" stroke="#a7abb5" strokeWidth="0.9" />
-      <rect x="372" y="105" width="18" height="3" rx="1.5" fill="#bfe9ff" opacity="0.65" />
-
-      {rings.map((cx) => ring(cx, true))}
-
-      <circle cx="432" cy="106" r="1.6" fill="#ff3b5c" className="sx-light" />
-    </svg>
+    WHALE_BODY.map(([cmd, pts]) => {
+      const out: number[] = [];
+      for (let i = 0; i < pts.length; i += 2) out.push(pts[i], bend(pts[i], pts[i + 1]));
+      return cmd + out.join(' ');
+    }).join('') + 'Z'
   );
 }
 
-const ART: Record<FlyerKind, () => React.ReactElement> = {
-  train: TrainArt,
-  fighter: FighterArt,
+/** Chuỗi khung hình: thẳng → đuôi lên → thẳng → đuôi xuống → thẳng. */
+const whaleBodyFrames = (bend: number) => [0, -bend, 0, bend, 0].map(whaleBody).join(';');
+const WHALE_EASE = '0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1;0.45 0 0.55 1';
+
+const WhaleArt = memo(function WhaleArt({ vigor, swim }: { vigor: number; swim: boolean }) {
+  const STROKE = +(WHALE_STROKE[0] + (WHALE_STROKE[1] - WHALE_STROKE[0]) * vigor).toFixed(2);
+  const BEND = +(WHALE_BEND[0] + (WHALE_BEND[1] - WHALE_BEND[0]) * vigor).toFixed(2);
+  const spotGlow = 0.45 + 0.55 * vigor;
+  return (
+    <svg viewBox="-120 0 520 175" width="100%" height="100%" aria-hidden="true" className={swim ? undefined : 'wh-still'}>
+      <defs>
+        <linearGradient id="wh-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#14485a" />
+          <stop offset="0.45" stopColor="#0a2832" />
+          <stop offset="0.8" stopColor="#1d5664" />
+          <stop offset="1" stopColor="#3d8593" />
+        </linearGradient>
+        <linearGradient id="wh-fin" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#1d5562" />
+          <stop offset="1" stopColor="#06161d" />
+        </linearGradient>
+        <linearGradient id="wh-rim" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#9ff3f5" stopOpacity="0.1" />
+          <stop offset="0.4" stopColor="#9ff3f5" stopOpacity="0.6" />
+          <stop offset="1" stopColor="#e6fbff" stopOpacity="0.95" />
+        </linearGradient>
+        <radialGradient id="wh-glow" cx="0.55" cy="0.5" r="0.55">
+          <stop offset="0" stopColor="#4fd8e0" stopOpacity="0.3" />
+          <stop offset="1" stopColor="#4fd8e0" stopOpacity="0" />
+        </radialGradient>
+        <radialGradient id="wh-eye">
+          <stop offset="0" stopColor="#e6fbff" />
+          <stop offset="0.4" stopColor="#9ff3f5" />
+          <stop offset="1" stopColor="#4fd8e0" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      {/* Quầng sáng mờ quanh thân. */}
+      <ellipse cx="220" cy="92" rx="200" ry="72" fill="url(#wh-glow)" opacity={0.35 + 0.65 * vigor} />
+      {/* Bụi sao trôi sau đuôi. */}
+      {WHALE_DUST.map(([x, y, r, d], i) => (
+        <circle key={i} className="wh-dust" cx={x} cy={y} r={r} fill="#d6f6f8" fillOpacity={spotGlow} style={{ animationDelay: `${d}s` }} />
+      ))}
+      {/* Vây ngực phía xa (khuất sau thân, tối hơn). */}
+      <path d="M292 100C282 92 262 84 238 80C252 90 268 98 284 105Z" fill="#051319" opacity="0.9" />
+      {/* Đuôi: hai thuỳ nhọn, mép sau gợn sóng, rãnh giữa. Nhóm ngoài bám theo cuống
+          đuôi lên/xuống; nhóm trong quất trễ nửa nhịp như ngọn roi. */}
+      <g>
+        {swim && (
+          <animateTransform
+          attributeName="transform"
+          type="translate"
+          values={`0 0;0 ${-BEND};0 0;0 ${BEND};0 0`}
+          keyTimes="0;0.25;0.5;0.75;1"
+          calcMode="spline"
+          keySplines={WHALE_EASE}
+          dur={`${STROKE}s`}
+          repeatCount="indefinite"
+        />
+          )}
+        <g>
+          {swim && (
+          <animateTransform
+            attributeName="transform"
+            type="rotate"
+            values="0 48 86;16 48 86;0 48 86;-16 48 86;0 48 86"
+            keyTimes="0;0.25;0.5;0.75;1"
+            calcMode="spline"
+            keySplines={WHALE_EASE}
+            dur={`${STROKE}s`}
+            begin={`${-STROKE * 0.15}s`}
+            repeatCount="indefinite"
+          />
+          )}
+          <path
+            d="M48 84C40 78 26 66 6 50C8 56 10 60 12 63C14 67 16 70 18 74C20 78 21 82 24 86C21 90 20 94 18 98C16 102 14 105 12 109C10 112 8 116 6 122C26 106 40 94 48 89Z"
+            fill="url(#wh-fin)"
+            stroke="url(#wh-rim)"
+            strokeWidth="1.1"
+            strokeLinejoin="round"
+          />
+          {/* Gân giữa đuôi. */}
+          <path d="M46 86.5C38 86 30 86 24 86" stroke="#9ff3f5" strokeOpacity="0.3" strokeWidth="0.7" fill="none" />
+        </g>
+      </g>
+      {/* Thân: đầu dẹt, lưng cong, vây lưng nhỏ, cuống đuôi thon, bụng/họng phình. */}
+      <path d={whaleBody(0)} fill="url(#wh-body)" stroke="url(#wh-rim)" strokeWidth="1.8">
+        {swim && (
+          <animate
+          attributeName="d"
+          values={whaleBodyFrames(BEND)}
+          keyTimes="0;0.25;0.5;0.75;1"
+          calcMode="spline"
+          keySplines={WHALE_EASE}
+          dur={`${STROKE}s`}
+          repeatCount="indefinite"
+        />
+          )}
+      </path>
+      {/* Rãnh họng. */}
+      <g stroke="#9ff3f5" strokeOpacity="0.16" strokeWidth="0.7" fill="none">
+        <path d="M386 96C352 106 312 112 262 113" />
+        <path d="M382 100C350 110 312 115 266 116" />
+        <path d="M376 104C348 112 314 117 280 118" />
+        <path d="M368 107C344 114 318 118 296 118" />
+      </g>
+      {/* Miệng. */}
+      <path d="M392 88C376 92 356 94 334 93" stroke="#9ff3f5" strokeOpacity="0.4" strokeWidth="0.9" fill="none" />
+      {/* U sần trên đầu. */}
+      <g fill="#6fbccb" opacity="0.55">
+        <circle cx="382" cy="77" r="1.2" />
+        <circle cx="370" cy="73.5" r="1.1" />
+        <circle cx="358" cy="71" r="1" />
+        <circle cx="376" cy="83" r="0.9" />
+        <circle cx="364" cy="80" r="0.9" />
+      </g>
+      {/* Mắt phát sáng. */}
+      <circle cx="340" cy="89" r="5.5" fill="url(#wh-eye)" opacity="0.7" />
+      <circle cx="340" cy="89" r="1.8" fill="#e6fbff" />
+      {/* Vây ngực phía gần: dài, mép trước gợn sóng (quẫy quanh gốc vây). */}
+      <g className="wh-fin">
+        <path
+          d="M306 104C300 114 290 124 276 133C272 131 270 133 268 137C258 143 246 149 232 154C228 152 226 154 224 158C212 162 200 164 190 165C204 154 236 136 262 120C276 112 288 104 296 100Z"
+          fill="url(#wh-fin)"
+          stroke="url(#wh-rim)"
+          strokeWidth="0.9"
+        />
+      </g>
+      {/* Đốm phát quang dọc thân. */}
+      {WHALE_SPOTS.map(([x, y, r], i) => {
+        // Đốm ở nửa sau thân đi theo độ uốn tại vị trí của nó (nhóm ngoài dịch,
+        // đốm bên trong vẫn nhấp nháy bằng CSS).
+        const k = swim && x < 172 ? +(((172 - x) / 124) ** 2 * BEND).toFixed(2) : 0;
+        const dot = <circle className="wh-spot" cx={x} cy={y} r={r} fill="#d6f6f8" fillOpacity={spotGlow} style={{ animationDelay: `${(i % 5) * 0.6}s` }} />;
+        if (!k) return <g key={i}>{dot}</g>;
+        return (
+          <g key={i}>
+            <animateTransform
+              attributeName="transform"
+              type="translate"
+              values={`0 0;0 ${-k};0 0;0 ${k};0 0`}
+              keyTimes="0;0.25;0.5;0.75;1"
+              calcMode="spline"
+              keySplines={WHALE_EASE}
+              dur={`${STROKE}s`}
+              repeatCount="indefinite"
+            />
+            {dot}
+          </g>
+        );
+      })}
+    </svg>
+  );
+});
+
+const ART: Record<FlyerKind, React.ComponentType<{ vigor: number; swim: boolean }>> = {
   cruiser: CruiserArt,
+  whale: WhaleArt,
 };
 
 /** Sao nhấp nháy: vị trí cố định, tạo một lần. */
-const TWINKLES = Array.from({ length: 32 }, (_, i) => {
-  const color = pick(['#ffffff', '#7cf7ff', '#ffd6f6', '#fff3b0']);
+const TWINKLES = Array.from({ length: 20 }, (_, i) => {
+  const color = pick(['#ffffff', '#7cf7ff', '#cffafe', '#fff3b0']);
   return {
   id: i,
   style: {
@@ -313,26 +314,29 @@ const TWINKLES = Array.from({ length: 32 }, (_, i) => {
 });
 
 /** Lớp không gian luôn hiện (kể cả khi người dùng chọn giảm chuyển động thì đứng yên). */
-function SpaceBackdrop() {
+const SpaceBackdrop = memo(function SpaceBackdrop() {
   return (
     <>
-      <span className="sky-nebula n1" />
-      <span className="sky-nebula n2" />
-      <span className="sky-nebula n3" />
+      <LiveBackground />
+      <OceanFx />
       {TWINKLES.map((t) => (
         <span key={t.id} className="sky-twinkle" style={t.style} />
       ))}
-      {/* Sao Hoả: ảnh thật NASA/ESA Hubble (phạm vi công cộng). */}
-      <div className="sky-planet" style={{ backgroundImage: `url(${import.meta.env.BASE_URL}mars.jpg)` }} />
-      {/* Trạm tàu vòng xuyến neo cạnh sao Hoả: đứng yên, chỉ có vòng quay và trôi rất nhẹ. */}
-      <div className="sky-station">
-        <RingShipArt />
-      </div>
     </>
   );
-}
+});
 
-export default function SkyFx() {
+/**
+ * vigor (0–1): kcal đã đốt hôm nay so với mức đầy (App tính). Cá voi càng khoẻ
+ * càng sáng, trôi nhanh, quạt đuôi mạnh; chưa tập thì mờ và trôi lờ đờ.
+ * swim: chỉ khi hôm nay đã tập đủ lâu cá voi mới thật sự bơi (uốn mình, quẫy đuôi);
+ * chưa đủ thì thân cứng, chỉ trôi.
+ */
+function SkyFx({ vigor = 0, swim = false }: { vigor?: number; swim?: boolean }) {
+  const vigorRef = useRef(vigor);
+  vigorRef.current = Math.max(0, Math.min(1, vigor));
+  const swimRef = useRef(swim);
+  swimRef.current = swim;
   const [stars, setStars] = useState<Star[]>([]);
   const [flyers, setFlyers] = useState<Flyer[]>([]);
   const idRef = useRef(0);
@@ -346,25 +350,26 @@ export default function SkyFx() {
     const spawnStar = () => {
       if (!alive) return;
       if (!document.hidden) {
-        const count = Math.random() < 0.25 ? 2 + Math.floor(Math.random() * 2) : 1;
-        const top = rnd(-5, 55);
-        const left = rnd(30, 110);
-        const rot = rnd(135, 160);
+        // Thường 1 vệt, đôi khi chùm 2–3 vệt cùng hướng (phải-trên xuống trái-dưới).
+        const count = Math.random() < 0.7 ? 1 : 2 + Math.floor(Math.random() * 2);
+        const rot = rnd(145, 165);
         for (let k = 0; k < count; k++) {
           const id = ++idRef.current;
-          const dur = rnd(1, 1.8);
-          const delay = k * rnd(0.12, 0.35);
+          const dur = rnd(0.6, 1.1);
+          const delay = k * rnd(0.2, 0.6);
           setStars((s) => [
-            ...s.slice(-7),
+            ...s.slice(-(STAR_MAX - 1)),
             {
               id,
+              gold: Math.random() < 0.2,
               style: {
-                top: `${top + k * rnd(3, 7)}%`,
-                left: `${left + k * rnd(-6, 6)}%`,
-                width: `${rnd(140, 260)}px`,
+                top: `${rnd(-5, 50)}%`,
+                left: `${rnd(30, 105)}%`,
+                width: `${rnd(90, 200)}px`,
                 animationDuration: `${dur}s`,
                 animationDelay: `${delay}s`,
-                ['--rot' as string]: `${rot + k * rnd(-3, 3)}deg`,
+                ['--rot' as string]: `${rot + rnd(-2.5, 2.5)}deg`,
+                ['--dist' as string]: `${rnd(320, 560)}px`,
               },
             },
           ]);
@@ -377,7 +382,8 @@ export default function SkyFx() {
     const launch = (kind: FlyerKind) => {
       const spec = SPEC[kind];
       const id = ++idRef.current;
-      const dur = rnd(...spec.dur);
+      const v = vigorRef.current;
+      const dur = kind === 'whale' ? lerp(44, 24, v) * rnd(0.9, 1.1) : rnd(...spec.dur);
       const scale = rnd(...spec.scale);
       setFlyers((f) => [
         ...f,
@@ -385,33 +391,36 @@ export default function SkyFx() {
           id,
           kind,
           dir: Math.random() < 0.5 ? 1 : -1,
+          vigor: v,
+          swim: swimRef.current,
           style: {
             top: `${rnd(8, 72)}%`,
             width: `${spec.w * scale}px`,
             height: `${spec.h * scale}px`,
             animationDuration: `${dur}s`,
             // Vật ở xa (nhỏ) mờ hơn để có chiều sâu.
-            opacity: kind === 'cruiser' ? 0.55 : 0.6 + scale * 0.35,
+            opacity: kind === 'whale' ? lerp(0.6, 1, v) : 0.55,
           },
         },
       ]);
       later(() => setFlyers((f) => f.filter((x) => x.id !== id)), dur * 1000 + 300);
+      return dur;
     };
 
     const spawnShip = () => {
       if (!alive) return;
-      if (!document.hidden) launch(pick<FlyerKind>(['fighter', 'fighter', 'cruiser']));
+      if (!document.hidden) launch('cruiser');
       later(spawnShip, rnd(...SHIP_GAP));
     };
-    const spawnTrain = () => {
+    const spawnWhale = () => {
       if (!alive) return;
-      if (!document.hidden) launch('train');
-      later(spawnTrain, rnd(...TRAIN_GAP));
+      const dur = document.hidden ? 0 : launch('whale');
+      later(spawnWhale, dur * 1000 + rnd(...WHALE_REST));
     };
 
     later(spawnStar, STAR_FIRST);
     later(spawnShip, SHIP_FIRST);
-    later(spawnTrain, TRAIN_FIRST);
+    later(spawnWhale, WHALE_FIRST);
     return () => {
       alive = false;
       timers.forEach((t) => window.clearTimeout(t));
@@ -421,9 +430,8 @@ export default function SkyFx() {
   return (
     <div className="sky-fx" aria-hidden="true">
       <SpaceBackdrop />
-      <EarthImpact />
       {stars.map((s) => (
-        <span key={s.id} className="shooting-star" style={s.style} />
+        <span key={s.id} className={s.gold ? 'shooting-star gold' : 'shooting-star'} style={s.style} />
       ))}
       {flyers.map((f) => {
         const Art = ART[f.kind];
@@ -431,7 +439,7 @@ export default function SkyFx() {
           <div key={f.id} className={`flyer ${f.kind} ${f.dir === 1 ? 'ltr' : 'rtl'}`} style={f.style}>
             <span className="flyer-trail" />
             <div className="flyer-body">
-              <Art />
+              <Art vigor={f.vigor} swim={f.swim} />
             </div>
           </div>
         );
@@ -439,3 +447,5 @@ export default function SkyFx() {
     </div>
   );
 }
+
+export default memo(SkyFx);

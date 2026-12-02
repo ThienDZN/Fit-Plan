@@ -1,3 +1,4 @@
+import UiIcon from './UiIcon';
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { sfx } from '../audio/sfx';
@@ -114,7 +115,7 @@ function ListenBoard({
           </svg>
         </button>
         <button type="button" className="listen-btn slow" onClick={() => play(0.6)} aria-label={STR.duel.listenSlow}>
-          <span aria-hidden="true">🐢</span>
+          <UiIcon name="turtle" size={18} />
           <small>{STR.duel.listenSlow}</small>
         </button>
       </div>

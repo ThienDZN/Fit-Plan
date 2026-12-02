@@ -1,28 +1,29 @@
 :root {
-  /* ---- Nền vũ trụ huyền bí: đen tím sâu */
-  --c-bg-0: #07040f;
-  --c-bg-1: #140a2b;
-  --c-surface: rgba(24, 15, 46, 0.5); /* bản 4.5: trong suốt hơn để thấy sao băng, đoàn tàu phía sau */
+  /* ---- Nền vũ trụ: đen xanh sâu (theo ảnh hố đen teal) */
+  --c-bg-0: #010609;
+  --c-bg-1: #06161d;
+  --c-surface: rgba(8, 30, 40, 0.5); /* bản 4.5: trong suốt hơn để thấy sao băng, đoàn tàu phía sau */
 
-  --c-text: #f1ecff;
-  --c-text-muted: #a79cc9;
+  --c-text: #e6fbff;
+  --c-text-muted: #8fb3bd;
 
-  /* ---- Tông chủ đạo: tím tinh vân + cam đĩa bồi tụ */
-  --c-orange: #ff8a2b;
-  --c-orange-strong: #ffb04d;
+  /* ---- Tông chủ đạo: teal hố đen. Tên biến giữ như cũ (orange/purple) để khỏi sửa
+     hàng trăm chỗ dùng; giá trị nay là aqua sáng (orange) và teal (purple). */
+  --c-orange: #4fd8e0;
+  --c-orange-strong: #9ff3f5;
   --c-amber: #ffc247;
-  --c-purple: #7c3aed;
-  --c-purple-strong: #a78bfa;
-  --c-violet-deep: #4c1d95;
+  --c-purple: #2f8fa0;
+  --c-purple-strong: #6fbccb;
+  --c-violet-deep: #0f4c5c;
 
   /* ---- Ánh xạ xanh */
   --c-cyan: #38e8ff;
   --c-alien: #5ef2a8;
   --c-danger: #ff5c7a;
 
-  --c-grid: rgba(124, 58, 237, 0.10);
-  --glow-orange: 0 0 20px rgba(255, 138, 43, 0.42);
-  --glow-purple: 0 0 20px rgba(124, 58, 237, 0.50);
+  --c-grid: rgba(47, 143, 160, 0.10);
+  --glow-orange: 0 0 20px rgba(79, 216, 224, 0.42);
+  --glow-purple: 0 0 20px rgba(47, 143, 160, 0.50);
   --glow-cyan: 0 0 18px rgba(56, 232, 255, 0.38);
 
   --r-card: 18px;
@@ -47,9 +48,8 @@ body {
   line-height: 1.45;
 }
 
-/* Nền lưới + tinh vân vẽ trên một lớp cố định riêng (GPU) thay cho
-   background-attachment: fixed — cuộn trên điện thoại mượt hơn nhiều.
-   Lớp sao nằm ở .star-parallax và trôi theo độ nghiêng máy. */
+/* Nền dự phòng dưới video (LiveBackground.tsx trong .sky-fx): ảnh tĩnh cùng cảnh,
+   hiện ngay cả trước khi JS/video tải xong. Vẽ trên lớp cố định riêng (GPU). */
 body::before {
   content: '';
   position: fixed;
@@ -58,14 +58,8 @@ body::before {
   pointer-events: none;
   transform: translateZ(0);
   background:
-    linear-gradient(rgba(124, 58, 237, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
-    linear-gradient(90deg, rgba(124, 58, 237, 0.055) 1px, transparent 1px) 0 0 / 44px 44px,
-    radial-gradient(ellipse 55% 34% at 50% 4%, rgba(124, 58, 237, 0.42), transparent 62%),
-    radial-gradient(ellipse 42% 26% at 16% 14%, rgba(56, 232, 255, 0.16), transparent 60%),
-    radial-gradient(ellipse 40% 24% at 88% 20%, rgba(167, 139, 250, 0.2), transparent 60%),
-    radial-gradient(ellipse 60% 26% at 50% 58%, rgba(255, 138, 43, 0.13), transparent 66%),
-    radial-gradient(ellipse 50% 40% at 50% 104%, rgba(76, 29, 149, 0.34), transparent 62%),
-    linear-gradient(180deg, #0a0518 0%, #140a2b 55%, #07040f 100%);
+    url('/bg-live-poster.jpg') center / cover no-repeat,
+    var(--c-bg-0);
 }
 
 .font-display {

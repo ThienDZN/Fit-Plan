@@ -8,6 +8,7 @@ import BodyCheckCard from './BodyCheckCard';
 import RankBadge from './RankBadge';
 import RankScreen from './RankScreen';
 import RankUpOverlay from './RankUpOverlay';
+import { streakSkinProgress } from '../core/shop';
 import StreakChip, { StreakMilestone } from './StreakChip';
 
 interface Props {
@@ -17,7 +18,6 @@ interface Props {
   kg: number;
   onBodyCheck: (monthKey: string, check: BodyCheck) => void;
   /** Dùng một vé cập nhật cơ thể (mua trong shop). */
-  onSpendTicket: () => void;
   /** Dùng vé cứu chuỗi cho một ngày. */
   onRescueStreak: (dateKey: string) => void;
   /** Nhận thưởng chuỗi hôm nay. */
@@ -31,7 +31,6 @@ export default function Hero({
   todayKey,
   kg,
   onBodyCheck,
-  onSpendTicket,
   onRescueStreak,
   onClaimStreak,
 }: Props) {
@@ -85,7 +84,6 @@ export default function Hero({
         todayKey={todayKey}
         kg={kg}
         onSave={onBodyCheck}
-        onSpendTicket={onSpendTicket}
       />
 
       <div className="rank-card">
@@ -116,6 +114,7 @@ export default function Hero({
         claimable={streakClaimable(store, todayKey)}
         claimed={store.shop.streakClaims?.[todayKey] != null}
         onClaim={onClaimStreak}
+        skin={streakSkinProgress(store, todayKey)}
       />
 
       {showRanks && (

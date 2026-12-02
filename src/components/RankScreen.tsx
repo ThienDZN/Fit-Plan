@@ -70,6 +70,7 @@ export default function RankScreen({ currentRank, totalKcal, onClose }: Props) {
           <span className="rankscreen-hero-name" style={{ color: RANK_PALETTES[currentRank]?.light }}>
             {current.name}
           </span>
+          <span className="rankscreen-hero-title">{current.title}</span>
           <span className="rankscreen-hero-kcal">
             {totalKcal.toLocaleString('vi-VN')} {STR.hero.totalBurn}
           </span>
@@ -105,6 +106,7 @@ export default function RankScreen({ currentRank, totalKcal, onClose }: Props) {
                 <span className="rankscreen-row-main">
                   <span className="rankscreen-row-name" style={{ color: achieved ? palette?.light : undefined }}>
                     {rk.name}
+                    <small className="rankscreen-row-title"> · {rk.title}</small>
                   </span>
                   <span className="rankscreen-row-kcal">
                     {rk.minKcal.toLocaleString('vi-VN')} kcal

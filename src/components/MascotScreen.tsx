@@ -1,3 +1,4 @@
+import UiIcon from './UiIcon';
 import { memo, useContext, useState } from 'react';
 import { sfx } from '../audio/sfx';
 import { MASCOT_STAGES, TRANSLATE_STAGE, type Evolution } from '../core/mascot';
@@ -173,7 +174,7 @@ function MascotScreen({
             </button>
           ) : (
             <span className="skill-lock" aria-label={STR.mascotTab.locked}>
-              🔒
+              <UiIcon name="lock" size={14} />
             </span>
           )}
         </div>

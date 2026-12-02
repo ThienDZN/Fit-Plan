@@ -2,15 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
   ACTIVITY_FACTORS,
   activityFactor,
+  checkDay,
   checkedInMonth,
-  daysInMonth,
-  daysUntilWindow,
-  inCheckWindow,
+  latestCheck,
   monthKeyOf,
   recommendedKcal,
   smmPct,
-  windowLabel,
-  windowStartDay,
 } from '../core/bodyCheck';
 import type { BodyCheck } from '../core/types';
 
@@ -25,49 +22,39 @@ const base: BodyCheck = {
   ts: 0,
 };
 
-describe('cửa sổ cập nhật tình trạng cơ thể', () => {
-  it('tháng 31 ngày thì cửa sổ là 29, 30, 31', () => {
-    expect(daysInMonth(2026, 9)).toBe(31);
-    expect(windowStartDay(2026, 9)).toBe(29);
-    expect(windowLabel(2026, 9)).toBe('29, 30, 31');
-  });
-
-  it('tháng 2 có 28 ngày thì cửa sổ là 26, 27, 28', () => {
-    expect(daysInMonth(2026, 1)).toBe(28);
-    expect(windowStartDay(2026, 1)).toBe(26);
-    expect(windowLabel(2026, 1)).toBe('26, 27, 28');
-  });
-
-  it('tháng 2 nhuận 29 ngày thì cửa sổ là 27, 28, 29', () => {
-    expect(daysInMonth(2024, 1)).toBe(29);
-    expect(windowLabel(2024, 1)).toBe('27, 28, 29');
-  });
-
-  it('chỉ 3 ngày cuối tháng mới nằm trong cửa sổ', () => {
-    expect(inCheckWindow('2026-10-28')).toBe(false);
-    expect(inCheckWindow('2026-10-29')).toBe(true);
-    expect(inCheckWindow('2026-10-30')).toBe(true);
-    expect(inCheckWindow('2026-10-31')).toBe(true);
-    expect(inCheckWindow('2026-11-01')).toBe(false);
-  });
-
-  it('đếm đúng số ngày còn lại tới cửa sổ', () => {
-    expect(daysUntilWindow('2026-10-26')).toBe(3);
-    expect(daysUntilWindow('2026-10-28')).toBe(1);
-    expect(daysUntilWindow('2026-10-29')).toBe(0);
-    expect(daysUntilWindow('2026-10-31')).toBe(0);
-  });
-
+describe('cập nhật tình trạng cơ thể bất cứ lúc nào, lưu theo ngày đo', () => {
   it('khoá tháng đúng định dạng YYYY-MM', () => {
     expect(monthKeyOf('2026-10-31')).toBe('2026-10');
     expect(monthKeyOf('2026-01-05')).toBe('2026-01');
   });
 
-  it('lấy được bản ghi của tháng, tháng chưa ghi thì null', () => {
+  it('bản ghi khoá tháng (cũ) vẫn lấy được, tháng chưa ghi thì null', () => {
     const checks = { '2026-10': { ...base, kg: 78, bmi: 24 } };
     expect(checkedInMonth(checks, '2026-10-29')?.kg).toBe(78);
     expect(checkedInMonth(checks, '2026-10-31')?.bmi).toBe(24);
     expect(checkedInMonth(checks, '2026-11-01')).toBeNull();
+  });
+
+  it('nhiều lần đo trong tháng: lấy lần đo MỚI NHẤT theo ngày đo', () => {
+    const checks = {
+      '2026-12-02': { ...base, kg: 71 },
+      '2026-12-15': { ...base, kg: 69.5 },
+      '2026-12': { ...base, kg: 80 }, // khoá tháng cũ luôn cũ hơn mọi khoá ngày
+    };
+    expect(checkedInMonth(checks, '2026-12-20')?.kg).toBe(69.5);
+    expect(latestCheck(checks)?.key).toBe('2026-12-15');
+  });
+
+  it('lần đo cập nhật giữa tháng, không còn giới hạn 3 ngày cuối tháng', () => {
+    const checks = { '2026-12-03': { ...base, kg: 72 } };
+    expect(checkedInMonth(checks, '2026-12-03')?.kg).toBe(72);
+    expect(latestCheck({})).toBeNull();
+  });
+
+  it('checkDay: ngày đo nếu có, khoá ngày, không thì giữa tháng', () => {
+    expect(checkDay('2026-12-02', { date: '2026-12-02' })).toBe('2026-12-02');
+    expect(checkDay('2026-11', {})).toBe('2026-11-15');
+    expect(checkDay('2026-12-09', {})).toBe('2026-12-09');
   });
 });
 
