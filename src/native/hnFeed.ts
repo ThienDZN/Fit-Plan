@@ -261,11 +261,15 @@ export const CACHE_VERSION = 3;
 export function loadWeekCache(): WeekCache | null {
   try {
     const raw = JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null') as WeekCache | null;
-    return raw && raw.v === CACHE_VERSION && typeof raw.week === 'string' && Array.isArray(raw.topics) ? raw : null;
+    // Bản cũ hơn vẫn dùng được (giữ nguyên các level đã qua); ToeicScreen soạn lại phần chưa qua qua cacheStale().
+    return raw && typeof raw.week === 'string' && Array.isArray(raw.topics) ? raw : null;
   } catch {
     return null;
   }
 }
+
+/** Cache soạn bằng cách cũ: cần làm mới câu hỏi cho các level chưa qua. */
+export const cacheStale = (c: WeekCache): boolean => c.v !== CACHE_VERSION;
 
 export function saveWeekCache(c: WeekCache): void {
   try {

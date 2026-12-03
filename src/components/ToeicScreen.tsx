@@ -8,7 +8,7 @@ import { formatClock, loadReading, scoreAnswers, timeLimitSec, wrongNumbers } fr
 import type { HienKimState, ReadingProgress, ReadingTopic, ReadingVocab, VocabWord } from '../core/types';
 import { daysToReset, fallbackWeek, mergeWeek, weekCurrent } from '../core/weekly';
 import { DEFAULT_AI_BASE, DEFAULT_AI_MODEL, loadAiKey, type AiConfig } from '../native/ai';
-import { fetchLatestTopics, loadWeekCache, saveWeekCache, type WeekCache } from '../native/hnFeed';
+import { cacheStale, fetchLatestTopics, loadWeekCache, saveWeekCache, type WeekCache } from '../native/hnFeed';
 import { useBackHandler } from '../hooks/useBackHandler';
 import { STR } from '../strings';
 import ArticleReader from './ArticleReader';
@@ -426,7 +426,12 @@ function ReadingHub({
             : { week, source: 'bundled', at: 0, topics: fallbackWeek(list, today) };
         if (current !== saved) saveWeekCache(current);
         setCache(current);
-        if (current.source === 'bundled' && Date.now() - current.at > RETRY_MS) void refresh(current);
+        if (
+          (current.source === 'bundled' && Date.now() - current.at > RETRY_MS) ||
+          (saved === current && cacheStale(current))
+        ) {
+          void refresh(current);
+        }
       })
       .catch(() => alive && setFailed(true));
     return () => {

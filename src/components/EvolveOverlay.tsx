@@ -209,7 +209,7 @@ export default function EvolveOverlay({ stage, onClose }: { stage: number; onClo
               <MascotForm stage={stage} size={SIZE} hollow />
             </div>
           </div>
-            <div className="evo-card">
+            <div className="evo2-card">
               <span className="evo-kicker">{STR.evolve.evolved}</span>
               <div className="evo-lv">
                 <small>{STR.evolve.lv}</small>

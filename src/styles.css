@@ -11534,7 +11534,7 @@ body:has(.article-reader) .reading-screen {
 }
 
 /* Thẻ chữ hiện đại: nhãn nhỏ, số cấp lớn chuyển màu, tên, thanh cấp độ, kỹ năng, nút. */
-.evo-card {
+.evo2-card {
   display: flex;
   flex-direction: column;
   align-items: center;
